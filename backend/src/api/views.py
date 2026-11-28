@@ -43,9 +43,11 @@ logger = logging.getLogger(__name__)
 SALT = 'aprobacion-registro'
 CHILE_TZ = ZoneInfo('America/Santiago')
 
+
 # =========================================================
 # UTILIDADES
 # =========================================================
+
 def _realizada_hoy_chile(pauta):
     """Devuelve True si el paciente ya completó una sesión de esta pauta hoy (corte 00:00 hora Chile)."""
     ahora_cl = timezone.now().astimezone(CHILE_TZ)
@@ -55,6 +57,8 @@ def _realizada_hoy_chile(pauta):
         completado=True,
         fecha_ejecucion__gte=inicio_dia_cl,
     ).exists()
+
+
 def _es_admin(user):
     return user.is_staff or user.is_superuser
 
@@ -69,7 +73,6 @@ def _pacientes_visibles(user):
     """Perfiles de pacientes que el usuario puede ver."""
     if _es_admin(user):
         return Perfil.objects.filter(rol='PACIENTE')
-    # H-29: sin fallbacks por DEBUG; un kine sin asignados ve una lista vacía.
     return Perfil.objects.filter(rol='PACIENTE', kinesiologo_asignado=user)
 
 
@@ -96,7 +99,7 @@ class SoloLecturaParaPacientes(permissions.BasePermission):
 
 
 class EsKinesiologo(permissions.BasePermission):
-    """Solo kinesiólogos (Perfil.rol == 'KINE') o administradores (H-21)."""
+    """Solo kinesiólogos (Perfil.rol == 'KINE') o administradores."""
     message = 'Esta acción está reservada para kinesiólogos.'
 
     def has_permission(self, request, view):
@@ -123,14 +126,24 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
         data = super().validate(attrs)
         perfil = getattr(self.user, 'perfil', None)
+        rol_actual = perfil.rol if perfil else ('ADMIN' if _es_admin(self.user) else 'KINE')
+        nombre_actual = f'{self.user.first_name} {self.user.last_name}'.strip() or self.user.username
+
         data['username'] = self.user.username
-        data['nombre'] = f'{self.user.first_name} {self.user.last_name}'.strip() or self.user.username
-        data['rol'] = perfil.rol if perfil else ('ADMIN' if _es_admin(self.user) else 'KINE')
+        data['nombre'] = nombre_actual
+        data['rol'] = rol_actual
+        data['user'] = {
+            'id': self.user.id,
+            'username': self.user.username,
+            'nombre_completo': nombre_actual,
+            'rol': rol_actual,
+        }
         return data
 
 
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
+    throttle_scope = 'login'
 
 
 # =========================================================
@@ -151,6 +164,7 @@ class SolicitudSerializer(serializers.ModelSerializer):
 
 class RegistroView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = 'registro'
 
     def post(self, request):
         ser = SolicitudSerializer(data=request.data)
@@ -255,7 +269,7 @@ def aprobar_view(request, token):
 
 
 # =========================================================
-# VISTAS PARA LA APP MÓVIL (ME, PAUTAS, FEEDBACK, PASSWORD)
+# VISTAS PARA LA APP MÓVIL Y VALIDACIÓN DE SESIÓN
 # =========================================================
 
 class MeView(APIView):
@@ -264,6 +278,7 @@ class MeView(APIView):
     def get(self, request):
         u = request.user
         perfil = getattr(u, 'perfil', None)
+        rol_actual = _rol(u) or ('ADMIN' if _es_admin(u) else 'KINE')
         kine_user = getattr(perfil, 'kinesiologo_asignado', None)
 
         pautas_activas = list(
@@ -296,10 +311,14 @@ class MeView(APIView):
             semana += min(hechas_pauta, meta_pauta)
 
         return Response({
+            'id': u.id,
+            'username': u.username,
             'nombre': u.first_name,
             'apellido': u.last_name,
-            'rut': u.username,
+            'nombre_completo': f'{u.first_name} {u.last_name}'.strip() or u.username,
+            'rut': getattr(perfil, 'rut', u.username),
             'email': u.email,
+            'rol': rol_actual,
             'kinesiologo': kine,
             'sesiones_semana': semana,
             'meta_semanal': meta_total or 3,
@@ -438,6 +457,7 @@ class FeedbackCreateView(generics.CreateAPIView):
 
         feedback = serializer.save(revisado=False)
         _notificar_alerta_dolor(feedback)
+
 
 class CambiarPasswordView(APIView):
     permission_classes = [IsAuthenticated]
@@ -578,8 +598,7 @@ def _construir_resumen_clinico(user, pautas_qs):
 # =========================================================
 
 class PerfilViewSet(viewsets.ReadOnlyModelViewSet):
-    """Perfil propio en solo lectura. Rol, RUT y kinesiólogo asignado los gestiona un admin.
-    Las acciones (registrar-paciente, mis-pacientes, alertas-abandono) declaran sus propios métodos."""
+    """Perfil propio en solo lectura. Rol, RUT y kinesiólogo asignado los gestiona un admin."""
     serializer_class = PerfilSerializer
     permission_classes = [IsAuthenticated]
 
@@ -652,7 +671,7 @@ class PautaViewSet(viewsets.ModelViewSet):
                 qs = base_qs.filter(
                     Q(kinesiologo=user)
                     | Q(paciente__perfil__kinesiologo_asignado=user)
-                    | Q(es_plantilla=True)
+                    | Q(es_plantilla=True, kinesiologo=user)
                 ).distinct()
             else:
                 qs = base_qs.none()
@@ -670,7 +689,6 @@ class PautaViewSet(viewsets.ModelViewSet):
         if not _es_admin(user) and instance.kinesiologo_id and instance.kinesiologo_id != user.id:
             raise PermissionDenied('Solo el kinesiólogo que creó esta pauta puede modificarla.')
 
-        # Si solo se está archivando o desarchivando la pauta (PATCH con {'activo': bool})
         if partial and set(request.data.keys()) <= {'activo'}:
             nuevo_estado = bool(request.data.get('activo', True))
             Pauta.objects.filter(pk=instance.pk).update(activo=nuevo_estado, actualizado_en=timezone.now())
@@ -745,6 +763,22 @@ class RegistroFeedbackViewSet(viewsets.ModelViewSet):
     serializer_class = RegistroFeedbackSerializer
     permission_classes = [permissions.IsAuthenticated]
 
+    def _verificar_propiedad_kine(self, user, feedback):
+        if _es_admin(user):
+            return
+        pauta = feedback.pauta
+        es_su_kine = (
+            pauta.kinesiologo_id == user.id
+            or getattr(getattr(pauta.paciente, 'perfil', None), 'kinesiologo_asignado_id', None) == user.id
+        )
+        if not es_su_kine:
+            raise PermissionDenied('No tienes permiso para modificar reportes de este paciente.')
+
+    def destroy(self, request, *args, **kwargs):
+        if not _es_admin(request.user):
+            raise PermissionDenied('Los reportes clínicos no pueden eliminarse para preservar la trazabilidad médica.')
+        return super().destroy(request, *args, **kwargs)
+
     @action(detail=True, methods=['patch'], url_path='responder')
     def responder(self, request, pk=None):
         user = request.user
@@ -752,6 +786,8 @@ class RegistroFeedbackViewSet(viewsets.ModelViewSet):
             raise PermissionDenied('Solo un kinesiólogo o administrador puede responder reportes clínicos.')
 
         feedback = self.get_object()
+        self._verificar_propiedad_kine(user, feedback)
+
         texto = request.data.get('respuesta_kinesiologo', '')
         if not isinstance(texto, str) or not texto.strip():
             raise DRFValidationError({'respuesta_kinesiologo': 'Debes proporcionar una respuesta clínica válida.'})
@@ -766,10 +802,12 @@ class RegistroFeedbackViewSet(viewsets.ModelViewSet):
 
     def partial_update(self, request, *args, **kwargs):
         user = request.user
-        if 'respuesta_kinesiologo' in request.data and not _es_admin(user) and _rol(user) == 'PACIENTE':
-            raise PermissionDenied('Solo un kinesiólogo o administrador puede responder reportes clínicos.')
+        if not _es_admin(user) and _rol(user) == 'PACIENTE':
+            raise PermissionDenied('Los reportes clínicos enviados no pueden editarse.')
 
         instance = self.get_object()
+        self._verificar_propiedad_kine(user, instance)
+
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
         if 'respuesta_kinesiologo' in data:
             texto = data.get('respuesta_kinesiologo')

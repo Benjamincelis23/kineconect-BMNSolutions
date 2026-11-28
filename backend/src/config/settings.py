@@ -14,8 +14,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.environ.get('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
-# H-04: fuera de DEBUG, SECRET_KEY es obligatoria y no puede ser la clave de desarrollo
-# (es pública en el repo y SimpleJWT firma los tokens con ella).
 _SECRET_KEY_DESARROLLO = 'django-insecure-kineconect-dev-key-cambiar-en-prod'
 SECRET_KEY = os.environ.get('SECRET_KEY', '').strip()
 if not SECRET_KEY:
@@ -40,6 +38,7 @@ INSTALLED_APPS = [
     # Terceros
     'rest_framework',
     'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
     'corsheaders',
     'drf_spectacular',
     # App local
@@ -95,8 +94,6 @@ DATABASES = {
     }
 }
 
-# Solo desarrollo local: USE_SQLITE=True en backend/src/.env.
-# Sin esa variable (Render) se mantiene exactamente la configuración PostgreSQL de arriba.
 if os.environ.get('USE_SQLITE') == 'True':
     DATABASES = {
         'default': {
@@ -174,8 +171,18 @@ ADMIN_EMAIL = os.environ.get('ADMIN_EMAIL', 'benj.celis@duocuc.cl')
 PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', 'http://127.0.0.1:8000')
 EMAIL_RELAY_GMAIL = os.environ.get('EMAIL_RELAY_GMAIL', 'False') == 'True'
 
-# CORS y CSRF
-CORS_ALLOW_ALL_ORIGINS = True
+# CORS y CSRF estrictos en producción
+CORS_ALLOW_ALL_ORIGINS = DEBUG
+CORS_ALLOWED_ORIGINS = [
+    'https://kineconect-bmnsolutions.onrender.com',
+    'https://kineconect-web.onrender.com',
+    'http://127.0.0.1:8000',
+    'http://localhost:8000',
+    'http://127.0.0.1:5500',
+    'http://localhost:5500',
+    'http://localhost:5173',
+]
+
 CSRF_TRUSTED_ORIGINS = [
     'https://kineconect-bmnsolutions.onrender.com',
     'https://kineconect-web.onrender.com',
@@ -184,7 +191,18 @@ CSRF_TRUSTED_ORIGINS = [
     'http://localhost:5173',
 ]
 
-# Django REST Framework y JWT
+# Cabeceras HTTPS y cookies seguras cuando DEBUG=False (Render)
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+
+# Django REST Framework con Throttling (anti-fuerza bruta)
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -192,15 +210,28 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.ScopedRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '25/minute',
+        'user': '240/minute',
+        'login': '8/minute',      # Máximo 8 intentos de login por minuto por IP
+        'registro': '5/hour',     # Máximo 5 solicitudes de registro por hora por IP
+    },
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 20,
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
+# JWT con vida corta y rotación automática
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=12),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=30),
     'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
-    'ROTATE_REFRESH_TOKENS': False,
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
@@ -208,6 +239,7 @@ SPECTACULAR_SETTINGS = {
     'TITLE': 'KineConnect API',
     'DESCRIPTION': 'API RESTful para prescripción kinésica y monitoreo de rehabilitación',
     'VERSION': '1.0.0',
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAdminUser'],
 }
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
