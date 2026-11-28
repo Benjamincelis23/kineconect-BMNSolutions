@@ -200,14 +200,28 @@ document.addEventListener("DOMContentLoaded", () => {
             document.documentElement.setAttribute('data-theme', e.newValue);
             actualizarBotonTema(e.newValue);
         }
+        if (e.key === 'KineConnect_access_token' && !e.newValue) {
+            window.location.replace('index.html');
+        }
     });
 
-    if (typeof api !== 'undefined' && api.getUser) {
-        const user = api.getUser();
+    if (typeof api !== 'undefined') {
+        const user = api.getUser ? api.getUser() : null;
         const userTag = document.getElementById('user-display');
         if (user && userTag) {
             const nombreMostrar = escaparHtmlLayout(capitalizarNombreProfesional(user));
             userTag.innerHTML = `<i class='bx bx-user-circle'></i> <span>${nombreMostrar}</span>`;
+        }
+
+        if (typeof api.validarSesionReal === 'function') {
+            api.validarSesionReal()
+                .then((perfilReal) => {
+                    if (perfilReal && userTag) {
+                        const nombreReal = escaparHtmlLayout(capitalizarNombreProfesional(perfilReal));
+                        userTag.innerHTML = `<i class='bx bx-user-circle'></i> <span>${nombreReal}</span>`;
+                    }
+                })
+                .catch(() => {});
         }
     }
 });

@@ -1,7 +1,7 @@
 // Backend según dónde corre la web: local -> runserver, cualquier otro host -> Render.
 const BACKEND_ORIGIN = (() => {
     const host = window.location.hostname;
-    const esLocal = host === 'localhost' || host === '127.0.0.1' || host === '';  // '' = file://
+    const esLocal = host === 'localhost' || host === '127.0.0.1' || host === '';
     return esLocal ? 'http://127.0.0.1:8000' : 'https://kineconect-bmnsolutions.onrender.com';
 })();
 const API_BASE_URL = `${BACKEND_ORIGIN}/api/v1`;
@@ -43,12 +43,15 @@ const api = {
     },
 
     isAuthenticated() {
-        return !!this.getToken();
+        const token = this.getToken();
+        if (!token) return false;
+        const partes = token.split('.');
+        return partes.length === 3;
     },
 
     logout() {
         this.clearTokens();
-        window.location.href = 'index.html';
+        window.location.replace('index.html');
     },
 
     // ==========================================
@@ -69,12 +72,17 @@ const api = {
                 throw new Error(errorMsg);
             }
 
+            const rol = String(data.user?.rol || 'KINE').toUpperCase();
+            if (rol !== 'KINE' && rol !== 'KINESIOLOGO' && rol !== 'ADMIN') {
+                throw new Error('Esta cuenta pertenece a un paciente. Ingresa desde la aplicación móvil KineConnect.');
+            }
+
             this.setTokens(data.access, data.refresh);
 
             const userData = {
                 username: data.user?.username || username,
                 nombre_completo: data.user?.nombre_completo || username,
-                rol: data.user?.rol || 'KINE'
+                rol
             };
             this.setUser(userData);
 
@@ -85,7 +93,6 @@ const api = {
         }
     },
 
-    // H-47: single-flight. N peticiones concurrentes con 401 comparten un único POST de refresh.
     _refreshEnCurso: null,
 
     refreshToken() {
@@ -102,7 +109,6 @@ const api = {
         if (!refresh) return null;
 
         try {
-            // H-01: SimpleJWT expone el refresh fuera de /api/v1 (config/urls.py: api/token/refresh/)
             const resp = await fetch(`${BACKEND_ORIGIN}/api/token/refresh/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -127,22 +133,30 @@ const api = {
     // ==========================================
     // INTERCEPTOR HTTP CON BEARER TOKEN
     // ==========================================
-    // H-47: único punto que adjunta el Bearer y renueva el token ante un 401.
-    // 'ruta' es relativa a BACKEND_ORIGIN (ej. '/api/v1/pautas/' o '/api/pautas/').
-    // Devuelve el Response crudo; request() lo usa y las páginas con fetch propio también.
     async fetchConSesion(ruta, options = {}) {
+        const token = this.getToken();
+        if (!token) {
+            this.logout();
+            throw new Error('Sesión no iniciada.');
+        }
+
         const config = {
             method: options.method || 'GET',
-            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+                ...(options.headers || {})
+            },
         };
         if (options.body) config.body = options.body;
 
-        const token = this.getToken();
-        if (token) config.headers['Authorization'] = `Bearer ${token}`;
-
         let resp = await fetch(`${BACKEND_ORIGIN}${ruta}`, config);
 
-        if (resp.status === 401 && this.getRefreshToken()) {
+        if (resp.status === 401) {
+            if (!this.getRefreshToken()) {
+                this.logout();
+                throw new Error('Sesión inválida o expirada.');
+            }
             const nuevo = await this.refreshToken();
             if (!nuevo) {
                 this.logout();
@@ -150,7 +164,13 @@ const api = {
             }
             config.headers['Authorization'] = `Bearer ${nuevo}`;
             resp = await fetch(`${BACKEND_ORIGIN}${ruta}`, config);
+
+            if (resp.status === 401) {
+                this.logout();
+                throw new Error('Sesión expirada. Inicia sesión nuevamente.');
+            }
         }
+
         return resp;
     },
 
@@ -180,6 +200,21 @@ const api = {
     // ==========================================
     // RECURSOS REST
     // ==========================================
+    async validarSesionReal() {
+        const resp = await this.fetchConSesion('/api/me/');
+        if (!resp.ok) {
+            this.logout();
+            return null;
+        }
+        const perfil = await resp.json().catch(() => null);
+        const rol = String(perfil?.rol || 'KINE').toUpperCase();
+        if (rol !== 'KINE' && rol !== 'KINESIOLOGO' && rol !== 'ADMIN') {
+            this.logout();
+            return null;
+        }
+        return perfil;
+    },
+
     async getMisPacientes() {
         return this.request('/perfiles/mis-pacientes/');
     },
@@ -217,6 +252,7 @@ const api = {
     async getReportesDolor() {
         return this.request('/feedback/');
     },
+
     async responderFeedback(feedbackId, respuestaTexto) {
         if (!feedbackId) {
             throw new Error('Falta el identificador del reporte clínico.');
