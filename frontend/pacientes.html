@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gestión de Pacientes - KineConnect</title>
-   <script>
+    <script>
         (function () {
             const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
             const root = document.documentElement;
@@ -14,7 +14,7 @@
             root.style.colorScheme = savedTheme;
         })();
     </script>
-    <script src="public/js/auth_guard.js"></script>
+    <script src="js/auth_guard.js"></script>
     <style>
         html[data-theme="dark"],
         html[data-theme="dark"] body {
@@ -127,7 +127,7 @@
                             <div class="field">
                                 <label for="rut" id="label-documento">RUT Chileno *</label>
                                 <input type="text" id="rut" required maxlength="15" placeholder="ej: 21.671.721-K"
-                                    autocomplete="off" oninput="manejarInputDocumento(this)">
+                                    autocomplete="off" oninput="manejarInputDocumento(this, event)">
                                 <span id="rut-validacion-msg" class="rut-feedback">Formato válido con dígito verificador (ej: 11.700.900-K)</span>
                             </div>
 
@@ -375,7 +375,7 @@
 
         function formatearIdentificacionVisual(doc) {
             const raw = String(doc ?? '').trim().toUpperCase();
-            if (!raw || raw === 'N/A') return 'N/A';
+            if (!raw || raw === 'N/A') return '';
             if (esDocumentoExtranjero(raw)) {
                 return raw.startsWith('EXT-') ? `Pasaporte: ${raw.slice(4)}` : `Doc: ${raw}`;
             }
@@ -444,9 +444,10 @@
             }
         }
 
-        function manejarInputDocumento(inputEl) {
+        function manejarInputDocumento(inputEl, event) {
             const tipo = document.getElementById('tipo_documento')?.value || 'RUT';
             const msgEl = document.getElementById('rut-validacion-msg');
+            const esBorrado = event && (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteContentForward');
 
             if (tipo === 'PASAPORTE') {
                 const limpio = inputEl.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
@@ -473,11 +474,10 @@
                 return;
             }
 
-            const formateado = formatearIdentificacionVisual(inputEl.value);
-            inputEl.value = formateado;
-            const limpio = limpiarRut(formateado);
+            const limpio = limpiarRut(inputEl.value);
 
             if (!limpio) {
+                inputEl.value = '';
                 inputEl.classList.remove('input-rut-error', 'input-rut-ok');
                 if (msgEl) {
                     msgEl.className = 'rut-feedback';
@@ -486,7 +486,13 @@
                 return;
             }
 
-            const esValido = validarRutModulo11(formateado);
+            if (esBorrado && limpio.length <= 2) {
+                inputEl.value = limpio;
+            } else {
+                inputEl.value = formatearIdentificacionVisual(limpio);
+            }
+
+            const esValido = validarRutModulo11(limpio);
             inputEl.classList.toggle('input-rut-ok', esValido);
             inputEl.classList.toggle('input-rut-error', !esValido && limpio.length >= 7);
 
@@ -852,7 +858,6 @@
             const noData = document.getElementById('no-pacientes');
             const contador = document.getElementById('contador-pacientes');
             const mapDiag = obtenerMapaDiagnosticos();
-        
 
             if (contador) contador.textContent = `${lista.length} ${lista.length === 1 ? 'paciente' : 'pacientes'}`;
             tbody.innerHTML = '';
@@ -900,7 +905,7 @@
                     seguimientoHtml = `${evaBadge}${fechaTxt}`;
                 }
 
-               tr.innerHTML = `
+                tr.innerHTML = `
                     <td>
                         <button type="button" onclick="abrirInformePaciente('${escaparHtml(userId)}')"
                             style="background: none; border: none; padding: 0; text-align: left; cursor: pointer; font-family: inherit;"

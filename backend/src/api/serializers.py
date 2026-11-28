@@ -414,9 +414,8 @@ def _a_entero(valor, defecto):
     except (TypeError, ValueError):
         return defecto
 
-
 class PautaCreateSerializer(serializers.ModelSerializer):
-    """Serializador transaccional para crear Pautas o Plantillas y su detalle en un solo POST."""
+    """Serializador transaccional para crear o editar Pautas o Plantillas y su detalle."""
 
     ejercicios = serializers.ListField(child=serializers.DictField(), required=False, write_only=True)
     ejercicios_detalle = serializers.ListField(child=serializers.DictField(), required=False, write_only=True)
@@ -464,12 +463,17 @@ class PautaCreateSerializer(serializers.ModelSerializer):
             if es_plantilla:
                 attrs['paciente'] = None
 
-        ejercicios_raw = attrs.get('ejercicios_detalle') or attrs.get('ejercicios')
+        ejercicios_raw = attrs.get('ejercicios_detalle')
+        if ejercicios_raw is None:
+            ejercicios_raw = attrs.get('ejercicios')
+
         if not is_partial and not ejercicios_raw:
             raise serializers.ValidationError({"ejercicios": "Debe incluir al menos un ejercicio."})
 
-        detalles_limpios = []
-        if ejercicios_raw:
+        if ejercicios_raw is not None:
+            if len(ejercicios_raw) == 0:
+                raise serializers.ValidationError({"ejercicios": "La pauta debe tener al menos un ejercicio."})
+            detalles_limpios = []
             for idx, item in enumerate(ejercicios_raw):
                 ej_id = _extraer_ejercicio_id(item)
                 if not ej_id or not Ejercicio.objects.filter(id=ej_id).exists():
@@ -485,12 +489,12 @@ class PautaCreateSerializer(serializers.ModelSerializer):
                     'tiempo_descanso_segundos': max(0, _a_entero(
                         item.get('tiempo_descanso_segundos', item.get('descanso_seg')), 60)),
                 })
+            attrs['_detalles_limpios'] = detalles_limpios
 
-        attrs['_detalles_limpios'] = detalles_limpios
         return attrs
 
     def create(self, validated_data):
-        detalles_limpios = validated_data.pop('_detalles_limpios')
+        detalles_limpios = validated_data.pop('_detalles_limpios', [])
         validated_data.pop('ejercicios_detalle', None)
         validated_data.pop('ejercicios', None)
         guardar_como_plantilla = validated_data.pop('guardar_como_plantilla', False)
@@ -517,6 +521,25 @@ class PautaCreateSerializer(serializers.ModelSerializer):
                 ])
 
         return pauta
+
+    def update(self, instance, validated_data):
+        detalles_limpios = validated_data.pop('_detalles_limpios', None)
+        validated_data.pop('ejercicios_detalle', None)
+        validated_data.pop('ejercicios', None)
+        validated_data.pop('guardar_como_plantilla', None)
+
+        with transaction.atomic():
+            for attr, value in validated_data.items():
+                setattr(instance, attr, value)
+            instance.save()
+
+            if detalles_limpios is not None:
+                instance.ejercicios_detalle.all().delete()
+                PautaEjercicio.objects.bulk_create([
+                    PautaEjercicio(pauta=instance, **d) for d in detalles_limpios
+                ])
+
+        return instance
 
 
 class RegistroFeedbackSerializer(serializers.ModelSerializer):

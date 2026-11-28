@@ -695,45 +695,11 @@ class PautaViewSet(viewsets.ModelViewSet):
             instance.refresh_from_db()
             return Response(PautaDetailSerializer(instance, context={'request': request}).data)
 
-        data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
-        ejercicios_data = data.get('ejercicios', None)
-
-        with transaction.atomic():
-            serializer = self.get_serializer(instance, data=data, partial=partial)
-            serializer.is_valid(raise_exception=True)
-            instance = serializer.save()
-
-            ahora = timezone.now()
-            if hasattr(instance, 'actualizado_en'):
-                instance.actualizado_en = ahora
-                instance.save(update_fields=['actualizado_en'])
-
-            if isinstance(ejercicios_data, list) and hasattr(instance, 'ejercicios_detalle'):
-                DetalleModel = instance.ejercicios_detalle.model
-                instance.ejercicios_detalle.all().delete()
-                campos_validos = {f.name for f in DetalleModel._meta.get_fields()}
-                for idx, item in enumerate(ejercicios_data):
-                    ej_id = item.get('ejercicio') or item.get('ejercicio_id')
-                    if not ej_id:
-                        continue
-                    kwargs_det = {'pauta': instance}
-                    if 'ejercicio_id' in campos_validos or 'ejercicio' in campos_validos:
-                        kwargs_det['ejercicio_id'] = int(ej_id)
-                    if 'series' in campos_validos:
-                        kwargs_det['series'] = int(item.get('series', 3))
-                    if 'repeticiones' in campos_validos:
-                        kwargs_det['repeticiones'] = int(item.get('repeticiones', 12))
-                    if 'tiempo_descanso_segundos' in campos_validos:
-                        kwargs_det['tiempo_descanso_segundos'] = int(item.get('tiempo_descanso_segundos', 60))
-                    if 'unidad_medida' in campos_validos:
-                        unidad = str(item.get('unidad_medida', 'REPS')).upper()
-                        kwargs_det['unidad_medida'] = unidad if unidad in ('REPS', 'SEG') else 'REPS'
-                    if 'orden' in campos_validos:
-                        kwargs_det['orden'] = int(item.get('orden', idx + 1))
-                    DetalleModel.objects.create(**kwargs_det)
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        instance = serializer.save()
 
         return Response(PautaDetailSerializer(instance, context={'request': request}).data)
-
     def perform_destroy(self, instance):
         user = self.request.user
         if not _es_admin(user) and instance.kinesiologo_id and instance.kinesiologo_id != user.id:
