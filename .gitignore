@@ -13,3 +13,4 @@ respaldo*.json
 .idea/
 *.iml
 .vscode/
+backend/src/static/media/
