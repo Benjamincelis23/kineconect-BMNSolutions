@@ -5,6 +5,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Prescribir Pauta - KineConnect</title>
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
+            const root = document.documentElement;
+            root.setAttribute('data-theme', savedTheme);
+            root.style.backgroundColor = savedTheme === 'dark' ? '#0b1220' : '#f8fafc';
+            root.style.colorScheme = savedTheme;
+        })();
+    </script>
+    <style>
+        html[data-theme="dark"],
+        html[data-theme="dark"] body {
+            background-color: #0b1220 !important;
+            color: #f8fafc;
+        }
+    </style>
     <link rel="stylesheet" href="public/css/style.css">
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
     <style>

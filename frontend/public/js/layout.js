@@ -1,10 +1,17 @@
 // Aplicar tema de inmediato para evitar parpadeos visuales al cargar la página
 (function () {
     const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', savedTheme);
+    const root = document.documentElement;
+    root.setAttribute('data-theme', savedTheme);
+    root.style.backgroundColor = savedTheme === 'dark' ? '#0b1220' : '#f8fafc';
+    root.style.colorScheme = savedTheme;
 })();
 
 function actualizarBotonTema(theme) {
+    const root = document.documentElement;
+    root.style.backgroundColor = theme === 'dark' ? '#0b1220' : '#f8fafc';
+    root.style.colorScheme = theme;
+
     const btnTheme = document.getElementById('btn-toggle-theme');
     if (!btnTheme) return;
     if (theme === 'dark') {
@@ -204,6 +211,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 });
+
 (function cargarScriptAccesibilidad() {
     if (document.querySelector('script[src*="accesibilidad.js"]')) return;
     const scriptActual = document.currentScript || document.querySelector('script[src*="layout.js"]');
