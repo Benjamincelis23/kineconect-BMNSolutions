@@ -3,7 +3,6 @@
     window.__kcA11yInitialized = true;
 
     const STORAGE_KEY = 'kc_a11y_prefs_v1';
-    const TIP_DISMISSED_KEY = 'kc_a11y_tip_closed_v1';
 
     const DEFAULTS = {
         tamanoTexto: 'normal', // 'normal' | 'grande' | 'xl'
@@ -35,6 +34,66 @@
         root.setAttribute('data-a11y-targets', prefs.botonesGrandes ? 'true' : 'false');
         root.setAttribute('data-a11y-motion', prefs.reducirMovimiento ? 'true' : 'false');
         root.setAttribute('data-a11y-captions', prefs.guiaMultimedia ? 'true' : 'false');
+    }
+
+    function inyectarEstilosSwitches() {
+        if (document.getElementById('kc-a11y-switch-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'kc-a11y-switch-styles';
+        style.textContent = `
+            .kc-switch {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                width: 46px;
+                height: 26px;
+                flex-shrink: 0;
+                cursor: pointer;
+            }
+            .kc-switch input {
+                opacity: 0;
+                width: 0;
+                height: 0;
+                position: absolute;
+            }
+            .kc-switch-slider {
+                position: absolute;
+                inset: 0;
+                border-radius: 999px;
+                background: #64748b;
+                border: 2px solid #94a3b8;
+                transition: background-color 0.2s ease, border-color 0.2s ease;
+            }
+            [data-theme="dark"] .kc-switch-slider {
+                background: #1e293b;
+                border-color: #475569;
+            }
+            .kc-switch-slider::before {
+                content: "";
+                position: absolute;
+                height: 18px;
+                width: 18px;
+                left: 2px;
+                top: 2px;
+                border-radius: 50%;
+                background: #f8fafc;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+                transition: transform 0.2s ease;
+            }
+            .kc-switch input:checked + .kc-switch-slider {
+                background: #0284c7;
+                border-color: #38bdf8;
+            }
+            .kc-switch input:checked + .kc-switch-slider::before {
+                transform: translateX(20px);
+                background: #ffffff;
+            }
+            .kc-switch input:focus-visible + .kc-switch-slider {
+                outline: 2px solid #38bdf8;
+                outline-offset: 2px;
+            }
+        `;
+        document.head.appendChild(style);
     }
 
     function mejorarSemanticaDOM() {
@@ -87,6 +146,8 @@
     function crearModalAccesibilidad() {
         if (document.getElementById('modal-accesibilidad-kc')) return;
 
+        inyectarEstilosSwitches();
+
         const modal = document.createElement('div');
         modal.id = 'modal-accesibilidad-kc';
         modal.className = 'modal-overlay';
@@ -118,21 +179,21 @@
                     <span style="display: block; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris-600); margin-bottom: 8px;">
                         Perfiles rápidos (un clic)
                     </span>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px;">
-                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="adulto_mayor"
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="texto_grande"
                             style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
-                            <i class='bx bx-glasses' style="font-size: 1.1rem; color: #0284c7;"></i>
-                            <span>Lectura Amplia / Visión</span>
+                            <i class='bx bx-font-size' style="font-size: 1.1rem; color: #0284c7;"></i>
+                            <span>Texto Grande</span>
                         </button>
-                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="motricidad"
+                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="alto_contraste"
+                            style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
+                            <i class='bx bx-adjust' style="font-size: 1.1rem; color: #f59e0b;"></i>
+                            <span>Alto Contraste</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="botones_grandes"
                             style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
                             <i class='bx bx-pointer' style="font-size: 1.1rem; color: #10b981;"></i>
-                            <span>Botones Grandes / Teclado</span>
-                        </button>
-                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="auditivo"
-                            style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
-                            <i class='bx bx-captions' style="font-size: 1.1rem; color: #f59e0b;"></i>
-                            <span>Apoyo Visual / Texto</span>
+                            <span>Botones Grandes</span>
                         </button>
                     </div>
                 </div>
@@ -152,14 +213,17 @@
                     </div>
                 </div>
 
-                <!-- Interruptores individuales -->
+                <!-- Interruptores individuales con toggle switch de alto contraste -->
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
                     <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200); cursor: pointer;">
                         <div>
                             <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Alto Contraste y Foco Nítido</strong>
                             <span style="font-size: 0.77rem; color: var(--gris-600);">Reduce fatiga ocular y resalta bordes y cuadros</span>
                         </div>
-                        <input type="checkbox" id="chk-a11y-contraste">
+                        <span class="kc-switch">
+                            <input type="checkbox" id="chk-a11y-contraste">
+                            <span class="kc-switch-slider"></span>
+                        </span>
                     </label>
 
                     <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200); cursor: pointer;">
@@ -167,7 +231,10 @@
                             <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Botones y Áreas de Clic Amplias</strong>
                             <span style="font-size: 0.77rem; color: var(--gris-600);">Aumenta el tamaño de botones y selectores</span>
                         </div>
-                        <input type="checkbox" id="chk-a11y-targets">
+                        <span class="kc-switch">
+                            <input type="checkbox" id="chk-a11y-targets">
+                            <span class="kc-switch-slider"></span>
+                        </span>
                     </label>
 
                     <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200); cursor: pointer;">
@@ -175,7 +242,10 @@
                             <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Reducir Animaciones</strong>
                             <span style="font-size: 0.77rem; color: var(--gris-600);">Evita transiciones y movimientos en pantalla</span>
                         </div>
-                        <input type="checkbox" id="chk-a11y-motion">
+                        <span class="kc-switch">
+                            <input type="checkbox" id="chk-a11y-motion">
+                            <span class="kc-switch-slider"></span>
+                        </span>
                     </label>
                 </div>
 
@@ -222,12 +292,12 @@
         document.querySelectorAll('.a11y-preset-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const preset = btn.getAttribute('data-preset');
-                if (preset === 'adulto_mayor') {
-                    actualizar({ tamanoTexto: 'grande', altoContraste: true, botonesGrandes: true, reducirMovimiento: false });
-                } else if (preset === 'motricidad') {
-                    actualizar({ tamanoTexto: 'normal', altoContraste: true, botonesGrandes: true, reducirMovimiento: true });
-                } else if (preset === 'auditivo') {
-                    actualizar({ tamanoTexto: 'grande', altoContraste: false, botonesGrandes: false, reducirMovimiento: false });
+                if (preset === 'texto_grande') {
+                    actualizar({ tamanoTexto: 'grande' });
+                } else if (preset === 'alto_contraste') {
+                    actualizar({ altoContraste: true });
+                } else if (preset === 'botones_grandes') {
+                    actualizar({ botonesGrandes: true });
                 }
             });
         });
@@ -249,94 +319,13 @@
         };
     }
 
-    function crearDockFlotanteLateral() {
-        if (document.getElementById('kc-a11y-dock')) return;
-
-        const dock = document.createElement('div');
-        dock.id = 'kc-a11y-dock';
-        dock.style.cssText = `
-            position: fixed;
-            right: 0;
-            top: 52%;
-            transform: translateY(-50%);
-            z-index: 9500;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        `;
-
-        const tipCerrado = localStorage.getItem(TIP_DISMISSED_KEY) === 'true';
-
-        dock.innerHTML = `
-            <div id="kc-a11y-callout" style="
-                display: ${tipCerrado ? 'none' : 'flex'};
-                align-items: center;
-                gap: 10px;
-                background: #0f172a;
-                color: #f8fafc;
-                border: 1px solid #38bdf8;
-                border-radius: 12px;
-                padding: 10px 12px;
-                box-shadow: 0 10px 25px rgba(2, 6, 23, 0.35);
-                max-width: 245px;
-                font-size: 0.79rem;
-                line-height: 1.35;
-            ">
-                <div style="cursor: pointer;" id="kc-a11y-callout-text">
-                    <strong style="display: block; color: #38bdf8; font-size: 0.81rem; margin-bottom: 2px;">
-                        ¿Cansancio visual o letra pequeña?
-                    </strong>
-                    <span>Configura contraste y tamaño de lectura aquí.</span>
-                </div>
-                <button type="button" id="kc-a11y-close-tip" aria-label="Ocultar aviso" style="
-                    background: transparent;
-                    border: none;
-                    color: #94a3b8;
-                    cursor: pointer;
-                    font-size: 1.15rem;
-                    padding: 2px;
-                    line-height: 1;
-                ">&times;</button>
-            </div>
-
-            <button type="button" id="kc-a11y-tab-btn"
-                aria-label="Abrir ajustes de accesibilidad y comodidad visual (Alt + A)"
-                title="Accesibilidad y Comodidad Visual (Alt + A)"
-                style="
-                    background: linear-gradient(135deg, #0284c7, #0369a1);
-                    color: #ffffff;
-                    border: 1px solid rgba(255,255,255,0.22);
-                    border-right: none;
-                    border-radius: 14px 0 0 14px;
-                    padding: 12px 10px;
-                    cursor: pointer;
-                    box-shadow: -4px 6px 18px rgba(2, 132, 199, 0.35);
-                    display: flex;
-                    flex-direction: column;
-                    align-items: center;
-                    gap: 4px;
-                ">
-                <i class='bx bx-universal-access' style="font-size: 1.45rem;"></i>
-                <span style="font-size: 0.68rem; font-weight: 800; letter-spacing: 0.03em;">VISTA</span>
-            </button>
-        `;
-
-        document.body.appendChild(dock);
-
-        const abrir = () => {
-            if (window.abrirCentroAccesibilidad) window.abrirCentroAccesibilidad();
-        };
-
-        document.getElementById('kc-a11y-tab-btn').addEventListener('click', abrir);
-        const calloutText = document.getElementById('kc-a11y-callout-text');
-        if (calloutText) calloutText.addEventListener('click', abrir);
-
-        const closeTip = document.getElementById('kc-a11y-close-tip');
-        if (closeTip) {
-            closeTip.addEventListener('click', (e) => {
-                e.stopPropagation();
-                document.getElementById('kc-a11y-callout').style.display = 'none';
-                try { localStorage.setItem(TIP_DISMISSED_KEY, 'true'); } catch {}
+    function vincularBotonTopbar() {
+        const btnTopbar = document.getElementById('btn-toggle-accesibilidad');
+        if (btnTopbar && !btnTopbar.dataset.a11yBound) {
+            btnTopbar.dataset.a11yBound = 'true';
+            btnTopbar.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (window.abrirCentroAccesibilidad) window.abrirCentroAccesibilidad();
             });
         }
     }
@@ -345,8 +334,10 @@
 
     const init = () => {
         crearModalAccesibilidad();
-        crearDockFlotanteLateral();
+        vincularBotonTopbar();
         mejorarSemanticaDOM();
+        // Por si layout.js inyecta la topbar unos milisegundos después
+        setTimeout(vincularBotonTopbar, 150);
     };
 
     if (document.readyState === 'loading') {

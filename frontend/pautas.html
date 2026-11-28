@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pautas y Plantillas - KineConnect</title>
-   <script>
+    <script>
         (function () {
             const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
             const root = document.documentElement;
@@ -14,7 +14,7 @@
             root.style.colorScheme = savedTheme;
         })();
     </script>
-    <script src="public/js/auth_guard.js"></script>
+    <script src="js/auth_guard.js"></script>
     <style>
         html[data-theme="dark"],
         html[data-theme="dark"] body {
@@ -305,6 +305,7 @@
         let mapaEjercicios = {};
         let pacientesRegistrados = [];
         let alertasPorPauta = {};
+        let interrumpidasPorPauta = {};
         let tabPautasActual = 'asignadas';
         let accionConfirmacionPendiente = null;
 
@@ -647,14 +648,18 @@
 
                 const idPauta = Number(p.id);
                 const hechasSem = Number(p.sesiones_semana ?? 0);
+                const interrumpidasSem = Number(p.sesiones_interrumpidas ?? interrumpidasPorPauta[idPauta] ?? 0);
                 const metaSem = Number(p.frecuencia_semanal ?? p.meta_semanal ?? 3);
                 const pctSem = metaSem > 0 ? Math.min(100, Math.round((hechasSem / metaSem) * 100)) : 0;
                 const colorBarraSem = pctSem >= 100 ? '#10b981' : '#0284c7';
+                const notaInterrumpida = interrumpidasSem > 0
+                    ? `<span style="font-size: 0.72rem; font-weight: 600; color: #f59e0b;">· ${interrumpidasSem} ${interrumpidasSem === 1 ? 'interrumpida' : 'interrumpidas'}</span>`
+                    : '';
 
                 const columnaProgresoHtml = !esPlantilla
-                    ? `<div style="display: flex; flex-direction: column; gap: 5px; min-width: 155px;">
+                    ? `<div style="display: flex; flex-direction: column; gap: 5px; min-width: 170px;">
                         <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
-                            <strong style="font-size: 0.83rem; color: var(--azul-900);">${hechasSem} de ${metaSem} sesiones</strong>
+                            <span style="font-size: 0.83rem; color: var(--azul-900);"><strong>${hechasSem} de ${metaSem} sesiones</strong> ${notaInterrumpida}</span>
                             <span style="font-size: 0.72rem; font-weight: 700; color: var(--gris-500);">${pctSem}%</span>
                         </div>
                         <div style="width: 100%; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: hidden;">
@@ -844,6 +849,9 @@
                 todasPautasBase = [...todasPautas];
 
                 alertasPorPauta = {};
+                interrumpidasPorPauta = {};
+                const hace7Dias = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
                 todosFeeds.forEach(f => {
                     const pid = Number(typeof f.pauta === 'object' && f.pauta !== null ? f.pauta.id : f.pauta);
                     const dolor = Number(f.nivel_dolor ?? f.escala_dolor ?? 0);
@@ -852,6 +860,10 @@
                         if (!alertasPorPauta[pid] || dolor > alertasPorPauta[pid]) {
                             alertasPorPauta[pid] = dolor;
                         }
+                    }
+                    const fechaEjec = new Date(f.fecha_ejecucion || 0).getTime();
+                    if (pid && f.completado === false && fechaEjec >= hace7Dias) {
+                        interrumpidasPorPauta[pid] = (interrumpidasPorPauta[pid] || 0) + 1;
                     }
                 });
 

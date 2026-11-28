@@ -129,6 +129,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 <h1 class="topbar-title" style="margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--azul-900);">${tituloPagina}</h1>
             </div>
             <div class="topbar-right" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                <button id="btn-toggle-accesibilidad" class="btn btn-secondary btn-sm" title="Accesibilidad Visual" aria-label="Accesibilidad Visual">
+                    <i class='bx bx-universal-access' style="font-size: 1.18rem;"></i>
+                </button>
                 <button id="btn-toggle-theme" class="btn btn-secondary btn-sm" title="Cambiar Tema" aria-label="Cambiar Tema">
                     <i class='bx bx-moon' style="font-size: 1.15rem;"></i>
                 </button>
@@ -231,6 +234,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const scriptActual = document.currentScript || document.querySelector('script[src*="layout.js"]');
     const base = scriptActual ? scriptActual.src.replace(/layout\.js(\?.*)?$/, '') : '/js/';
     const s = document.createElement('script');
-    s.src = base + 'accesibilidad.js?v=2';
+    s.src = base + 'accesibilidad.js?v=3';
     document.body.appendChild(s);
 })();

@@ -120,7 +120,6 @@ class PerfilSerializer(serializers.ModelSerializer):
     class Meta:
         model = Perfil
         fields = ('id', 'user_id', 'user', 'rut', 'rol', 'nombre_completo', 'email', 'kinesiologo_asignado')
-        # H-20: nunca editables por el propio usuario vía API
         read_only_fields = ('rut', 'rol', 'kinesiologo_asignado')
 
     def get_user(self, obj):
@@ -184,6 +183,18 @@ def _contar_sesiones_pauta(obj):
     return RegistroFeedback.objects.filter(
         pauta=obj,
         completado=True,
+        fecha_ejecucion__gte=desde,
+    ).count()
+
+
+def _contar_sesiones_interrumpidas_pauta(obj):
+    desde = timezone.now() - timedelta(days=7)
+    creado = getattr(obj, 'creado_en', None)
+    if creado and creado > desde:
+        desde = creado
+    return RegistroFeedback.objects.filter(
+        pauta=obj,
+        completado=False,
         fecha_ejecucion__gte=desde,
     ).count()
 
@@ -281,11 +292,13 @@ class PautaListSerializer(serializers.ModelSerializer):
     kinesiologo_nombre = serializers.SerializerMethodField()
     ejercicios_detalle = PautaEjercicioSerializer(many=True, read_only=True)
     sesiones_semana = serializers.SerializerMethodField()
+    sesiones_interrumpidas = serializers.SerializerMethodField()
     meta_semanal = serializers.SerializerMethodField()
     evolucion_clinica = serializers.SerializerMethodField()
     frecuencia_semanal = serializers.IntegerField(read_only=True)
     completada_hoy = serializers.SerializerMethodField()
     ultima_respuesta_kine = serializers.SerializerMethodField()
+
     def get_completada_hoy(self, obj):
         if getattr(obj, 'es_plantilla', False):
             return False
@@ -307,7 +320,7 @@ class PautaListSerializer(serializers.ModelSerializer):
             'id', 'titulo', 'notas', 'paciente', 'paciente_nombre', 'paciente_rut',
             'kinesiologo_nombre', 'creado_en', 'actualizado_en', 'fecha_creacion', 'activo',
             'total_ejercicios', 'cantidad_ejercicios', 'es_plantilla',
-            'sesiones_semana', 'meta_semanal', 'evolucion_clinica',
+            'sesiones_semana', 'sesiones_interrumpidas', 'meta_semanal', 'evolucion_clinica',
             'ultima_respuesta_kine', 'ejercicios_detalle', 'frecuencia_semanal', 'completada_hoy',
         ]
 
@@ -328,6 +341,9 @@ class PautaListSerializer(serializers.ModelSerializer):
     def get_sesiones_semana(self, obj):
         return _contar_sesiones_pauta(obj)
 
+    def get_sesiones_interrumpidas(self, obj):
+        return _contar_sesiones_interrumpidas_pauta(obj)
+
     def get_evolucion_clinica(self, obj):
         return _calcular_evolucion_clinica(obj)
 
@@ -343,6 +359,7 @@ class PautaDetailSerializer(serializers.ModelSerializer):
     paciente_rut = serializers.SerializerMethodField()
     kinesiologo_nombre = serializers.SerializerMethodField()
     sesiones_semana = serializers.SerializerMethodField()
+    sesiones_interrumpidas = serializers.SerializerMethodField()
     meta_semanal = serializers.SerializerMethodField()
     frecuencia_semanal = serializers.IntegerField(read_only=True)
     completada_hoy = serializers.SerializerMethodField()
@@ -367,7 +384,7 @@ class PautaDetailSerializer(serializers.ModelSerializer):
             'id', 'titulo', 'notas', 'paciente', 'paciente_nombre', 'paciente_rut',
             'kinesiologo_nombre', 'es_plantilla', 'activo', 'frecuencia_semanal', 'completada_hoy',
             'creado_en', 'actualizado_en', 'fecha_creacion',
-            'sesiones_semana', 'meta_semanal', 'evolucion_clinica',
+            'sesiones_semana', 'sesiones_interrumpidas', 'meta_semanal', 'evolucion_clinica',
             'ultima_respuesta_kine', 'ejercicios', 'ejercicios_detalle',
         ]
 
@@ -387,6 +404,9 @@ class PautaDetailSerializer(serializers.ModelSerializer):
 
     def get_sesiones_semana(self, obj):
         return _contar_sesiones_pauta(obj)
+
+    def get_sesiones_interrumpidas(self, obj):
+        return _contar_sesiones_interrumpidas_pauta(obj)
 
     def get_evolucion_clinica(self, obj):
         return _calcular_evolucion_clinica(obj)
@@ -413,6 +433,7 @@ def _a_entero(valor, defecto):
         return int(valor)
     except (TypeError, ValueError):
         return defecto
+
 
 class PautaCreateSerializer(serializers.ModelSerializer):
     """Serializador transaccional para crear o editar Pautas o Plantillas y su detalle."""

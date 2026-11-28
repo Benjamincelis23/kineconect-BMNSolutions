@@ -654,6 +654,7 @@ window.verInfoEjercicio = function (ej) {
     `;
     modal.style.display = 'flex';
 };
+
 window.verMultimedia = function (nombre, url) {
     if (!url) return;
 
@@ -914,8 +915,8 @@ function asegurarModalDosificacion() {
                         Ajusta series, repeticiones o tiempo de sostén y descanso antes de confirmar.
                     </p>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalDosificacion()">
-                    <i class='bx bx-arrow-back'></i> Volver
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalDosificacion()" aria-label="Cerrar ventana" title="Cerrar">
+                    <i class='bx bx-x' style="font-size: 1.35rem;"></i>
                 </button>
             </div>
 

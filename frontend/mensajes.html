@@ -14,7 +14,7 @@
             root.style.colorScheme = savedTheme;
         })();
     </script>
-    <script src="public/js/auth_guard.js"></script>
+    <script src="js/auth_guard.js"></script>
     <style>
         html[data-theme="dark"],
         html[data-theme="dark"] body {
@@ -179,7 +179,7 @@
         .kc-metric-sub {
             font-size: 0.75rem;
             font-weight: 600;
-            opacity: 0.85;
+            opacity: 0.9;
             line-height: 1.25;
         }
 
@@ -316,8 +316,9 @@
         }
 
         .inbox-reply-date {
-            font-size: 0.69rem;
-            color: var(--gris-500, #64748b);
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #475569;
             white-space: nowrap;
         }
 
@@ -427,11 +428,12 @@
             color: #cbd5e1;
         }
         [data-theme="dark"] .inbox-reply-box {
-            background: rgba(56, 189, 248, 0.1);
-            border-color: rgba(56, 189, 248, 0.24);
+            background: rgba(56, 189, 248, 0.12);
+            border-color: rgba(56, 189, 248, 0.28);
             border-left-color: #38bdf8;
         }
         [data-theme="dark"] .inbox-reply-title { color: #38bdf8; }
+        [data-theme="dark"] .inbox-reply-date { color: #bae6fd; }
 
         .btn-sugerencia-kine {
             justify-content: flex-start !important;
@@ -714,6 +716,26 @@
             }).filter(Boolean);
         }
 
+        function normalizarTextoSeries(seriesInfo, totalEjerciciosReales, completado) {
+            if (!seriesInfo) {
+                if (completado && totalEjerciciosReales > 0) {
+                    return `${totalEjerciciosReales}/${totalEjerciciosReales} ejercicios`;
+                }
+                return '';
+            }
+            if (totalEjerciciosReales > 0) {
+                return seriesInfo.replace(/\((\d+)\/(\d+)\s+ejercicios?\)/i, (_, hechas, totalReportado) => {
+                    const h = parseInt(hechas, 10);
+                    const t = parseInt(totalReportado, 10);
+                    if (completado && h === t && t < totalEjerciciosReales) {
+                        return `(${totalEjerciciosReales}/${totalEjerciciosReales} ejercicios)`;
+                    }
+                    return `(${h}/${Math.max(t, totalEjerciciosReales)} ejercicios)`;
+                });
+            }
+            return seriesInfo;
+        }
+
         function parsearComentarioApp(raw) {
             let texto = String(raw || '').trim();
             let seriesInfo = '';
@@ -960,6 +982,7 @@
             const tituloRutina = item.pauta_titulo || infoPauta.titulo || `Pauta #${pautaId || 'N/A'}`;
             const nombrePaciente = capitalizarNombre(item.paciente_nombre || infoPauta.paciente_nombre || 'Paciente');
             const ejerciciosPauta = obtenerNombresEjerciciosDePauta(pautaId);
+            const seriesNormalizado = normalizarTextoSeries(parsed.seriesInfo, ejerciciosPauta.length, Boolean(item.completado));
 
             document.getElementById('modal-resp-titulo').textContent = item.respuesta_kinesiologo
                 ? 'Editar Respuesta Clínica'
@@ -975,7 +998,7 @@
                     <span class="badge ${dolor >= 6 ? 'badge-alerta' : 'badge-ok'}" style="font-size: 0.72rem;">EVA ${dolor}/10</span>
                     ${parsed.borgTexto ? `<span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.72rem;">${escaparHtml(parsed.borgTexto)}</span>` : ''}
                     ${parsed.tags.map(t => `<span class="kc-symptom-tag" style="padding: 2px 7px; font-size: 0.72rem;">${escaparHtml(t)}</span>`).join('')}
-                    ${parsed.seriesInfo ? `<span class="badge badge-neutro" style="font-size: 0.72rem;">Series: ${escaparHtml(parsed.seriesInfo)}</span>` : ''}
+                    ${seriesNormalizado ? `<span class="badge badge-neutro" style="font-size: 0.72rem;">Series: ${escaparHtml(seriesNormalizado)}</span>` : ''}
                 </div>
             `;
 
@@ -1109,6 +1132,7 @@
                 const ejerciciosPauta = obtenerNombresEjerciciosDePauta(pautaId);
 
                 const parsed = parsearComentarioApp(f.comentario);
+                const seriesNormalizado = normalizarTextoSeries(parsed.seriesInfo, ejerciciosPauta.length, Boolean(f.completado));
                 const fecha = formatearFechaChile(f.fecha_ejecucion);
 
                 let prevPillHtml = '';
@@ -1142,7 +1166,7 @@
                     <div class="kc-metric-box ${sesionTone}">
                         <div class="kc-metric-label"><span>Ejecución</span></div>
                         <div class="kc-metric-value">${f.completado ? '100% Completa' : 'Sesión Incompleta'}</div>
-                        ${parsed.seriesInfo ? `<div class="kc-metric-sub">Series: ${escaparHtml(parsed.seriesInfo)}</div>` : ''}
+                        ${seriesNormalizado ? `<div class="kc-metric-sub">Series: ${escaparHtml(seriesNormalizado)}</div>` : ''}
                     </div>
                 `;
 

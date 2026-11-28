@@ -97,7 +97,7 @@
                 <div id="seccion-registro" class="card seccion-registro-card is-hidden" style="display: none; margin-bottom: 24px;">
                     <div class="registro-card-header">
                         <h3 class="titulo-nuevo-paciente">Registrar Nuevo Paciente</h3>
-                        <p class="subtitulo-nuevo-paciente">Ingresa los datos personales y diagnóstico inicial. Se generará un usuario y clave temporal automáticamente.</p>
+                        <p class="subtitulo-nuevo-paciente">Ingresa los datos personales y diagnóstico inicial. Al guardar se mostrará en pantalla el usuario y clave temporal para copiarlos (y se enviarán por correo si lo indicas).</p>
                     </div>
 
                     <ul class="messages is-hidden" id="registro-messages">
@@ -540,15 +540,18 @@
 
         function toggleFormulario() {
             const sec = document.getElementById('seccion-registro');
+            const btn = document.getElementById('btn-toggle-form');
             if (!sec) return;
             const estaOculto = sec.classList.contains('is-hidden') || sec.style.display === 'none';
             if (estaOculto) {
                 sec.classList.remove('is-hidden');
                 sec.style.display = 'block';
+                if (btn) btn.innerHTML = "<i class='bx bx-x'></i> Cerrar Formulario";
                 document.getElementById('first_name')?.focus();
             } else {
                 sec.classList.add('is-hidden');
                 sec.style.display = 'none';
+                if (btn) btn.innerHTML = "<i class='bx bx-user-plus'></i> Registrar Nuevo Paciente";
             }
         }
 
@@ -919,7 +922,7 @@
                     <td style="white-space: nowrap; font-variant-numeric: tabular-nums;">${escaparHtml(idVisual)}</td>
                     <td>
                         ${diag
-                            ? `<span style="font-size: 0.84rem; font-weight: 600; color: var(--azul-900);">${escaparHtml(diag)}</span>`
+                            ? `<span style="font-size: 0.84rem; font-weight: 500; color: var(--gris-700);">${escaparHtml(diag)}</span>`
                             : `<span style="font-size: 0.78rem; color: var(--gris-400); font-style: italic;">Sin diagnóstico registrado</span>`}
                     </td>
                     <td>${seguimientoHtml}</td>
