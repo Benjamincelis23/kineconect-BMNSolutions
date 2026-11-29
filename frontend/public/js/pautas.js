@@ -178,6 +178,6 @@ async function cargarPautas() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  cargarFeedbacks();
-  cargarPautas();
+  void cargarFeedbacks();
+  void cargarPautas();
 });

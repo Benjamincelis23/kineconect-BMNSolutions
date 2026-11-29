@@ -725,9 +725,9 @@ export default function HomeScreen({ navigation }) {
                 key={clave}
                 onPress={() => {
                   if (pautaId != null) {
-                    abrirPautaDesdeRespuesta(item, clave);
+                    void abrirPautaDesdeRespuesta(item, clave);
                   } else if (esNueva) {
-                    marcarComoVisto(clave);
+                    void marcarComoVisto(clave);
                   }
                 }}
                 style={[

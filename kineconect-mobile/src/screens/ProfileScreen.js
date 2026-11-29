@@ -45,7 +45,11 @@ function formatearRutChileno(rutRaw) {
   if (limpio.length < 2) return limpio;
   const cuerpo = limpio.slice(0, -1);
   const dv = limpio.slice(-1);
-  const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  let cuerpoConPuntos = '';
+  for (let i = 0; i < cuerpo.length; i++) {
+    if (i > 0 && (cuerpo.length - i) % 3 === 0) cuerpoConPuntos += '.';
+    cuerpoConPuntos += cuerpo[i];
+  }
   return `${cuerpoConPuntos}-${dv}`;
 }
 
@@ -105,7 +109,7 @@ export default function ProfileScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      (async () => {
+      void (async () => {
         try {
           const savedRem = await AsyncStorage.getItem(REMINDER_KEY);
           if (savedRem) {
@@ -319,7 +323,7 @@ export default function ProfileScreen() {
             <Switch
               value={recordatorioActivo}
               onValueChange={(val) => {
-                guardarRecordatorio(val, horaRecordatorio);
+                void guardarRecordatorio(val, horaRecordatorio);
                 if (val && seccionAbierta !== 'alarma') toggleSeccion('alarma');
               }}
               trackColor={{ false: c.border, true: c.primary }}

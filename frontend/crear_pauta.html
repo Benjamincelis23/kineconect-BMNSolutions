@@ -23,7 +23,7 @@
         }
     </style>
     <link rel="stylesheet" href="css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
         .skeleton-box {
             background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
@@ -331,6 +331,7 @@
 
                         <div class="field" style="margin-bottom: 10px;">
                             <input type="text" id="input-buscar-ejercicio"
+                                aria-label="Buscar ejercicio por nombre o músculo"
                                 placeholder="Buscar ejercicio por nombre o músculo..." />
                         </div>
 
@@ -396,7 +397,7 @@
                             </div>
 
                             <div class="field" style="flex: 1; min-height: 90px; margin-bottom: 10px;">
-                                <label style="font-size: 0.78rem;">Ejercicios Seleccionados</label>
+                                <span style="display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px;">Ejercicios Seleccionados</span>
                                 <div id="carrito-items-container"
                                     style="display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto;">
                                     <div class="empty-state" id="carrito-vacio-msg" style="padding: 14px;">

@@ -269,5 +269,19 @@ const api = {
                 respuesta_kinesiologo: textoLimpio,
             }),
         });
+    },
+
+    formatearRut(rutRaw, fallback = '') {
+        if (!rutRaw) return fallback;
+        const limpio = String(rutRaw).replace(/[^0-9kK]/g, '').toUpperCase();
+        if (limpio.length < 2) return limpio || fallback;
+        const cuerpo = limpio.slice(0, -1);
+        const dv = limpio.slice(-1);
+        let cuerpoFmt = '';
+        for (let i = 0; i < cuerpo.length; i++) {
+            if (i > 0 && (cuerpo.length - i) % 3 === 0) cuerpoFmt += '.';
+            cuerpoFmt += cuerpo[i];
+        }
+        return `${cuerpoFmt}-${dv}`;
     }
 };

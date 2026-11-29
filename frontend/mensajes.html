@@ -23,7 +23,7 @@
         }
     </style>
     <link rel="stylesheet" href="public/css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
         [data-theme="dark"] #select-filtro-paciente {
             background-color: #162236 !important;
@@ -470,6 +470,7 @@
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <select id="select-filtro-paciente" onchange="aplicarFiltroPacienteUI(this.value)"
+                            aria-label="Filtrar reportes por paciente"
                             class="btn btn-secondary"
                             style="height: 38px; padding: 0 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                             <option value="">Todos los pacientes</option>
@@ -581,8 +582,7 @@
     </div>
 
     <!-- Modal de Retroalimentación Clínica del Kinesiólogo -->
-    <div id="modal-responder-feedback" class="modal-overlay" style="display: none;"
-        onclick="if(event.target === this) cerrarModalResponderFeedback()">
+    <div id="modal-responder-feedback" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-resp-titulo">
         <div class="modal-card" style="max-width: 540px; width: 92%; padding: 20px; border-radius: 14px;">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
@@ -686,11 +686,7 @@
         }
 
         function formatearRutVisual(rut) {
-            const limpio = String(rut ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
-            if (limpio.length < 2) return rut || '';
-            const cuerpo = limpio.slice(0, -1);
-            const dv = limpio.slice(-1);
-            return `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${dv}`;
+            return api.formatearRut(rut, '');
         }
 
         function formatearFechaChile(isoStr) {
@@ -725,8 +721,8 @@
             }
             if (totalEjerciciosReales > 0) {
                 return seriesInfo.replace(/\((\d+)\/(\d+)\s+ejercicios?\)/i, (_, hechas, totalReportado) => {
-                    const h = parseInt(hechas, 10);
-                    const t = parseInt(totalReportado, 10);
+                    const h = Number.parseInt(hechas, 10);
+                    const t = Number.parseInt(totalReportado, 10);
                     if (completado && h === t && t < totalEjerciciosReales) {
                         return `(${totalEjerciciosReales}/${totalEjerciciosReales} ejercicios)`;
                     }
@@ -743,32 +739,50 @@
             let borgDetalle = '';
             let borgValor = null;
 
-            const matchSeries = texto.match(/(?:[|•]\s*)?(Series:\s*[^|•]+)\.?$/i);
-            if (matchSeries) {
-                seriesInfo = matchSeries[1].replace(/^Series:\s*/i, '').replace(/\.$/, '').trim();
-                texto = texto.slice(0, matchSeries.index).trim();
+            const idxTags = texto.indexOf('[');
+            if (idxTags !== -1) {
+                let resultado = '';
+                let pos = 0;
+                while (pos < texto.length) {
+                    const ini = texto.indexOf('[', pos);
+                    if (ini === -1) {
+                        resultado += texto.slice(pos);
+                        break;
+                    }
+                    const fin = texto.indexOf(']', ini + 1);
+                    if (fin === -1) {
+                        resultado += texto.slice(pos);
+                        break;
+                    }
+                    resultado += texto.slice(pos, ini) + ' ';
+                    const contenido = texto.slice(ini + 1, fin);
+                    contenido.split(',').map(t => t.trim()).filter(Boolean).forEach(t => {
+                        if (!tags.includes(t)) tags.push(t);
+                    });
+                    pos = fin + 1;
+                }
+                texto = resultado;
             }
 
-            texto = texto.replace(/\[([^\]]+)\]/g, (_, contenido) => {
-                contenido.split(',').map(t => t.trim()).filter(Boolean).forEach(t => {
-                    if (!tags.includes(t)) tags.push(t);
-                });
-                return ' ';
-            });
-
-            const matchBorg = texto.match(/(?:^|[|•]\s*)(Esfuerzo\s*Borg\s*[:\-]?\s*([^|•]+?))(?:\s*[|•]|$)/i);
-            if (matchBorg) {
-                borgDetalle = matchBorg[2].trim();
-                const numMatch = borgDetalle.match(/(\d+(?:[.,]\d+)?)/);
-                if (numMatch) borgValor = Number(numMatch[1].replace(',', '.'));
-                texto = texto.replace(matchBorg[0], ' ');
+            const segmentos = texto.split(/[|•]/).map(s => s.trim()).filter(Boolean);
+            const restantes = [];
+            for (const seg of segmentos) {
+                if (/^Series:/i.test(seg)) {
+                    seriesInfo = seg.slice(7).replace(/\.$/, '').trim();
+                } else if (/^Esfuerzo\s+Borg/i.test(seg)) {
+                    const sinPrefijo = seg.replace(/^Esfuerzo\s+Borg\s*[:\-]?\s*/i, '').trim();
+                    borgDetalle = sinPrefijo;
+                    const numMatch = borgDetalle.match(/\d+(?:[.,]\d+)?/);
+                    if (numMatch) borgValor = Number(numMatch[0].replace(',', '.'));
+                } else {
+                    restantes.push(seg);
+                }
             }
 
-            texto = texto
-                .replace(/^[\s|•\-]+|[\s|•\-]+$/g, '')
-                .replace(/\s*[|•]\s*[|•]\s*/g, ' • ')
-                .replace(/\s{2,}/g, ' ')
-                .trim();
+            texto = restantes.join(' • ').trim();
+            while (texto.startsWith('-')) texto = texto.slice(1);
+            while (texto.endsWith('-')) texto = texto.slice(0, -1);
+            texto = texto.trim();
 
             return {
                 tags,
@@ -1348,6 +1362,9 @@
                 return;
             }
             cargarTodo();
+            document.getElementById('modal-responder-feedback')?.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) cerrarModalResponderFeedback();
+            });
         });
     </script>
 </body>

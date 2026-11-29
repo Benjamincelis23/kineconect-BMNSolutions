@@ -118,7 +118,7 @@ async function cargarPacientes() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    cargarPacientes();
+    void cargarPacientes();
 
     const formRegistro = document.getElementById('form-registrar-paciente');
     if (formRegistro) {
@@ -149,7 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 setTimeout(() => {
                     toggleFormulario();
-                    cargarPacientes();
+                    void cargarPacientes();
                 }, 1200);
 
             } catch (err) {

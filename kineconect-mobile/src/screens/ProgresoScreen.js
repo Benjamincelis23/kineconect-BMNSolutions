@@ -78,7 +78,7 @@ function estadoPorEva(eva) {
 function parsearComentarioClinico(raw) {
   if (!raw) return { chips: [], notaPaciente: '' };
   const partes = String(raw)
-    .split(/\s*[|•]\s*/)
+    .split(/[|•]/)
     .map((p) => p.trim())
     .filter(Boolean);
 
@@ -89,13 +89,15 @@ function parsearComentarioClinico(raw) {
     if (p.startsWith('Esfuerzo Borg:')) {
       const limpio = p
         .replace('Esfuerzo Borg:', '')
-        .replace(/\d+\/10\s*/, '')
+        .replace(/\b\d{1,2}\/10\b/, '')
         .replace(/[()]/g, '')
         .trim();
       if (limpio) chips.push({ icon: 'lightning-bolt-outline', text: limpio });
     } else if (p.startsWith('Series:')) {
-      const m = p.match(/(\d+)\s*\/\s*(\d+)/);
-      if (m) chips.push({ icon: 'check-all', text: `${m[1]} de ${m[2]} series` });
+      const partesSeries = p.slice(7).split('/').map((s) => s.trim());
+      if (partesSeries.length === 2 && /^\d+$/.test(partesSeries[0]) && /^\d+$/.test(partesSeries[1])) {
+        chips.push({ icon: 'check-all', text: `${partesSeries[0]} de ${partesSeries[1]} series` });
+      }
     } else if (p.startsWith('[') && p.endsWith(']')) {
       p.slice(1, -1)
         .split(',')

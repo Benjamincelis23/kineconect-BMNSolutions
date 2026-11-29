@@ -23,7 +23,7 @@
         }
     </style>
     <link rel="stylesheet" href="public/css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
         .seccion-header-acordeon {
             display: flex;
@@ -115,6 +115,7 @@
                         <div style="position: relative; flex: 1 1 320px; min-width: 240px;">
                             <i class='bx bx-search' style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gris-400); font-size: 1.05rem; pointer-events: none;"></i>
                             <input type="text" id="input-buscar-catalogo"
+                                aria-label="Buscar ejercicio por nombre, zona o condición"
                                 placeholder="Buscar ejercicio por nombre, zona o condición..."
                                 oninput="filtrarPorTexto()"
                                 style="width: 100%; box-sizing: border-box; padding: 9px 12px 9px 36px; border-radius: 8px; border: 1px solid var(--gris-200); font-size: 0.88rem; color: var(--azul-900); background: #fff; outline: none;">
@@ -126,6 +127,7 @@
                             </button>
 
                             <select id="select-orden-catalogo" onchange="cambiarOrdenCatalogo(this.value)"
+                                aria-label="Modo de visualización"
                                 title="Modo de visualización"
                                 style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--gris-200); font-size: 0.83rem; font-weight: 600; color: var(--azul-900); background: #fff; cursor: pointer;">
                                 <option value="zona">Agrupado por Zona</option>
@@ -222,7 +224,7 @@
     </div>
 
     <!-- Modal Reproductor de Video -->
-    <div id="modal-video-ejercicio" onclick="if(event.target === this) cerrarModalVideo()"
+    <div id="modal-video-ejercicio" role="dialog" aria-modal="true" aria-labelledby="modal-video-titulo"
         style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
         <div class="card" style="width: 100%; max-width: 720px; padding: 20px; position: relative;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
@@ -238,12 +240,12 @@
     </div>
 
     <!-- Modal Información Clínica del Ejercicio -->
-    <div id="modal-info-ejercicio" onclick="if(event.target === this) cerrarModalInfo()"
+    <div id="modal-info-ejercicio" role="dialog" aria-modal="true" aria-labelledby="modal-info-titulo"
         style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
         <div class="card" style="width: 100%; max-width: 560px; padding: 24px; position: relative; max-height: 85vh; overflow-y: auto;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--gris-100);">
                 <div>
-                    <h3 id="modal-info-titulo" style="margin: 0 0 8px 0; color: var(--azul-900); font-size: 1.15rem;"></h3>
+                    <h3 id="modal-info-titulo" style="margin: 0 0 8px 0; color: var(--azul-900); font-size: 1.15rem;">Información del Ejercicio</h3>
                     <div id="modal-info-badges" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalInfo()">
@@ -258,6 +260,12 @@
     <script src="js/layout.js"></script>
 
     <script>
+        document.getElementById('modal-video-ejercicio')?.addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) cerrarModalVideo();
+        });
+        document.getElementById('modal-info-ejercicio')?.addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) cerrarModalInfo();
+        });
         let catalogoCompleto = [];
         let listaRenderizadaActual = [];
         let zonaFiltroActual = 'todos';

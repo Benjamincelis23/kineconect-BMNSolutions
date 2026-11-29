@@ -23,7 +23,7 @@
         }
     </style>
     <link rel="stylesheet" href="public/css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
         body.dark-mode #select-filtro-paciente,
         html.dark-mode #select-filtro-paciente,
@@ -171,6 +171,7 @@
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <select id="select-filtro-paciente" onchange="aplicarFiltroPacienteUI(this.value)"
+                            aria-label="Filtrar pautas por paciente"
                             class="btn btn-secondary"
                             style="height: 38px; padding: 0 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                             <option value="">Todos los pacientes</option>
@@ -235,8 +236,7 @@
     </div>
 
     <!-- Modal de Confirmación para Archivar / Eliminar / Desarchivar -->
-    <div id="modal-confirmar-pauta" class="modal-overlay" style="display: none;"
-        onclick="if(event.target === this) cerrarModalConfirmarPauta()">
+    <div id="modal-confirmar-pauta" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confirmar-pauta-titulo">
         <div class="modal-card" style="max-width: 460px; width: 92%; padding: 22px;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
                 <i id="confirmar-pauta-icono" class='bx bx-error-circle' style="font-size: 1.6rem; color: #ef4444;"></i>
@@ -258,8 +258,7 @@
     </div>
 
     <!-- Modal de Detalle de Pauta / Plantilla -->
-    <div id="modal-detalle-pauta" class="modal-overlay" style="display: none;"
-        onclick="if(event.target === this) cerrarModalDetallePauta()">
+    <div id="modal-detalle-pauta" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="detalle-pauta-titulo">
         <div class="modal-card" style="max-width: 680px; width: 92%; padding: 22px;">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px;">
@@ -408,11 +407,7 @@
         }
 
         function formatearRutVisual(rut) {
-            const limpio = normalizarRut(rut);
-            if (limpio.length < 2) return rut || '';
-            const cuerpo = limpio.slice(0, -1);
-            const dv = limpio.slice(-1);
-            return `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${dv}`;
+            return api.formatearRut(rut, '');
         }
 
         function formatearFechaChileCorta(isoStr) {
@@ -893,6 +888,12 @@
             }
 
             cargarTodo();
+            document.getElementById('modal-confirmar-pauta')?.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) cerrarModalConfirmarPauta();
+            });
+            document.getElementById('modal-detalle-pauta')?.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) cerrarModalDetallePauta();
+            });
         });
     </script>
 </body>

@@ -30,7 +30,7 @@ function esc(valor) {
 }
 
 function aEntero(valor, defecto, minimo = 0) {
-    const n = parseInt(valor, 10);
+    const n = Number.parseInt(valor, 10);
     return Number.isNaN(n) ? defecto : Math.max(minimo, n);
 }
 
@@ -44,12 +44,7 @@ function normalizarTexto(txt) {
 }
 
 function formatearRutChileno(rutRaw) {
-    if (!rutRaw) return 'Sin RUT';
-    const limpio = String(rutRaw).replace(/[^0-9kK]/g, '').toUpperCase();
-    if (limpio.length < 2) return limpio;
-    const cuerpo = limpio.slice(0, -1);
-    const dv = limpio.slice(-1);
-    return `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${dv}`;
+    return api.formatearRut(rutRaw, 'Sin RUT');
 }
 
 function inferirUnidadEjercicio(ejercicio, unidadExplicita = null) {
@@ -269,6 +264,7 @@ function actualizarPanelInfoAnatomico(zonaEl = null) {
         }
         zonaEl = activa;
     }
+    if (!zonaEl) return;
 
     const titulo = zonaEl.getAttribute('data-titulo') || 'Región Anatómica';
     const detalle = zonaEl.getAttribute('data-detalle') || '';
@@ -1086,7 +1082,7 @@ window.confirmarGuardadoFinal = async function () {
     }
 
     const payload = {
-        paciente: esSoloPlantilla ? null : parseInt(pacienteId, 10),
+        paciente: esSoloPlantilla ? null : Number.parseInt(pacienteId, 10),
         titulo: esSoloPlantilla && !titulo.toLowerCase().includes('protocolo') ? `[Protocolo] ${titulo}` : titulo,
         notas: textoNotas,
         frecuencia_semanal: frecuenciaSemanal,
@@ -1094,10 +1090,10 @@ window.confirmarGuardadoFinal = async function () {
         guardar_como_plantilla: false,
         ejercicios_detalle: carrito.map(item => ({
             ejercicio: item.ejercicio.id,
-            series: parseInt(item.series, 10) || 3,
-            repeticiones: parseInt(item.repeticiones, 10) || 10,
+            series: Number.parseInt(item.series, 10) || 3,
+            repeticiones: Number.parseInt(item.repeticiones, 10) || 10,
             unidad_medida: item.unidad_medida || 'REPS',
-            tiempo_descanso_segundos: parseInt(item.descanso, 10) || 60
+            tiempo_descanso_segundos: Number.parseInt(item.descanso, 10) || 60
         }))
     };
 
@@ -1192,14 +1188,14 @@ async function cargarSelectorPlantillas() {
             });
 
             select.addEventListener('change', (e) => {
-                const id = parseInt(e.target.value, 10);
+                const id = Number.parseInt(e.target.value, 10);
                 if (!id) return;
                 const pauta = todasLasPautas.find(p => p.id === id);
                 if (pauta) aplicarPautaAlFormulario(pauta);
             });
         }
 
-        const idUrl = parseInt(new URLSearchParams(window.location.search).get('plantilla'), 10);
+        const idUrl = Number.parseInt(new URLSearchParams(window.location.search).get('plantilla'), 10);
         if (idUrl) {
             const pauta = todasLasPautas.find(p => p.id === idUrl);
             if (pauta) {
@@ -1208,7 +1204,7 @@ async function cargarSelectorPlantillas() {
             }
         }
 
-        const editarId = parseInt(new URLSearchParams(window.location.search).get('editar'), 10);
+        const editarId = Number.parseInt(new URLSearchParams(window.location.search).get('editar'), 10);
         if (editarId) {
             pautaEditandoId = editarId;
             let pautaEditar = todasLasPautas.find(p => p.id === editarId);

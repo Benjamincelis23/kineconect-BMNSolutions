@@ -23,7 +23,7 @@
         }
     </style>
     <link rel="stylesheet" href="css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
 
     <style>
         .actividad-row {
@@ -239,7 +239,9 @@
                         </div>
                     </a>
 
-                    <div id="card-kpi-abandono" class="card kpi-card clickable" onclick="toggleFiltroInactivosDashboard()"
+                    <div id="card-kpi-abandono" class="card kpi-card clickable" role="button" tabindex="0"
+                        onclick="toggleFiltroInactivosDashboard()"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleFiltroInactivosDashboard();}"
                         title="Haz clic para filtrar en la lista inferior quiénes son los pacientes inactivos"
                         style="border-left-color: #64748b;">
                         <div id="icon-kpi-abandono" class="kpi-icon-box" style="background: rgba(100, 116, 139, 0.14); color: #94a3b8;">
@@ -390,8 +392,7 @@
     </div>
 
     <!-- Modal de Respuesta Rápida desde Bandeja Prioritaria -->
-    <div id="modal-responder-bandeja" class="modal-overlay" style="display: none;"
-        onclick="if(event.target === this) cerrarModalBandeja()">
+    <div id="modal-responder-bandeja" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bandeja-modal-titulo">
         <div class="modal-card" style="max-width: 520px; width: 92%; padding: 20px; border-radius: 14px;">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
@@ -485,11 +486,7 @@
         }
 
         function formatearRutVisual(rut) {
-            const limpio = String(rut ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
-            if (limpio.length < 2) return rut || 'Sin RUT';
-            const cuerpo = limpio.slice(0, -1);
-            const dv = limpio.slice(-1);
-            return `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${dv}`;
+            return api.formatearRut(rut, 'Sin RUT');
         }
 
         function formatearFechaChile(isoStr) {
@@ -554,21 +551,24 @@
             let seriesInfo = '';
             let borgTexto = '';
 
-            const matchSeries = texto.match(/(?:\|\s*)?(Series:\s*[^|]+)\.?$/i);
-            if (matchSeries) {
-                seriesInfo = matchSeries[1].trim();
-                texto = texto.slice(0, matchSeries.index).trim();
+            const partes = texto.split('|').map(p => p.trim()).filter(Boolean);
+            const restantes = [];
+            for (const parte of partes) {
+                if (/^Series:/i.test(parte)) {
+                    seriesInfo = parte.replace(/\.$/, '').trim();
+                } else if (/^Esfuerzo\s+Borg/i.test(parte)) {
+                    borgTexto = parte;
+                } else {
+                    restantes.push(parte);
+                }
             }
+            texto = restantes.join(' | ').trim();
 
-            const matchBorg = texto.match(/(?:^|\|\s*)(Esfuerzo\s*Borg\s*[:\-]?\s*[^|]+)(?:\s*\||$)/i);
-            if (matchBorg) {
-                borgTexto = matchBorg[1].trim();
-                texto = texto.replace(matchBorg[0], ' ').replace(/^\s*\|\s*|\s*\|\s*$/g, '').trim();
-            }
-
-            const matchTags = texto.match(/^\[([^\]]+)\]\s*(.*)$/);
-            if (matchTags) {
-                texto = matchTags[2].trim();
+            if (texto.startsWith('[')) {
+                const finTag = texto.indexOf(']');
+                if (finTag !== -1) {
+                    texto = texto.slice(finTag + 1).trim();
+                }
             }
 
             return { seriesInfo, borgTexto, textoLibre: texto };
@@ -1020,6 +1020,9 @@
                 return;
             }
             cargarDashboard();
+            document.getElementById('modal-responder-bandeja')?.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) cerrarModalBandeja();
+            });
         });
     </script>
 </body>

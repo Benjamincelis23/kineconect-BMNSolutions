@@ -38,7 +38,7 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(false);
       }
     };
-    checkToken();
+    void checkToken();
   }, []);
 
   // 3. Función de login guardando tokens

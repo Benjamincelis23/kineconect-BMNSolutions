@@ -95,7 +95,8 @@ function resolverMediaUrl(item, extra = {}) {
 
   if (!raw || typeof raw !== 'string') return '';
   if (raw.startsWith('http://') || raw.startsWith('https://')) return raw;
-  const base = API_URL.replace(/\/+$/, '');
+  let base = API_URL;
+  while (base.endsWith('/')) base = base.slice(0, -1);
   return `${base}${raw.startsWith('/') ? '' : '/'}${raw}`;
 }
 

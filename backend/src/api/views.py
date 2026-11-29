@@ -12,9 +12,9 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Max, Q
 from django.http import HttpResponse
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from django.utils.html import escape
-from django.views.decorators.csrf import csrf_exempt
 
 from rest_framework import generics, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -199,7 +199,6 @@ def _generar_password(n=12):
     return ''.join(secrets.choice(alfabeto) for _ in range(n))
 
 
-@csrf_exempt
 def aprobar_view(request, token):
     try:
         sid = signing.loads(token, salt=SALT, max_age=60 * 60 * 72)
@@ -211,10 +210,12 @@ def aprobar_view(request, token):
         return HttpResponse(f'Esta solicitud ya fue {escape(s.estado.lower())}.')
 
     if request.method == 'GET':
+        csrf_token = get_token(request)
         return HttpResponse(
             f'<h3>Aprobar paciente: {escape(s.nombre)} {escape(s.apellido)} ({escape(s.rut)})</h3>'
             f'<p>Email: {escape(s.email)}</p>'
             '<form method="post">'
+            f'<input type="hidden" name="csrfmiddlewaretoken" value="{escape(csrf_token)}">'
             '<button name="accion" value="aprobar" style="background-color: green; color: white; padding: 10px; margin-right: 10px;">Aprobar Paciente</button>'
             '<button name="accion" value="rechazar" style="background-color: red; color: white; padding: 10px;">Rechazar</button>'
             '</form>'

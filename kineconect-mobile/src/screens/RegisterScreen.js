@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity } from 'react-native';
+import { API_URL } from '../constants/config';
 
 export default function RegisterScreen({ navigation }) {
     const [f, setF] = useState({ rut: '', nombre: '', apellido: '', email: '', telefono: '' });
@@ -8,8 +9,7 @@ export default function RegisterScreen({ navigation }) {
     
     const enviar = async () => {
         try {
-            // Usamos directamente tu IP local y la ruta de la API, sin depender de un archivo config
-            const r = await fetch('http://192.168.1.9:8000/api/v1/registro/', {
+            const r = await fetch(`${API_URL}/api/v1/registro/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(f),
