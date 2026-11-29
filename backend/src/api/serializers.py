@@ -12,6 +12,31 @@ from .models import Perfil, Ejercicio, Pauta, PautaEjercicio, RegistroFeedback
 from .emails import enviar_credenciales_en_segundo_plano
 
 
+def _resolver_url_cloudinary_video(valor_campo, request=None):
+    """Convierte cualquier ruta de video (relativa o de Cloudinary) en una URL .mp4 reproducible."""
+    if not valor_campo:
+        return None
+    url = getattr(valor_campo, 'url', None) or str(valor_campo)
+    if not url:
+        return None
+
+    cloud_name = getattr(settings, 'CLOUDINARY_STORAGE', {}).get('CLOUD_NAME') or ''
+
+    if not url.startswith('http://') and not url.startswith('https://'):
+        limpio = url.lstrip('/')
+        if cloud_name:
+            if not limpio.lower().endswith(('.mp4', '.webm', '.mov')):
+                limpio = f"{limpio}.mp4"
+            return f"https://res.cloudinary.com/{cloud_name}/video/upload/{limpio}"
+        return request.build_absolute_uri(url) if request else url
+
+    if 'res.cloudinary.com' in url:
+        url = url.replace('/image/upload/', '/video/upload/').replace('/raw/upload/', '/video/upload/')
+        if not url.lower().endswith(('.mp4', '.webm', '.mov')):
+            url = f"{url}.mp4"
+    return url
+
+
 def _calcular_dv_modulo11(cuerpo_numerico: str) -> str:
     """Calcula el dígito verificador de un RUT chileno usando Módulo 11."""
     multiplicadores = [2, 3, 4, 5, 6, 7]
@@ -141,6 +166,13 @@ class EjercicioSerializer(serializers.ModelSerializer):
         model = Ejercicio
         fields = '__all__'
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        request = self.context.get('request')
+        if instance.video:
+            data['video'] = _resolver_url_cloudinary_video(instance.video, request)
+        return data
+
 
 # ==========================================
 # SERIALIZADORES Y ANALÍTICA DE PAUTAS
@@ -165,9 +197,7 @@ class PautaEjercicioSerializer(serializers.ModelSerializer):
     def get_media_url(self, obj):
         request = self.context.get('request')
         if obj.ejercicio and getattr(obj.ejercicio, 'video', None):
-            if request:
-                return request.build_absolute_uri(obj.ejercicio.video.url)
-            return obj.ejercicio.video.url
+            return _resolver_url_cloudinary_video(obj.ejercicio.video, request)
         return getattr(obj.ejercicio, 'video_url', None)
 
 

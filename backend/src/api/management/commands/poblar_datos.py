@@ -16,14 +16,31 @@ AREAS_CLINICAS = [
 ]
 
 VIDEOS_CONFIRMADOS = {
-    'videos_ejercicios/bird_dog.mp4',
-    'videos_ejercicios/clamshell.mp4',
-    'videos_ejercicios/tobillo_abecedario.mp4',
+    # Cuello (4)
+    'videos_ejercicios/retraccion_cervical_chin_tuck.mp4',
+    'videos_ejercicios/inclinacion_lateral_cervical.mp4',
+    'videos_ejercicios/rotacion_cervical_activa_sedente.mp4',
+    'videos_ejercicios/flexion_craneocervical_isometrica.mp4',
+    # Hombro (4)
+    'videos_ejercicios/ejercicio_pendular_codman.mp4',
+    'videos_ejercicios/deslizamiento_escapular_pared.mp4',
+    'videos_ejercicios/rotacion_externa_hombro_banda.mp4',
+    'videos_ejercicios/elevacion_plano_escapular_scaption.mp4',
+    # Brazos / Muñeca (4)
+    'videos_ejercicios/deslizamiento_tendinoso_mano.mp4',
+    'videos_ejercicios/flexo_extension_excentrica_muneca.mp4',
+    'videos_ejercicios/pronosupinacion_controlada_antebrazo.mp4',
+    'videos_ejercicios/flexion_biceps_sedente_progresiva.mp4',
+    # Pecho (4)
+    'videos_ejercicios/respiracion_diafragmatica_expansion_costal.mp4',
+    'videos_ejercicios/apertura_toracica_libro_abierto.mp4',
+    'videos_ejercicios/estiramiento_pectoral_marco_puerta.mp4',
+    'videos_ejercicios/flexiones_inclinadas_pared.mp4',
 }
 
 ejercicios_data = [
     # =========================================================================
-    # 0. EJERCICIOS BASE CON VIDEO DEMOSTRATIVO
+    # 0. EJERCICIOS BASE CON VIDEO DEMOSTRATIVO (3)
     # =========================================================================
     {
         'nombre': 'Bird Dog (Perro de Caza)',
@@ -72,7 +89,7 @@ ejercicios_data = [
     },
 
     # =========================================================================
-    # 1. CUELLO
+    # 1. CUELLO (11)
     # =========================================================================
     {
         'nombre': 'Retracción Cervical Profunda (Chin Tuck)',
@@ -130,9 +147,100 @@ ejercicios_data = [
         'video': 'videos_ejercicios/flexion_craneocervical_isometrica.mp4',
         'areas': ['Traumatología', 'Neurorehabilitación', 'Post-Operatorio'],
     },
+    {
+        'nombre': 'Estiramiento Suave de Trapecio Superior',
+        'descripcion': (
+            'Posición inicial: sentado con la espalda recta y la mano derecha afirmada al borde de la silla. '
+            'Ejecución: inclina suavemente la cabeza hacia el hombro izquierdo hasta sentir un estiramiento cómodo al costado del cuello. '
+            'Ritmo y respiración: mantén 20 a 30 segundos respirando lento por la nariz y cambia de lado. '
+            'Precaución postural: no jales fuerte la cabeza con la mano ni levantes el hombro contrario.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Estiramiento de Elevador de la Escápula',
+        'descripcion': (
+            'Posición inicial: sentado derecho con los hombros relajados y la mirada al frente. '
+            'Ejecución: gira la cabeza 45 grados hacia un lado y baja suavemente el mentón mirando hacia tu axila. '
+            'Ritmo y respiración: sostén 20 segundos con respiración pausada y vuelve lento al centro antes de cambiar. '
+            'Precaución postural: detén el movimiento si sientes hormigueo en el brazo o mareo.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología'],
+    },
+    {
+        'nombre': 'Isométrico Cervical Lateral con Mano',
+        'descripcion': (
+            'Posición inicial: sentado con la espalda apoyada y la palma de tu mano sobre la sien del mismo lado. '
+            'Ejecución: empuja suavemente tu cabeza contra la mano sin dejar que el cuello se mueva. '
+            'Ritmo y respiración: mantén una fuerza suave durante 6 segundos exhalando y descansa 5 segundos. '
+            'Precaución postural: usa solo un 20% a 30% de tu fuerza máxima; nunca debe generar dolor.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Neurorehabilitación', 'Post-Operatorio'],
+    },
+    {
+        'nombre': 'Isométrico Cervical Anterior con Frente',
+        'descripcion': (
+            'Posición inicial: sentado con la cabeza alineada y ambas palmas apoyadas suavemente sobre la frente. '
+            'Ejecución: presiona la frente hacia adelante contra tus manos resistiendo para mantener la cabeza quieta. '
+            'Ritmo y respiración: sostén 6 segundos sin aguantar la respiración y relaja despacio. '
+            'Precaución postural: mantén la mandíbula relajada y no aprietes los dientes.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Neurorehabilitación', 'Post-Operatorio'],
+    },
+    {
+        'nombre': 'Isométrico Cervical Posterior en Nuca',
+        'descripcion': (
+            'Posición inicial: sentado derecho con las manos entrelazadas suavemente detrás de la parte alta de la cabeza. '
+            'Ejecución: empuja la cabeza levemente hacia atrás contra tus manos manteniendo el cuello totalmente inmóvil. '
+            'Ritmo y respiración: sostén 6 segundos exhalando lento y descansa 5 segundos. '
+            'Precaución postural: mantén el mentón nivelado sin mirar hacia el techo ni encoger los hombros.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Flexión y Extensión Cervical Controlada',
+        'descripcion': (
+            'Posición inicial: sentado en una silla con respaldo firme y pies apoyados en el suelo. '
+            'Ejecución: baja lentamente el mentón hacia el pecho y luego regresa al centro mirando suavemente hacia arriba. '
+            'Ritmo y respiración: 3 segundos al bajar, 3 segundos al subir, exhalando en cada movimiento. '
+            'Precaución postural: evita echar la cabeza muy atrás si te genera tensión o inestabilidad.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Adulto Mayor / Geriatría', 'Neurorehabilitación'],
+    },
+    {
+        'nombre': 'Círculos Lentos de Hombros para Descarga Cervical',
+        'descripcion': (
+            'Posición inicial: sentado o de pie con los brazos colgando relajados a los costados. '
+            'Ejecución: lleva los hombros hacia arriba, atrás y abajo dibujando círculos amplios y lentos. '
+            'Ritmo y respiración: inhala al subir los hombros y exhala largo al soltarlos hacia atrás. '
+            'Precaución postural: mantén el cuello largo y la vista al frente sin adelantar la cabeza.'
+        ),
+        'zona_corporal': 'Cuello',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Adulto Mayor / Geriatría', 'Inmunología / VIH-SIDA'],
+    },
 
     # =========================================================================
-    # 2. HOMBRO
+    # 2. HOMBRO (12)
     # =========================================================================
     {
         'nombre': 'Ejercicio Pendular de Codman',
@@ -193,9 +301,113 @@ ejercicios_data = [
         'video': 'videos_ejercicios/elevacion_plano_escapular_scaption.mp4',
         'areas': ['Traumatología', 'Inmunología / VIH-SIDA', 'Rehabilitación General'],
     },
+    {
+        'nombre': 'Elevación Frontal Asistida con Bastón',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba o sentado sosteniendo un bastón con ambas manos al ancho de los hombros. '
+            'Ejecución: usa el brazo sano para ayudar a subir el bastón hacia arriba hasta un punto cómodo sin dolor. '
+            'Ritmo y respiración: sube en 3 segundos inhalando, sostén 2 segundos y baja controlado en 3 segundos. '
+            'Precaución postural: evita arquear la espalda baja o encoger los hombros hacia las orejas.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Rotación Interna de Hombro con Banda Elástica',
+        'descripcion': (
+            'Posición inicial: de pie de lado a una puerta con la banda anclada a la altura del codo y el brazo pegado al tronco. '
+            'Ejecución: lleva la mano suavemente hacia tu abdomen girando el hombro hacia adentro y vuelve lento. '
+            'Ritmo y respiración: 2 segundos hacia el abdomen exhalando, pausa 1 segundo y 3 segundos de regreso controlado. '
+            'Precaución postural: mantén la muñeca recta y el codo siempre pegado al costado.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Deslizamiento de Brazos sobre Mesa',
+        'descripcion': (
+            'Posición inicial: sentado frente a una mesa con las manos apoyadas sobre un paño o toalla pequeña. '
+            'Ejecución: desliza suavemente las manos hacia adelante inclinando el tronco hasta estirar los brazos. '
+            'Ritmo y respiración: avanza exhalando lento, sostén 5 segundos al final y vuelve despacio. '
+            'Precaución postural: desliza sin levantar los hombros y detente antes de sentir pellizco articular.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Neurorehabilitación', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Caminata de Dedos en Pared',
+        'descripcion': (
+            'Posición inicial: de pie frente a una pared a medio brazo de distancia, apoyando la yema de los dedos. '
+            'Ejecución: sube lentamente los dedos por la pared como si caminaran hasta llegar a una altura cómoda. '
+            'Ritmo y respiración: sube tranquilo en 5 segundos, sostén 5 segundos arriba y baja caminando con los dedos. '
+            'Precaución postural: no inclines el cuerpo hacia atrás ni subas el hombro hacia la oreja.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Abducción de Hombro Asistida con Bastón',
+        'descripcion': (
+            'Posición inicial: de pie o sentado sujetando un bastón por delante de las caderas con las palmas mirando al cuerpo. '
+            'Ejecución: usa el brazo sano para empujar suavemente el bastón hacia el costado, elevando el brazo a tratar lateralmente. '
+            'Ritmo y respiración: sube en 3 segundos inhalando, sostén 2 segundos y baja controlado en 3 segundos. '
+            'Precaución postural: mantén el tronco derecho sin inclinarte hacia el lado contrario.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Extensión de Hombro de Pie con Banda Elástica',
+        'descripcion': (
+            'Posición inicial: de pie frente a una banda anclada a la altura del pecho, sujetándola con los brazos estirados adelante. '
+            'Ejecución: lleva ambos brazos rectos hacia abajo y ligeramente hacia atrás pasando por los costados de las caderas. '
+            'Ritmo y respiración: tira en 2 segundos exhalando, pausa 1 segundo y regresa controlado en 3 segundos. '
+            'Precaución postural: mantén el pecho abierto sin encorvar los hombros hacia adelante.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Estiramiento Posterior de Hombro (Brazo Cruzado)',
+        'descripcion': (
+            'Posición inicial: sentado o de pie con la espalda erguida y los hombros relajados abajo. '
+            'Ejecución: cruza un brazo estirado por delante del pecho y acércalo suavemente con la otra mano desde el antebrazo. '
+            'Ritmo y respiración: mantén 20 a 30 segundos respirando lento y cambia de lado. '
+            'Precaución postural: evita girar el tronco o subir el hombro estirado hacia la barbilla.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Isométrico de Abducción de Hombro contra Pared',
+        'descripcion': (
+            'Posición inicial: de pie de costado a una pared con el codo doblado a 90 grados y una toalla entre el brazo y la pared. '
+            'Ejecución: presiona suavemente el costado del brazo y codo hacia afuera contra la pared sin mover el cuerpo. '
+            'Ritmo y respiración: mantén una presión moderada durante 6 segundos exhalando y relaja 5 segundos. '
+            'Precaución postural: mantén el tronco vertical sin apoyarte con todo el peso del cuerpo.'
+        ),
+        'zona_corporal': 'Hombro',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología'],
+    },
 
     # =========================================================================
-    # 3. BRAZOS / MUÑECA
+    # 3. BRAZOS / MUÑECA (11)
     # =========================================================================
     {
         'nombre': 'Deslizamiento Tendinoso de Mano y Dedos',
@@ -255,9 +467,100 @@ ejercicios_data = [
         'video': 'videos_ejercicios/flexion_biceps_sedente_progresiva.mp4',
         'areas': ['Inmunología / VIH-SIDA', 'Adulto Mayor / Geriatría', 'Rehabilitación General'],
     },
+    {
+        'nombre': 'Flexión y Extensión Activa de Muñeca en Mesa',
+        'descripcion': (
+            'Posición inicial: sentado con el antebrazo apoyado en una mesa y la mano colgando fuera del borde. '
+            'Ejecución: sube la mano doblando la muñeca hacia arriba y luego bájala suavemente hacia el suelo. '
+            'Ritmo y respiración: 2 segundos arriba, pausa de 1 segundo y 2 segundos abajo respirando normal. '
+            'Precaución postural: mantén el antebrazo pegado a la mesa para mover solo la muñeca.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Neurorehabilitación'],
+    },
+    {
+        'nombre': 'Desviación Radial y Cubital de Muñeca',
+        'descripcion': (
+            'Posición inicial: sentado con el antebrazo apoyado en una mesa y el pulgar apuntando hacia el techo. '
+            'Ejecución: inclina la muñeca llevando el pulgar hacia arriba y luego hacia abajo en un rango cómodo. '
+            'Ritmo y respiración: movimiento lento de 2 segundos en cada dirección sin rebotes. '
+            'Precaución postural: evita girar el antebrazo o tensar los dedos durante el movimiento.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Extensión de Codo (Tríceps) con Banda Elástica',
+        'descripcion': (
+            'Posición inicial: sentado o de pie sujetando una banda con una mano fija en el pecho y la otra empujando hacia abajo. '
+            'Ejecución: estira por completo el codo hacia abajo manteniendo la parte superior del brazo quieta. '
+            'Ritmo y respiración: estira en 2 segundos exhalando y regresa lento en 3 segundos. '
+            'Precaución postural: evita doblar la muñeca o adelantar el hombro al empujar.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Compresión Suave de Pelota para Fuerza de Agarre',
+        'descripcion': (
+            'Posición inicial: sentado con el antebrazo descansando sobre el muslo y una pelota blanda o toalla enrollada en la palma. '
+            'Ejecución: aprieta la pelota con todos los dedos de forma pareja y luego abre bien la mano. '
+            'Ritmo y respiración: mantén el apretón 5 segundos respirando normal y relaja 5 segundos. '
+            'Precaución postural: usa presión moderada para evitar calambres o dolor en los nudillos.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Neurorehabilitación', 'Post-Operatorio', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Estiramiento de Flexores y Extensores de Muñeca',
+        'descripcion': (
+            'Posición inicial: sentado o de pie con un brazo estirado al frente a la altura del hombro. '
+            'Ejecución: con la otra mano lleva suavemente los dedos hacia atrás con la palma al frente y luego hacia abajo con el dorso al frente. '
+            'Ritmo y respiración: mantén 20 segundos en cada posición respirando tranquilo. '
+            'Precaución postural: estira hasta sentir tensión suave en el antebrazo, nunca dolor agudo.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Oposición Secuencial de Pulgar y Dedos',
+        'descripcion': (
+            'Posición inicial: sentado con el antebrazo apoyado sobre una mesa y la palma abierta mirando hacia ti. '
+            'Ejecución: toca suavemente la yema del pulgar con cada uno de los otros cuatro dedos en orden formando una O redonda. '
+            'Ritmo y respiración: mantén 2 segundos cada contacto con respiración relajada y vuelve a abrir la mano. '
+            'Precaución postural: realiza el toque con precisión y sin apretar con fuerza excesiva.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Neurorehabilitación', 'Post-Operatorio', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Apertura de Dedos con Elástico',
+        'descripcion': (
+            'Posición inicial: sentado con el antebrazo apoyado y una banda elástica suave rodeando los cinco dedos juntos. '
+            'Ejecución: abre todos los dedos separándolos contra la resistencia del elástico y vuelve a juntarlos lento. '
+            'Ritmo y respiración: abre en 2 segundos, sostén 2 segundos y cierra controlado en 2 segundos. '
+            'Precaución postural: mantén la muñeca recta y usa un elástico liviano para no sobrecargar la mano.'
+        ),
+        'zona_corporal': 'Brazos / Muñeca',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Neurorehabilitación'],
+    },
 
     # =========================================================================
-    # 4. PECHO
+    # 4. PECHO (10)
     # =========================================================================
     {
         'nombre': 'Respiración Diafragmática con Expansión Costal',
@@ -318,9 +621,87 @@ ejercicios_data = [
         'video': 'videos_ejercicios/flexiones_inclinadas_pared.mp4',
         'areas': ['Inmunología / VIH-SIDA', 'Adulto Mayor / Geriatría', 'Rehabilitación General'],
     },
+    {
+        'nombre': 'Presión Isométrica de Palmas frente al Pecho',
+        'descripcion': (
+            'Posición inicial: sentado derecho con las palmas juntas frente al pecho y los codos separados. '
+            'Ejecución: presiona una palma contra la otra de forma suave y constante activando el pecho. '
+            'Ritmo y respiración: sostén 6 segundos exhalando lento y descansa 5 segundos. '
+            'Precaución postural: mantén los hombros bajos y evita contener el aire.'
+        ),
+        'zona_corporal': 'Pecho',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Post-Operatorio', 'Cardiorrespiratorio'],
+    },
+    {
+        'nombre': 'Apertura de Brazos Acostado (Ángel de Nieve)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con rodillas dobladas y brazos relajados a los costados con palmas hacia arriba. '
+            'Ejecución: desliza los brazos abiertos por el suelo hacia arriba hasta formar una V cómoda y regresa. '
+            'Ritmo y respiración: inhala profundo al subir los brazos abriendo el pecho y exhala al bajar. '
+            'Precaución postural: mantén la espalda apoyada sin despegar excesivamente las costillas.'
+        ),
+        'zona_corporal': 'Pecho',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Cardiorrespiratorio', 'Rehabilitación General', 'Post-Operatorio'],
+    },
+    {
+        'nombre': 'Empuje Frontal Sentado con Banda Elástica',
+        'descripcion': (
+            'Posición inicial: sentado con una banda elástica pasando por detrás de tu espalda alta y sujetando ambos extremos. '
+            'Ejecución: empuja ambas manos hacia adelante hasta estirar los brazos frente al pecho y vuelve lento. '
+            'Ritmo y respiración: empuja en 2 segundos exhalando y regresa controlado en 3 segundos. '
+            'Precaución postural: mantén la espalda firme contra el respaldo sin encorvar los hombros.'
+        ),
+        'zona_corporal': 'Pecho',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Cardiorrespiratorio', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Expansión Torácica con Elevación de Brazos',
+        'descripcion': (
+            'Posición inicial: sentado erguido con pies apoyados en el piso y manos descansando sobre los muslos. '
+            'Ejecución: sube ambos brazos abiertos por los costados mientras tomas aire profundo y bájalos despacio al botar el aire. '
+            'Ritmo y respiración: inhala en 4 segundos al subir, pausa 2 segundos arriba y exhala en 5 segundos al bajar. '
+            'Precaución postural: sube los brazos solo hasta una altura cómoda sin arquear la espalda baja.'
+        ),
+        'zona_corporal': 'Pecho',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Cardiorrespiratorio', 'Adulto Mayor / Geriatría', 'Inmunología / VIH-SIDA', 'Post-Operatorio'],
+    },
+    {
+        'nombre': 'Estiramiento Pectoral Unilateral en Pared',
+        'descripcion': (
+            'Posición inicial: de pie de costado a una pared, apoyando la palma y el antebrazo atrás a la altura del hombro. '
+            'Ejecución: gira suavemente el pecho alejándolo de la pared hasta notar una apertura cómoda en la parte anterior del hombro y pecho. '
+            'Ritmo y respiración: sostén 20 a 30 segundos respirando profundo y luego cambia de lado. '
+            'Precaución postural: evita girar de golpe o sentir hormigueo hacia los dedos de la mano.'
+        ),
+        'zona_corporal': 'Pecho',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Cardiorrespiratorio'],
+    },
+    {
+        'nombre': 'Empuje Escapular Acostado (Protracción Supina)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con rodillas dobladas y ambos brazos estirados apuntando directo hacia el techo. '
+            'Ejecución: empuja las manos hacia el techo despegando suavemente los omóplatos del suelo sin doblar los codos y vuelve a apoyarlos. '
+            'Ritmo y respiración: exhala en 2 segundos al empujar arriba e inhala en 3 segundos al bajar controlado. '
+            'Precaución postural: mantén la cabeza apoyada en la colchoneta y el cuello totalmente relajado.'
+        ),
+        'zona_corporal': 'Pecho',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Rehabilitación General'],
+    },
 
     # =========================================================================
-    # 5. ESPALDA
+    # 5. ESPALDA (12)
     # =========================================================================
     {
         'nombre': 'Retracción Escapular en Sedente (W-Squeeze)',
@@ -381,9 +762,113 @@ ejercicios_data = [
         'video': 'videos_ejercicios/extension_toracica_prone_cobra.mp4',
         'areas': ['Traumatología', 'Rehabilitación General', 'Neurorehabilitación'],
     },
+    {
+        'nombre': 'Postura del Niño (Descarga Lumbar y Dorsal)',
+        'descripcion': (
+            'Posición inicial: arrodillado sobre una colchoneta o alfombra con las manos apoyadas adelante. '
+            'Ejecución: lleva suavemente los glúteos hacia los talones mientras estiras los brazos hacia adelante apoyando la frente. '
+            'Ritmo y respiración: mantén 30 segundos respirando profundo hacia la espalda baja. '
+            'Precaución postural: si molestan las rodillas, coloca un cojín entre los muslos y las pantorrillas.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Cardiorrespiratorio'],
+    },
+    {
+        'nombre': 'Extensión Lumbar Suave en Esfinge',
+        'descripcion': (
+            'Posición inicial: acostado boca abajo con los antebrazos apoyados en la colchoneta y codos bajo los hombros. '
+            'Ejecución: eleva suavemente el pecho apoyándote en los antebrazos mientras mantienes la pelvis relajada en el suelo. '
+            'Ritmo y respiración: sostén 15 a 20 segundos respirando tranquilo y baja despacio. '
+            'Precaución postural: suspende el ejercicio si aparece dolor que baja hacia el glúteo o la pierna.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Elevación Alterna de Brazos Boca Abajo',
+        'descripcion': (
+            'Posición inicial: acostado boca abajo con una toalla doblada bajo la frente y brazos estirados adelante. '
+            'Ejecución: levanta ligeramente un brazo del suelo manteniendo el pulgar hacia arriba, baja y alterna. '
+            'Ritmo y respiración: sube en 2 segundos exhalando, mantén 2 segundos y baja controlado. '
+            'Precaución postural: no levantes la cabeza ni tenses la zona lumbar al elevar el brazo.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Separación de Banda frente al Pecho (Band Pull-Apart)',
+        'descripcion': (
+            'Posición inicial: de pie o sentado sujetando una banda elástica al frente a la altura de los hombros con codos casi rectos. '
+            'Ejecución: separa ambas manos hacia los costados acercando la banda al pecho mientras juntas los omóplatos. '
+            'Ritmo y respiración: abre en 2 segundos exhalando, pausa 1 segundo y cierra lento en 3 segundos. '
+            'Precaución postural: mantén los hombros bajos y evita arquear la espalda al abrir los brazos.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Extensión Torácica Sentado sobre Respaldo',
+        'descripcion': (
+            'Posición inicial: sentado en una silla de respaldo medio con las manos apoyadas suavemente detrás de la cabeza. '
+            'Ejecución: inclina suavemente la parte alta de la espalda hacia atrás abriendo el pecho sobre el borde del respaldo. '
+            'Ritmo y respiración: inhala al abrir el pecho, sostén 4 segundos y regresa al centro exhalando. '
+            'Precaución postural: sujeta bien la cabeza con tus manos para evitar forzar el cuello.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Cardiorrespiratorio', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Enhebrar la Aguja (Rotación Dorsal en Cuadrupedia)',
+        'descripcion': (
+            'Posición inicial: en cuatro apoyos sobre una colchoneta con manos bajo los hombros y rodillas bajo las caderas. '
+            'Ejecución: pasa el brazo derecho por debajo del tronco deslizando el dorso de la mano por el suelo hasta rotar la espalda alta, y vuelve. '
+            'Ritmo y respiración: exhala al deslizar y rotar en 3 segundos, sostén 3 segundos e inhala al regresar. '
+            'Precaución postural: mantén las caderas estables sobre las rodillas sin caer hacia los costados.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Cardiorrespiratorio'],
+    },
+    {
+        'nombre': 'Remo Unilateral de Pie con Banda Elástica',
+        'descripcion': (
+            'Posición inicial: de pie con un paso adelante, sujetando con una mano una banda anclada al frente a la altura del abdomen. '
+            'Ejecución: tira del codo hacia atrás pegado al costado manteniendo el tronco firme sin rotar y regresa despacio. '
+            'Ritmo y respiración: tira en 2 segundos exhalando y devuelve controlado en 3 segundos. '
+            'Precaución postural: activa suavemente el abdomen para evitar girar los hombros al jalar.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Inmunología / VIH-SIDA', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Estiramiento Lateral de Dorsal Sentado',
+        'descripcion': (
+            'Posición inicial: sentado derecho en una silla con los pies firmes en el piso y una mano apoyada en el asiento. '
+            'Ejecución: levanta el otro brazo sobre la cabeza e inclina suavemente el tronco hacia el costado hasta sentir estiramiento en el lateral de la espalda. '
+            'Ritmo y respiración: sostén 20 segundos respirando profundo hacia las costillas abiertas y cambia de lado. '
+            'Precaución postural: evita despegar el glúteo de la silla o inclinar el pecho hacia adelante.'
+        ),
+        'zona_corporal': 'Espalda',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Cardiorrespiratorio', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
 
     # =========================================================================
-    # 6. CORE / LUMBAR
+    # 6. CORE / LUMBAR (12 - incluyendo Bird Dog)
     # =========================================================================
     {
         'nombre': 'Basculación Pélvica Posterior en Supino',
@@ -443,9 +928,100 @@ ejercicios_data = [
         'video': 'videos_ejercicios/disociacion_lumbopelvica_balon.mp4',
         'areas': ['Neurorehabilitación', 'Rehabilitación General'],
     },
+    {
+        'nombre': 'Activación de Abdomen Profundo con Respiración',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con rodillas dobladas y manos apoyadas a los lados del abdomen bajo. '
+            'Ejecución: al botar el aire, mete suavemente el ombligo hacia adentro como si abrocharas un cinturón ligero. '
+            'Ritmo y respiración: mantén la tensión suave 6 segundos sin dejar de respirar y suelta. '
+            'Precaución postural: no hundas el pecho ni tenses el cuello para activar el abdomen.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Cardiorrespiratorio', 'Rehabilitación General', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Plancha Inclinada en Mesa o Pared',
+        'descripcion': (
+            'Posición inicial: de pie con las manos o antebrazos apoyados en una mesa firme y pies atrás formando una línea recta. '
+            'Ejecución: activa suavemente abdomen y glúteos manteniendo el cuerpo alineado sin moverte. '
+            'Ritmo y respiración: sostén 15 a 20 segundos respirando fluido y continuo. '
+            'Precaución postural: evita que la cadera se caiga hacia la mesa o subir demasiado los glúteos.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Inmunología / VIH-SIDA', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Rodillas al Pecho Alternas (Descarga Lumbar)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con ambas piernas dobladas y pies apoyados en la colchoneta. '
+            'Ejecución: lleva una rodilla hacia el pecho abrazándola suavemente por detrás del muslo y luego cambia de pierna. '
+            'Ritmo y respiración: sostén 15 a 20 segundos exhalando suave para relajar la espalda baja. '
+            'Precaución postural: mantén la cabeza y los hombros apoyados; no tires directamente de la rótula.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Rotación de Tronco Sentado con Bastón',
+        'descripcion': (
+            'Posición inicial: sentado firme en una silla sin brazos sosteniendo un bastón cruzado sobre el pecho. '
+            'Ejecución: gira suavemente el torso hacia la derecha manteniendo la cadera fija, pasa por el centro y gira a la izquierda. '
+            'Ritmo y respiración: exhala al girar en 3 segundos e inhala al volver al centro. '
+            'Precaución postural: gira en bloque sin forzar el cuello ni despegar los pies del piso.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Adulto Mayor / Geriatría', 'Cardiorrespiratorio', 'Neurorehabilitación'],
+    },
+    {
+        'nombre': 'Rotación Lumbar Suave Acostado (Parabrisas)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con rodillas dobladas juntas y brazos abiertos a los costados para estabilidad. '
+            'Ejecución: deja caer suavemente ambas rodillas juntas hacia un lado en un rango cómodo, vuelve al centro y cambia al otro lado. '
+            'Ritmo y respiración: exhala al girar en 3 segundos, sostén 2 segundos e inhala al regresar al centro. '
+            'Precaución postural: mantén ambos hombros apoyados en el suelo y evita forzar si aparece molestia lumbar.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Press Pallof Isométrico con Banda Elástica',
+        'descripcion': (
+            'Posición inicial: de pie de lado a una banda anclada a la altura del pecho, sujetándola con ambas manos pegadas al esternón. '
+            'Ejecución: empuja las manos rectas hacia adelante estirando los codos y resiste sin dejar que la banda te gire el tronco. '
+            'Ritmo y respiración: sostén 6 a 10 segundos al frente respirando continuo y vuelve al pecho. '
+            'Precaución postural: mantén rodillas destrabadas, glúteos firmes y hombros alineados al frente.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Neurorehabilitación', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Marcha Acostado con Control Lumbar (Heel Taps)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con las rodillas dobladas y los pies apoyados, abdomen suavemente activo. '
+            'Ejecución: levanta un pie unos centímetros del suelo doblando la cadera sin que se mueva la espalda baja, apoya y alterna. '
+            'Ritmo y respiración: exhala al elevar la pierna en 2 segundos e inhala al apoyar con control. '
+            'Precaución postural: mantén las manos sobre la cintura pélvica para comprobar que no se balancee.'
+        ),
+        'zona_corporal': 'Core / Lumbar',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Neurorehabilitación'],
+    },
 
     # =========================================================================
-    # 7. CADERA / GLÚTEOS
+    # 7. CADERA / GLÚTEOS (12 - incluyendo Clamshell)
     # =========================================================================
     {
         'nombre': 'Puente Glúteo Supino (Glute Bridge)',
@@ -506,9 +1082,100 @@ ejercicios_data = [
         'video': 'videos_ejercicios/puente_gluteo_unilateral.mp4',
         'areas': ['Traumatología', 'Neurorehabilitación'],
     },
+    {
+        'nombre': 'Extensión de Cadera de Pie con Apoyo',
+        'descripcion': (
+            'Posición inicial: de pie detrás del respaldo de una silla firme, sujetándote con ambas manos. '
+            'Ejecución: lleva una pierna estirada suavemente hacia atrás apretando el glúteo sin inclinar el torso. '
+            'Ritmo y respiración: 2 segundos atrás exhalando, 1 segundo de pausa y regreso controlado. '
+            'Precaución postural: evita doblar el cuerpo hacia adelante para ganar recorrido.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Adulto Mayor / Geriatría', 'Post-Operatorio', 'Neurorehabilitación'],
+    },
+    {
+        'nombre': 'Marcha en el Lugar con Apoyo en Silla',
+        'descripcion': (
+            'Posición inicial: de pie al costado de una silla o mesa firme apoyando una mano para equilibrio. '
+            'Ejecución: levanta una rodilla hacia adelante a una altura cómoda, apoya el pie y alterna con la otra pierna. '
+            'Ritmo y respiración: mantén un ritmo constante y controlado respirando de forma rítmica. '
+            'Precaución postural: mira al frente y evita inclinarte hacia los costados en cada paso.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Cardiorrespiratorio', 'Adulto Mayor / Geriatría', 'Inmunología / VIH-SIDA', 'Neurorehabilitación'],
+    },
+    {
+        'nombre': 'Estiramiento de Glúteo y Piriforme Sentado',
+        'descripcion': (
+            'Posición inicial: sentado derecho en una silla con el tobillo derecho cruzado sobre la rodilla izquierda. '
+            'Ejecución: inclina ligeramente el torso hacia adelante manteniendo la espalda recta hasta sentir estiramiento en el glúteo. '
+            'Ritmo y respiración: sostén 20 a 30 segundos respirando suave y cambia de pierna. '
+            'Precaución postural: no encorves la espalda ni empujes con fuerza la rodilla hacia abajo.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Patada de Glúteo en Cuadrupedia',
+        'descripcion': (
+            'Posición inicial: en cuatro apoyos sobre una colchoneta con espalda recta y abdomen firme. '
+            'Ejecución: empuja el talón derecho hacia atrás y ligeramente arriba manteniendo la rodilla doblada a 90 grados. '
+            'Ritmo y respiración: sube en 2 segundos exhalando y baja controlado en 3 segundos. '
+            'Precaución postural: no arquees la espalda baja al subir la pierna; el movimiento es solo de cadera.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Estiramiento de Flexores de Cadera (Postura Caballero)',
+        'descripcion': (
+            'Posición inicial: con una rodilla apoyada sobre un cojín en el suelo y el otro pie apoyado adelante formando ángulos de 90 grados. '
+            'Ejecución: aprieta suavemente el glúteo de la pierna trasera y desplaza un poco la cadera hacia adelante hasta sentir estiramiento en la ingle. '
+            'Ritmo y respiración: mantén 20 a 30 segundos respirando tranquilo y cambia de lado. '
+            'Precaución postural: mantén el torso erguido sin arquear la cintura y apóyate en una silla si necesitas equilibrio.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Presión Isométrica de Cojín entre Rodillas (Aductores)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba o sentado con rodillas dobladas y un cojín firme entre ambos muslos. '
+            'Ejecución: aprieta suavemente el cojín juntando las rodillas hacia el centro para activar la cara interna de los muslos. '
+            'Ritmo y respiración: sostén 6 segundos exhalando suave y descansa 5 segundos. '
+            'Precaución postural: mantén la espalda relajada y usa una fuerza cómoda que no produzca dolor inguinal.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Bisagra de Cadera de Pie (Hip Hinge Controlado)',
+        'descripcion': (
+            'Posición inicial: de pie con pies al ancho de las caderas, rodillas levemente destrabadas y manos sobre los muslos. '
+            'Ejecución: empuja los glúteos hacia atrás inclinando el torso recto hacia adelante hasta sentir tensión suave atrás de los muslos, y vuelve a erguirte. '
+            'Ritmo y respiración: baja en 3 segundos inhalando y sube apretando glúteos en 2 segundos exhalando. '
+            'Precaución postural: mantén la espalda recta en todo momento evitando redondear la zona lumbar.'
+        ),
+        'zona_corporal': 'Cadera / Glúteos',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Inmunología / VIH-SIDA'],
+    },
 
     # =========================================================================
-    # 8. PIERNAS / RODILLA
+    # 8. PIERNAS / RODILLA (13)
     # =========================================================================
     {
         'nombre': 'Activación Isométrica de Cuádriceps (Quad Sets)',
@@ -567,9 +1234,126 @@ ejercicios_data = [
         'video': 'videos_ejercicios/sentadilla_isometrica_pared.mp4',
         'areas': ['Traumatología', 'Inmunología / VIH-SIDA', 'Rehabilitación General'],
     },
+    {
+        'nombre': 'Extensión Terminal de Rodilla Acostado (Arco Corto)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con un cojín firme o toalla gruesa debajo de la rodilla. '
+            'Ejecución: levanta el talón estirando por completo la rodilla sin despegar el muslo del cojín. '
+            'Ritmo y respiración: sube en 2 segundos exhalando, mantén 3 segundos estirada y baja lento. '
+            'Precaución postural: enfócate en estirar la rodilla al máximo sin girar la pierna hacia afuera.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Elevación de Pierna Recta Acostado (SLR)',
+        'descripcion': (
+            'Posición inicial: acostado boca arriba con una rodilla doblada con el pie apoyado y la pierna a trabajar estirada. '
+            'Ejecución: tensa el muslo y eleva la pierna estirada hasta la altura de la otra rodilla, luego baja lento. '
+            'Ritmo y respiración: sube en 2 segundos exhalando y baja controlado en 3 segundos. '
+            'Precaución postural: mantén la rodilla completamente estirada y la espalda baja firme en el suelo.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Extensión Activa de Rodilla Sentado',
+        'descripcion': (
+            'Posición inicial: sentado con la espalda bien apoyada en el respaldo de una silla y ambos pies en el piso. '
+            'Ejecución: estira lentamente una pierna hacia adelante hasta poner la rodilla recta y vuelve a bajar. '
+            'Ritmo y respiración: sube en 2 segundos exhalando, sostén 3 segundos arriba y baja en 3 segundos. '
+            'Precaución postural: no te inclines hacia atrás ni levantes el muslo fuera del asiento.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Adulto Mayor / Geriatría', 'Post-Operatorio', 'Traumatología', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Flexión Activa de Rodilla Sentado con Deslizamiento',
+        'descripcion': (
+            'Posición inicial: sentado en una silla firme con el pie apoyado sobre un paño deslizante o calcetín. '
+            'Ejecución: desliza el pie hacia atrás por debajo de la silla doblando la rodilla lo más que puedas sin dolor. '
+            'Ritmo y respiración: mantén 5 segundos en la máxima flexión cómoda y vuelve adelante despacio. '
+            'Precaución postural: evita levantar el glúteo de la silla para forzar más ángulo.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Post-Operatorio', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Flexión de Rodilla de Pie con Apoyo',
+        'descripcion': (
+            'Posición inicial: de pie sujetándote del respaldo de una silla firme con las rodillas juntas. '
+            'Ejecución: dobla una rodilla llevando el talón suavemente hacia el glúteo y luego baja con control. '
+            'Ritmo y respiración: sube en 2 segundos exhalando y baja en 3 segundos. '
+            'Precaución postural: mantén ambos muslos paralelos sin adelantar la rodilla que se mueve.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Estocada Estática Corta con Apoyo',
+        'descripcion': (
+            'Posición inicial: de pie dando un paso corto adelante, apoyando una mano en el respaldo de una silla firme. '
+            'Ejecución: dobla suavemente ambas rodillas bajando unos centímetros en vertical y vuelve a subir. '
+            'Ritmo y respiración: baja en 2 segundos inhalando y sube en 2 segundos exhalando. '
+            'Precaución postural: mantén el torso erguido y el peso repartido en el pie delantero.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Neurorehabilitación'],
+    },
+    {
+        'nombre': 'Estiramiento Suave de Isquiotibiales Sentado',
+        'descripcion': (
+            'Posición inicial: sentado en el borde de una silla firme con una pierna estirada adelante y el talón apoyado. '
+            'Ejecución: inclina el pecho hacia adelante con la espalda recta hasta sentir tensión suave detrás del muslo. '
+            'Ritmo y respiración: mantén 20 a 30 segundos respirando pausado y cambia de pierna. '
+            'Precaución postural: evita doblar la espalda baja como una C; inclínate desde la cadera.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Subida a Escalón Bajo (Step-Up Controlado)',
+        'descripcion': (
+            'Posición inicial: de pie frente a un escalón bajo y seguro, cerca de una baranda o pared. '
+            'Ejecución: apoya todo el pie derecho sobre el escalón, sube extendiendo la pierna y baja despacio con control. '
+            'Ritmo y respiración: sube en 2 segundos exhalando y baja en 3 segundos sin golpear el talón. '
+            'Precaución postural: controla que la rodilla que sube se mantenga alineada sobre el pie.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Cardiorrespiratorio', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Bajada Controlada desde Escalón (Step-Down)',
+        'descripcion': (
+            'Posición inicial: de pie sobre un escalón bajo y estable, cerca de un apoyo lateral, dejando un pie libre al borde. '
+            'Ejecución: dobla lentamente la rodilla de apoyo hasta rozar el suelo con el talón libre y vuelve a subir sin impulsarte. '
+            'Ritmo y respiración: baja controlado en 3 segundos inhalando y sube en 2 segundos exhalando. '
+            'Precaución postural: evita que la rodilla de apoyo se venza hacia adentro o que caiga la cadera.'
+        ),
+        'zona_corporal': 'Piernas / Rodilla',
+        'dificultad': 'Avanzado',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Rehabilitación General'],
+    },
 
     # =========================================================================
-    # 9. TOBILLO / PIE
+    # 9. TOBILLO / PIE (11 - incluyendo Abecedario de Tobillo)
     # =========================================================================
     {
         'nombre': 'Bombeo Tibiotarsiano (Ankle Pumps)',
@@ -627,6 +1411,84 @@ ejercicios_data = [
         'dificultad': 'Avanzado',
         'video': 'videos_ejercicios/marcha_tandem_talon_punta.mp4',
         'areas': ['Neurorehabilitación', 'Adulto Mayor / Geriatría', 'Inmunología / VIH-SIDA'],
+    },
+    {
+        'nombre': 'Elevación de Puntas de Pie (Tibial Anterior)',
+        'descripcion': (
+            'Posición inicial: sentado con ambos pies apoyados en el piso o de pie con la espalda apoyada en la pared. '
+            'Ejecución: levanta las puntas de los pies hacia arriba manteniendo los talones firmes en el suelo. '
+            'Ritmo y respiración: sube en 2 segundos, mantén 2 segundos arriba y baja despacio. '
+            'Precaución postural: controla la bajada para que las plantas no golpeen el suelo.'
+        ),
+        'zona_corporal': 'Tobillo / Pie',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Neurorehabilitación', 'Adulto Mayor / Geriatría', 'Traumatología'],
+    },
+    {
+        'nombre': 'Inversión y Eversión Controlada de Tobillo',
+        'descripcion': (
+            'Posición inicial: sentado con la pierna estirada apoyada sobre un cojín dejando el tobillo libre. '
+            'Ejecución: gira lentamente la planta del pie hacia adentro y luego suavemente hacia afuera. '
+            'Ritmo y respiración: 2 segundos hacia cada lado con una pausa breve en el centro. '
+            'Precaución postural: mantén la rodilla quieta; el giro debe ocurrir solo en el tobillo.'
+        ),
+        'zona_corporal': 'Tobillo / Pie',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Arrugar Toalla con los Dedos del Pie',
+        'descripcion': (
+            'Posición inicial: sentado descalzo con una toalla pequeña extendida en el piso bajo tu pie. '
+            'Ejecución: intenta acercar la toalla hacia ti arrugándola usando solo los dedos del pie. '
+            'Ritmo y respiración: trabaja de forma pausada durante 30 segundos respirando relajado. '
+            'Precaución postural: mantén el talón apoyado en el suelo; si sientes calambre en la planta, detente y estira.'
+        ),
+        'zona_corporal': 'Tobillo / Pie',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Neurorehabilitación', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Estiramiento de Pantorrilla contra la Pared',
+        'descripcion': (
+            'Posición inicial: de pie frente a una pared con las palmas apoyadas, una pierna adelante y la otra estirada atrás. '
+            'Ejecución: dobla la rodilla delantera acercándote a la pared sin despegar el talón de la pierna trasera. '
+            'Ritmo y respiración: mantén 20 a 30 segundos respirando lento y luego cambia de lado. '
+            'Precaución postural: asegúrate de que ambos pies apunten derecho hacia la pared.'
+        ),
+        'zona_corporal': 'Tobillo / Pie',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Traumatología', 'Rehabilitación General', 'Adulto Mayor / Geriatría'],
+    },
+    {
+        'nombre': 'Movilidad de Tobillo contra Pared (Rodilla a Pared)',
+        'descripcion': (
+            'Posición inicial: de pie frente a una pared con un pie adelantado a unos 10 cm del zócalo y manos apoyadas. '
+            'Ejecución: lleva lentamente la rodilla delantera hacia la pared intentando tocarla sin despegar el talón del piso y regresa. '
+            'Ritmo y respiración: avanza en 2 segundos exhalando, sostén 2 segundos y vuelve despacio. '
+            'Precaución postural: mantén la rodilla alineada sobre el segundo dedo del pie sin que se caiga hacia adentro.'
+        ),
+        'zona_corporal': 'Tobillo / Pie',
+        'dificultad': 'Intermedio',
+        'video': '',
+        'areas': ['Traumatología', 'Post-Operatorio', 'Rehabilitación General'],
+    },
+    {
+        'nombre': 'Liberación Plantar Suave con Pelota',
+        'descripcion': (
+            'Posición inicial: sentado en una silla con una pelota de tenis o masaje debajo de la planta del pie descalzo. '
+            'Ejecución: haz rodar lentamente la pelota desde el talón hasta la base de los dedos aplicando una presión cómoda. '
+            'Ritmo y respiración: desliza de forma continua durante 30 a 45 segundos respirando profundo. '
+            'Precaución postural: evita presionar directo sobre zonas inflamadas o con dolor punzante.'
+        ),
+        'zona_corporal': 'Tobillo / Pie',
+        'dificultad': 'Básico',
+        'video': '',
+        'areas': ['Rehabilitación General', 'Traumatología', 'Adulto Mayor / Geriatría'],
     },
 ]
 
@@ -740,8 +1602,7 @@ class Command(BaseCommand):
 
             if campo_video_ej:
                 ruta_relativa = item.get('video', '')
-                ruta_fisica = os.path.join(settings.MEDIA_ROOT, ruta_relativa) if ruta_relativa else ''
-                if ruta_relativa in VIDEOS_CONFIRMADOS or (ruta_fisica and os.path.exists(ruta_fisica)):
+                if ruta_relativa in VIDEOS_CONFIRMADOS:
                     defaults[campo_video_ej] = ruta_relativa
                 else:
                     defaults[campo_video_ej] = ''
@@ -766,214 +1627,13 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f'Catálogo cargado ({campo_zona_ej} | {area_field.name} -> {AreaModel.__name__}): '
-                f'{creados} creados, {actualizados} actualizados.'
+                f'{creados} creados, {actualizados} actualizados (total en script: {len(ejercicios_data)}).'
             )
         )
-# =====================================================================
-        # 7. PACIENTES Y CASOS CLÍNICOS REALISTAS PARA DEMOSTRACIÓN
-        # =====================================================================
-        from datetime import timedelta
         from django.contrib.auth.models import User
-        from django.db import connection
-        from django.utils import timezone
-        from api.models import Perfil, Pauta, PautaEjercicio
 
-        def limpiar_feedbacks_pauta(pauta_obj):
-            with connection.cursor() as cursor:
-                cursor.execute("DELETE FROM api_registrofeedback WHERE pauta_id = %s", [pauta_obj.id])
-
-        def insertar_feedback_demo(pauta_obj, completado, nivel_dolor, comentario, dias_atras=0):
-            fecha_ej = timezone.now() - timedelta(days=dias_atras)
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    """
-                    INSERT INTO api_registrofeedback
-                        (pauta_id, completado, nivel_dolor, comentario, fecha_ejecucion, revisado)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    [pauta_obj.id, completado, nivel_dolor, comentario, fecha_ej, False],
-                )
-
-        def asignar_ejercicios_pauta(pauta_obj, nombres_buscar, zonas_fallback, series=3, reps=12, descanso=60):
-            PautaEjercicio.objects.filter(pauta=pauta_obj).delete()
-            elegidos = []
-            for nombre_b in nombres_buscar:
-                ej = Ejercicio.objects.filter(nombre__icontains=nombre_b).first()
-                if ej and ej not in elegidos:
-                    elegidos.append(ej)
-
-            if len(elegidos) < 3:
-                todos_ej = list(Ejercicio.objects.all().order_by('id'))
-                todos_ej.sort(key=lambda e: 0 if (getattr(e, 'video', None) or getattr(e, 'video_url', None)) else 1)
-                for ej in todos_ej:
-                    if ej not in elegidos and any(z in (ej.zona_cuerpo or '').lower() for z in zonas_fallback):
-                        elegidos.append(ej)
-                        if len(elegidos) >= 3:
-                            break
-                if len(elegidos) < 3:
-                    for ej in todos_ej:
-                        if ej not in elegidos:
-                            elegidos.append(ej)
-                            if len(elegidos) >= 3:
-                                break
-
-            PautaEjercicio.objects.bulk_create([
-                PautaEjercicio(
-                    pauta=pauta_obj,
-                    ejercicio=ej,
-                    series=series,
-                    repeticiones=reps,
-                    tiempo_descanso_segundos=descanso,
-                )
-                for ej in elegidos
-            ])
-
-        kine_demo = (
-            User.objects.filter(username__iexact='palme').first()
-            or User.objects.filter(perfil__rol='KINE').first()
-            or User.objects.filter(is_superuser=True).first()
-        )
-
-        if kine_demo:
-            # Caso 1: Camila Valdés (2 pautas: una con alerta EVA 8/10 y otra cervical)
-            camila, _ = User.objects.get_or_create(
-                username='194528103',
-                defaults={
-                    'first_name': 'Camila',
-                    'last_name': 'Valdés Rojas',
-                    'email': 'camila.valdes.demo@kineconnect.cl',
-                },
-            )
-            camila.set_password('Kine2026!')
-            camila.save()
-            Perfil.objects.update_or_create(
-                user=camila,
-                defaults={'rut': '19.452.810-3', 'rol': 'PACIENTE', 'kinesiologo_asignado': kine_demo},
-            )
-
-            pauta_camila_1, _ = Pauta.objects.update_or_create(
-                paciente=camila,
-                titulo='Rehabilitación Lumbar — Fase 1',
-                defaults={
-                    'kinesiologo': kine_demo,
-                    'activo': True,
-                    'es_plantilla': False,
-                    'notas': 'Ejecutar 3 veces por semana manteniendo columna neutra. Detener si EVA ≥ 6.',
-                },
-            )
-            asignar_ejercicios_pauta(pauta_camila_1, ['Bird Dog', 'Puente Glúteo', 'Bicho Muerto'], ['core', 'lumbar'], 3, 10, 60)
-            limpiar_feedbacks_pauta(pauta_camila_1)
-            insertar_feedback_demo(pauta_camila_1, True, 4, 'Leve tensión lumbar al finalizar la última serie.', dias_atras=2)
-            insertar_feedback_demo(pauta_camila_1, False, 8, 'Dolor agudo en zona lumbar baja durante Bird Dog. | Esfuerzo Borg: 8/10 (Muy exigente)', dias_atras=0)
-
-            pauta_camila_2, _ = Pauta.objects.update_or_create(
-                paciente=camila,
-                titulo='Descarga Cervical y Escapular',
-                defaults={
-                    'kinesiologo': kine_demo,
-                    'activo': True,
-                    'es_plantilla': False,
-                    'notas': 'Realizar al finalizar la jornada laboral con respiración lenta.',
-                },
-            )
-            asignar_ejercicios_pauta(pauta_camila_2, ['Retracción Cervical', 'Apertura Torácica'], ['cuello', 'hombro', 'espalda'], 2, 10, 30)
-
-            # Caso 2: Matías Contreras (Ciclo 3/3 completado — Modo Solo Consulta y Ficha PDF)
-            matias_pac, _ = User.objects.get_or_create(
-                username='16834920K',
-                defaults={
-                    'first_name': 'Matías',
-                    'last_name': 'Contreras Silva',
-                    'email': 'matias.contreras.demo@kineconnect.cl',
-                },
-            )
-            matias_pac.set_password('Kine2026!')
-            matias_pac.save()
-            Perfil.objects.update_or_create(
-                user=matias_pac,
-                defaults={'rut': '16.834.920-K', 'rol': 'PACIENTE', 'kinesiologo_asignado': kine_demo},
-            )
-
-            pauta_matias, _ = Pauta.objects.update_or_create(
-                paciente=matias_pac,
-                titulo='Estabilización de Cadera y Tobillo',
-                defaults={
-                    'kinesiologo': kine_demo,
-                    'activo': True,
-                    'es_plantilla': False,
-                    'notas': 'Controlar alineación de pelvis en Clamshell y movilidad completa de tobillo.',
-                },
-            )
-            asignar_ejercicios_pauta(pauta_matias, ['Clamshell', 'Abecedario de Tobillo', 'Abducción de Cadera'], ['cadera', 'tobillo', 'pierna'], 3, 12, 45)
-            limpiar_feedbacks_pauta(pauta_matias)
-            for idx, dolor in enumerate([3, 2, 1]):
-                insertar_feedback_demo(
-                    pauta_matias,
-                    True,
-                    dolor,
-                    f'Sesión {idx + 1} completada con buena tolerancia.',
-                    dias_atras=(4 - idx * 2),
-                )
-
-            # Caso 3: Valentina Morales (Hombro y Manguito Rotador — 1/3 sesiones en progreso)
-            valentina, _ = User.objects.get_or_create(
-                username='184529108',
-                defaults={
-                    'first_name': 'Valentina',
-                    'last_name': 'Morales Soto',
-                    'email': 'valentina.morales.demo@kineconnect.cl',
-                },
-            )
-            valentina.set_password('Kine2026!')
-            valentina.save()
-            Perfil.objects.update_or_create(
-                user=valentina,
-                defaults={'rut': '18.452.910-8', 'rol': 'PACIENTE', 'kinesiologo_asignado': kine_demo},
-            )
-
-            pauta_valentina, _ = Pauta.objects.update_or_create(
-                paciente=valentina,
-                titulo='Rehabilitación Manguito Rotador — Fase 1',
-                defaults={
-                    'kinesiologo': kine_demo,
-                    'activo': True,
-                    'es_plantilla': False,
-                    'notas': 'No superar los 90° de elevación si aparece pinzamiento.',
-                },
-            )
-            asignar_ejercicios_pauta(pauta_valentina, ['Rotación Externa', 'Péndulo', 'Elevación Frontal'], ['hombro', 'espalda'], 3, 12, 45)
-            limpiar_feedbacks_pauta(pauta_valentina)
-            insertar_feedback_demo(pauta_valentina, True, 3, 'Buena movilidad, sin dolor agudo.', dias_atras=1)
-
-            # Caso 4: Héctor Valenzuela (Fortalecimiento de Rodilla y Cuádriceps — listo en 0/3)
-            hector, _ = User.objects.get_or_create(
-                username='125489032',
-                defaults={
-                    'first_name': 'Héctor',
-                    'last_name': 'Valenzuela Pino',
-                    'email': 'hector.valenzuela.demo@kineconnect.cl',
-                },
-            )
-            hector.set_password('Kine2026!')
-            hector.save()
-            Perfil.objects.update_or_create(
-                user=hector,
-                defaults={'rut': '12.548.903-2', 'rol': 'PACIENTE', 'kinesiologo_asignado': kine_demo},
-            )
-
-            pauta_hector, _ = Pauta.objects.update_or_create(
-                paciente=hector,
-                titulo='Fortalecimiento Cuádriceps y Control de Rodilla',
-                defaults={
-                    'kinesiologo': kine_demo,
-                    'activo': True,
-                    'es_plantilla': False,
-                    'notas': 'Mantener rodilla alineada con la punta del pie; descanso completo de 60s entre series.',
-                },
-            )
-            asignar_ejercicios_pauta(pauta_hector, ['Activación Isométrica de Cuádriceps', 'Sentadilla', 'Puente Glúteo'], ['pierna', 'rodilla', 'cadera'], 3, 10, 60)
-            limpiar_feedbacks_pauta(pauta_hector)
-
-            self.stdout.write(self.style.SUCCESS(
-                f'Casos clínicos demo cargados para {kine_demo.username}: Camila (194528103), Matías (16834920K), Valentina (184529108) y Héctor (125489032) | Clave: Kine2026!'
-            ))
+        eliminados, _ = User.objects.filter(
+            username__in=['194528103', '16834920K', '184529108', '125489032']
+        ).delete()
+        if eliminados:
+            self.stdout.write(self.style.WARNING(f'Registros demo eliminados (usuarios y relaciones): {eliminados}'))

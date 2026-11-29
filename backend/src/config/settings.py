@@ -119,12 +119,12 @@ TIME_ZONE = 'America/Santiago'
 USE_I18N = True
 USE_TZ = True
 
-# Archivos estáticos y multimedia servidos permanentemente por WhiteNoise
+# Archivos estáticos y multimedia
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 STATICFILES_DIRS = [BASE_DIR / 'static'] if (BASE_DIR / 'static').exists() else []
 
-MEDIA_URL = '/media/' if DEBUG else '/static/media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'static', 'media')
 
 CLOUDINARY_STORAGE = {
@@ -133,6 +133,9 @@ CLOUDINARY_STORAGE = {
     'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET', ''),
     'RESOURCE_TYPE': 'video',
 }
+
+if os.environ.get('CLOUDINARY_CLOUD_NAME'):
+    DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.VideoMediaCloudinaryStorage'
 
 STORAGES = {
     'default': {
@@ -146,8 +149,10 @@ STORAGES = {
         'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
     },
 }
+
 # Compatibilidad con django-cloudinary-storage en Django 5+
 STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+
 # Muestra los errores 500 completos en los Logs de Render con DEBUG=False
 LOGGING = {
     'version': 1,
