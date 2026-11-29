@@ -163,15 +163,13 @@
         <main class="main">
             <div class="content">
 
-                <!-- ENCABEZADO -->
                 <div class="page-header" style="flex-wrap: wrap; gap: 12px;">
                     <div>
                         <h2>Pautas y Plantillas</h2>
                         <p>Configura las rutinas prescritas a tus pacientes y administra tus protocolos reutilizables.</p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                        <select id="select-filtro-paciente" onchange="aplicarFiltroPacienteUI(this.value)"
-                            aria-label="Filtrar pautas por paciente"
+                        <select id="select-filtro-paciente" aria-label="Filtrar pautas por paciente"
                             class="btn btn-secondary"
                             style="height: 38px; padding: 0 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                             <option value="">Todos los pacientes</option>
@@ -182,21 +180,17 @@
                     </div>
                 </div>
 
-                <!-- CONTENEDOR PRINCIPAL CON PESTAÑAS -->
                 <div class="card">
-                    <div class="pautas-tabs-bar" role="tablist">
-                        <button type="button" id="tab-btn-asignadas" class="pauta-tab-btn active"
-                            onclick="cambiarTabPautas('asignadas')">
+                    <div class="pautas-tabs-bar" role="tablist" id="pautas-tabs-bar">
+                        <button type="button" data-tab="asignadas" class="pauta-tab-btn active">
                             <i class='bx bx-user-check'></i> Asignadas
                             <span id="count-tab-asignadas" class="pauta-tab-count">0</span>
                         </button>
-                        <button type="button" id="tab-btn-plantillas" class="pauta-tab-btn"
-                            onclick="cambiarTabPautas('plantillas')">
+                        <button type="button" data-tab="plantillas" class="pauta-tab-btn">
                             <i class='bx bx-bookmark-alt'></i> Plantillas Maestras
                             <span id="count-tab-plantillas" class="pauta-tab-count">0</span>
                         </button>
-                        <button type="button" id="tab-btn-archivadas" class="pauta-tab-btn"
-                            onclick="cambiarTabPautas('archivadas')">
+                        <button type="button" data-tab="archivadas" class="pauta-tab-btn">
                             <i class='bx bx-archive'></i> Archivadas
                             <span id="count-tab-archivadas" class="pauta-tab-count">0</span>
                         </button>
@@ -235,7 +229,6 @@
         </main>
     </div>
 
-    <!-- Modal de Confirmación para Archivar / Eliminar / Desarchivar -->
     <div id="modal-confirmar-pauta" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confirmar-pauta-titulo">
         <div class="modal-card" style="max-width: 460px; width: 92%; padding: 22px;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
@@ -257,7 +250,6 @@
         </div>
     </div>
 
-    <!-- Modal de Detalle de Pauta / Plantilla -->
     <div id="modal-detalle-pauta" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="detalle-pauta-titulo">
         <div class="modal-card" style="max-width: 680px; width: 92%; padding: 22px;">
             <div
@@ -299,20 +291,31 @@
     <script src="js/api.js"></script>
     <script src="js/layout.js"></script>
     <script>
-        let todasPautasBase = [];
-        let pautasCargadas = [];
-        let mapaEjercicios = {};
-        let pacientesRegistrados = [];
-        let alertasPorPauta = {};
-        let interrumpidasPorPauta = {};
-        let tabPautasActual = 'asignadas';
-        let accionConfirmacionPendiente = null;
+        const state = {
+            pautas: [],
+            mapaEjercicios: {},
+            alertasPorPauta: {},
+            interrumpidasPorPauta: {},
+            pacienteFiltro: new URLSearchParams(window.location.search).get('paciente') || '',
+            tabActual: 'asignadas',
+            accionConfirmacion: null,
+        };
 
-        function escaparHtml(txt) {
-            return String(txt ?? '').replace(/[&<>"']/g, c => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[c]));
-        }
+        const escaparHtml = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+        ));
+
+        const extraerPacienteId = (p) => (
+            typeof p.paciente === 'object' && p.paciente !== null ? p.paciente.id : p.paciente
+        );
+
+        const formatearFechaChileCorta = (isoStr) => {
+            if (!isoStr) return 'Reciente';
+            const d = new Date(isoStr);
+            return Number.isNaN(d.getTime())
+                ? 'Reciente'
+                : d.toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', year: 'numeric' });
+        };
 
         function mostrarToastPauta(mensaje, tipo = 'info', duracion = 3200) {
             const cont = document.getElementById('kc-toast-pautas');
@@ -322,32 +325,20 @@
                 success: { bg: '#065f46', border: '#10b981', icon: 'bx-check-circle' },
                 error: { bg: '#7f1d1d', border: '#ef4444', icon: 'bx-error-circle' },
                 warning: { bg: '#78350f', border: '#f59e0b', icon: 'bx-error' },
-                info: { bg: '#0c4a6e', border: '#0ea5e9', icon: 'bx-info-circle' }
+                info: { bg: '#0c4a6e', border: '#0ea5e9', icon: 'bx-info-circle' },
             };
             const cfg = estilos[tipo] || estilos.info;
 
             const toast = document.createElement('div');
             toast.style.cssText = `
-                pointer-events: auto;
-                background: ${cfg.bg};
-                color: #ffffff;
-                border-left: 4px solid ${cfg.border};
-                border-radius: 10px;
-                padding: 12px 14px;
-                box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                font-size: 0.88rem;
-                font-weight: 500;
-                opacity: 0;
-                transform: translateY(-8px);
+                pointer-events: auto; background: ${cfg.bg}; color: #ffffff;
+                border-left: 4px solid ${cfg.border}; border-radius: 10px;
+                padding: 12px 14px; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+                display: flex; align-items: center; gap: 10px; font-size: 0.88rem;
+                font-weight: 500; opacity: 0; transform: translateY(-8px);
                 transition: opacity 0.2s ease, transform 0.2s ease;
             `;
-            toast.innerHTML = `
-                <i class='bx ${cfg.icon}' style="font-size: 1.25rem; flex-shrink: 0;"></i>
-                <span style="flex: 1; line-height: 1.35;">${escaparHtml(mensaje)}</span>
-            `;
+            toast.innerHTML = `<i class='bx ${cfg.icon}' style="font-size: 1.25rem; flex-shrink: 0;"></i><span style="flex: 1; line-height: 1.35;">${escaparHtml(mensaje)}</span>`;
 
             cont.appendChild(toast);
             requestAnimationFrame(() => {
@@ -363,7 +354,7 @@
         }
 
         function abrirModalConfirmarPauta({ titulo, mensajeHtml, textoBoton, variante = 'danger', onConfirm }) {
-            accionConfirmacionPendiente = onConfirm;
+            state.accionConfirmacion = onConfirm;
             const modal = document.getElementById('modal-confirmar-pauta');
             const tituloEl = document.getElementById('confirmar-pauta-titulo');
             const msgEl = document.getElementById('confirmar-pauta-mensaje');
@@ -383,92 +374,50 @@
                 iconoEl.className = variante === 'success' ? 'bx bx-revision' : 'bx bx-error-circle';
                 iconoEl.style.color = variante === 'success' ? '#10b981' : '#ef4444';
             }
-
             if (modal) modal.style.display = 'flex';
         }
 
         function cerrarModalConfirmarPauta() {
-            accionConfirmacionPendiente = null;
+            state.accionConfirmacion = null;
             const modal = document.getElementById('modal-confirmar-pauta');
             if (modal) modal.style.display = 'none';
         }
 
-        function capitalizarNombre(texto) {
-            return String(texto || '')
-                .trim()
-                .split(/\s+/)
-                .filter(Boolean)
-                .map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
-                .join(' ');
-        }
+        function poblarSelectorPacientes(listaPerfiles) {
+            const selectPac = document.getElementById('select-filtro-paciente');
+            if (!selectPac) return;
 
-        function normalizarRut(rut) {
-            return String(rut ?? '').replace(/[^0-9kK]/g, '').toUpperCase();
-        }
-
-        function formatearRutVisual(rut) {
-            return api.formatearRut(rut, '');
-        }
-
-        function formatearFechaChileCorta(isoStr) {
-            if (!isoStr) return 'Reciente';
-            const d = new Date(isoStr);
-            if (Number.isNaN(d.getTime())) return 'Reciente';
-            return d.toLocaleDateString('es-CL', {
-                timeZone: 'America/Santiago',
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-            });
-        }
-
-        async function cargarPacientesFiltro() {
-            try {
-                const res = await api.fetchConSesion('/api/v1/perfiles/mis-pacientes/');
-                if (!res.ok) return;
-                const data = await res.json();
-                const lista = Array.isArray(data) ? data : (data?.results || []);
-
-                pacientesRegistrados = lista.map(p => {
+            const opciones = listaPerfiles
+                .map((p) => {
                     const u = p.user && typeof p.user === 'object' ? p.user : {};
-                    const nombre = capitalizarNombre(
-                        p.nombre_completo ||
-                        `${p.nombre || u.first_name || ''} ${p.apellido || u.last_name || ''}`.trim() ||
-                        u.username ||
-                        'Paciente'
+                    const id = p.usuario_id || p.user_id || u.id || (typeof p.user === 'number' ? p.user : null);
+                    const nombre = api.capitalizar(
+                        p.nombre_completo || `${p.nombre || u.first_name || ''} ${p.apellido || u.last_name || ''}`.trim() || u.username || 'Paciente'
                     );
-                    const rut = formatearRutVisual(p.rut || u.username || '');
-                    const userId = p.usuario_id || p.user_id || u.id || (typeof p.user === 'number' ? p.user : null);
-                    return { id: userId, nombre, rut };
-                });
+                    const rut = api.formatearRut(p.rut || u.username || '', '');
+                    return { id, nombre, rut };
+                })
+                .filter((p) => p.id);
 
-                const selectPac = document.getElementById('select-filtro-paciente');
-                if (selectPac) {
-                    const filtroActual = new URLSearchParams(window.location.search).get('paciente') || '';
-                    selectPac.innerHTML = `<option value="">Todos los pacientes</option>` +
-                        pacientesRegistrados
-                            .filter(p => p.id)
-                            .map(p => `<option value="${escaparHtml(p.id)}" ${String(p.id) === String(filtroActual) ? 'selected' : ''}>${escaparHtml(p.nombre)} (${escaparHtml(p.rut)})</option>`)
-                            .join('');
-                }
-            } catch (e) {
-                console.warn('No se pudo precargar lista de pacientes:', e);
-            }
+            selectPac.innerHTML = `<option value="">Todos los pacientes</option>` +
+                opciones.map((p) => (
+                    `<option value="${escaparHtml(p.id)}" ${String(p.id) === String(state.pacienteFiltro) ? 'selected' : ''}>${escaparHtml(p.nombre)} (${escaparHtml(p.rut)})</option>`
+                )).join('');
         }
 
         async function asegurarCatalogoEjercicios() {
-            if (Object.keys(mapaEjercicios).length > 0) return;
+            if (Object.keys(state.mapaEjercicios).length > 0) return;
             try {
                 const resp = await api.getEjercicios();
                 let lista = Array.isArray(resp) ? resp : (resp?.results || []);
                 let nextUrl = resp?.next;
                 let guard = 0;
 
+                // Recorre paginación DRF si el catálogo supera el tamaño de página por defecto
                 while (nextUrl && guard < 10 && typeof api.request === 'function') {
                     guard++;
                     const urlObj = new URL(nextUrl.replace(/^http:\/\//i, 'https://'), BACKEND_ORIGIN);
-                    const rel = urlObj.pathname.replace(/^\/api\/v1/, '') + urlObj.search;
-                    const pag = await api.request(rel);
+                    const pag = await api.request(urlObj.pathname.replace(/^\/api\/v1/, '') + urlObj.search);
                     if (pag && Array.isArray(pag.results)) {
                         lista = lista.concat(pag.results);
                         nextUrl = pag.next;
@@ -477,32 +426,19 @@
                     }
                 }
 
-                lista.forEach(ej => {
-                    mapaEjercicios[ej.id] = {
+                for (const ej of lista) {
+                    state.mapaEjercicios[ej.id] = {
                         nombre: ej.nombre || ej.titulo || `Ejercicio #${ej.id}`,
-                        zona: ej.zona_cuerpo || ej.zona_corporal || ''
+                        zona: ej.zona_cuerpo || ej.zona_corporal || '',
                     };
-                });
+                }
             } catch (e) {
                 console.warn('No se pudo precargar nombres de ejercicios:', e);
             }
         }
 
-        function cambiarTabPautas(tab) {
-            tabPautasActual = tab;
-            ['asignadas', 'plantillas', 'archivadas'].forEach(t => {
-                const btn = document.getElementById(`tab-btn-${t}`);
-                if (btn) btn.classList.toggle('active', t === tab);
-            });
-            renderizarTablaPautas();
-        }
-
-        function buscarPautaCargada(pautaId) {
-            return todasPautasBase.find(p => Number(p.id) === Number(pautaId)) || null;
-        }
-
         function desarchivarPauta(pautaId) {
-            const titulo = buscarPautaCargada(pautaId)?.titulo || 'Sin Título';
+            const titulo = state.pautas.find((p) => Number(p.id) === Number(pautaId))?.titulo || 'Sin Título';
             abrirModalConfirmarPauta({
                 titulo: 'Desarchivar pauta',
                 mensajeHtml: `¿Deseas reactivar y mover a activas la pauta <strong>"${escaparHtml(titulo)}"</strong>?`,
@@ -512,7 +448,7 @@
                     try {
                         const res = await api.fetchConSesion(`/api/v1/pautas/${pautaId}/`, {
                             method: 'PATCH',
-                            body: JSON.stringify({ activo: true })
+                            body: JSON.stringify({ activo: true }),
                         });
                         if (!res.ok) {
                             const errData = await res.json().catch(() => ({}));
@@ -523,12 +459,12 @@
                     } catch (err) {
                         mostrarToastPauta(`No se pudo desarchivar la pauta: ${err.message}`, 'error', 4200);
                     }
-                }
+                },
             });
         }
 
         function eliminarPauta(pautaId) {
-            const pauta = buscarPautaCargada(pautaId);
+            const pauta = state.pautas.find((p) => Number(p.id) === Number(pautaId));
             const titulo = pauta?.titulo || 'Sin Título';
             const esActiva = pauta ? pauta.activo !== false : true;
 
@@ -562,7 +498,16 @@
                     } catch (err) {
                         mostrarToastPauta(`No se pudo procesar la acción: ${err.message}`, 'error', 4200);
                     }
-                }
+                },
+            });
+        }
+
+        function obtenerPautasFiltradas() {
+            if (!state.pacienteFiltro) return state.pautas;
+            return state.pautas.filter((p) => {
+                if (p.es_plantilla) return true;
+                const idPac = extraerPacienteId(p);
+                return String(idPac) === String(state.pacienteFiltro) || String(p.paciente_user_id) === String(state.pacienteFiltro);
             });
         }
 
@@ -575,61 +520,55 @@
             const colProgreso = document.getElementById('col-progreso-header');
             const colEstado = document.getElementById('col-estado-header');
 
-            const asignadas = pautasCargadas.filter(p => p.activo !== false && !p.es_plantilla);
-            const plantillas = pautasCargadas.filter(p => p.activo !== false && p.es_plantilla === true);
-            const archivadas = pautasCargadas.filter(p => p.activo === false);
+            const base = obtenerPautasFiltradas();
+            const grupos = {
+                asignadas: base.filter((p) => p.activo !== false && !p.es_plantilla),
+                plantillas: base.filter((p) => p.activo !== false && p.es_plantilla === true),
+                archivadas: base.filter((p) => p.activo === false),
+            };
 
-            document.getElementById('count-tab-asignadas').textContent = asignadas.length;
-            document.getElementById('count-tab-plantillas').textContent = plantillas.length;
-            document.getElementById('count-tab-archivadas').textContent = archivadas.length;
+            document.getElementById('count-tab-asignadas').textContent = grupos.asignadas.length;
+            document.getElementById('count-tab-plantillas').textContent = grupos.plantillas.length;
+            document.getElementById('count-tab-archivadas').textContent = grupos.archivadas.length;
 
-            const mostrarColumnaEstado = tabPautasActual !== 'asignadas';
-            if (colEstado) colEstado.classList.toggle('is-hidden', !mostrarColumnaEstado);
+            if (colEstado) colEstado.classList.toggle('is-hidden', state.tabActual === 'asignadas');
 
-            let visibles = asignadas;
-            if (tabPautasActual === 'plantillas') {
-                visibles = plantillas;
-                if (colDestino) colDestino.textContent = 'Tipo de Protocolo';
-                if (colProgreso) colProgreso.textContent = 'Contenido';
-            } else if (tabPautasActual === 'archivadas') {
-                visibles = archivadas;
-                if (colDestino) colDestino.textContent = 'Paciente / Tipo';
-                if (colProgreso) colProgreso.textContent = 'Progreso Semanal';
-            } else {
-                if (colDestino) colDestino.textContent = 'Paciente Asignado';
-                if (colProgreso) colProgreso.textContent = 'Progreso Semanal';
-            }
+            const headersConfig = {
+                plantillas: ['Tipo de Protocolo', 'Contenido', 'No tienes plantillas maestras guardadas todavía.'],
+                archivadas: ['Paciente / Tipo', 'Progreso Semanal', 'No hay pautas archivadas.'],
+                asignadas: ['Paciente Asignado', 'Progreso Semanal', 'No hay pautas asignadas activas para mostrar.'],
+            };
+            const [txtDestino, txtProgreso, txtVacio] = headersConfig[state.tabActual] || headersConfig.asignadas;
+            if (colDestino) colDestino.textContent = txtDestino;
+            if (colProgreso) colProgreso.textContent = txtProgreso;
 
+            const visibles = grupos[state.tabActual] || grupos.asignadas;
             if (visibles.length === 0) {
-                if (containerPautas) containerPautas.classList.add('is-hidden');
-                if (noPautas) noPautas.classList.remove('is-hidden');
-                if (noPautasTxt) {
-                    if (tabPautasActual === 'plantillas') {
-                        noPautasTxt.textContent = 'No tienes plantillas maestras guardadas todavía.';
-                    } else if (tabPautasActual === 'archivadas') {
-                        noPautasTxt.textContent = 'No hay pautas archivadas.';
-                    } else {
-                        noPautasTxt.textContent = 'No hay pautas asignadas activas para mostrar.';
-                    }
-                }
+                containerPautas?.classList.add('is-hidden');
+                noPautas?.classList.remove('is-hidden');
+                if (noPautasTxt) noPautasTxt.textContent = txtVacio;
                 return;
             }
 
-            if (noPautas) noPautas.classList.add('is-hidden');
-            if (containerPautas) containerPautas.classList.remove('is-hidden');
+            noPautas?.classList.add('is-hidden');
+            containerPautas?.classList.remove('is-hidden');
             if (!tbodyPautas) return;
 
-            tbodyPautas.innerHTML = '';
-            visibles.forEach(p => {
+            const btnStyleBase = 'display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 10px; font-size: 0.8rem; line-height: 1; white-space: nowrap;';
+            const fragment = document.createDocumentFragment();
+
+            for (const p of visibles) {
                 const cant = p.ejercicios_detalle ? p.ejercicios_detalle.length : 0;
                 const textoEjercicios = cant === 1 ? '1 ejercicio' : `${cant} ejercicios`;
                 const fecha = formatearFechaChileCorta(p.creado_en);
                 const esActiva = p.activo !== false;
                 const esPlantilla = p.es_plantilla === true;
+                const idPauta = Number(p.id);
 
-                const nombrePac = capitalizarNombre(p.paciente_nombre || 'Paciente');
-                const idPac = typeof p.paciente === 'object' && p.paciente !== null ? p.paciente.id : p.paciente;
-                const rutVisual = p.paciente_rut ? formatearRutVisual(p.paciente_rut) : '';
+                const nombrePac = api.capitalizar(p.paciente_nombre || 'Paciente');
+                const idPac = extraerPacienteId(p);
+                const rutVisual = p.paciente_rut ? api.formatearRut(p.paciente_rut, '') : '';
+
                 const pacienteBadge = esPlantilla
                     ? '<span class="badge" style="background: rgba(14, 165, 233, 0.16); color: #38bdf8; font-weight: 700;">Plantilla Reutilizable</span>'
                     : `<div style="display: flex; flex-direction: column; gap: 2px;">
@@ -641,12 +580,10 @@
                     ? (esPlantilla ? '<span class="badge badge-neutro">PROTOCOLO</span>' : '<span class="badge badge-ok">ACTIVA</span>')
                     : '<span class="badge badge-alerta">ARCHIVADA</span>';
 
-                const idPauta = Number(p.id);
                 const hechasSem = Number(p.sesiones_semana ?? 0);
-                const interrumpidasSem = Number(p.sesiones_interrumpidas ?? interrumpidasPorPauta[idPauta] ?? 0);
+                const interrumpidasSem = Number(p.sesiones_interrumpidas ?? state.interrumpidasPorPauta[idPauta] ?? 0);
                 const metaSem = Number(p.frecuencia_semanal ?? p.meta_semanal ?? 3);
                 const pctSem = metaSem > 0 ? Math.min(100, Math.round((hechasSem / metaSem) * 100)) : 0;
-                const colorBarraSem = pctSem >= 100 ? '#10b981' : '#0284c7';
                 const notaInterrumpida = interrumpidasSem > 0
                     ? `<span style="font-size: 0.72rem; font-weight: 600; color: #f59e0b;">· ${interrumpidasSem} ${interrumpidasSem === 1 ? 'interrumpida' : 'interrumpidas'}</span>`
                     : '';
@@ -658,12 +595,12 @@
                             <span style="font-size: 0.72rem; font-weight: 700; color: var(--gris-500);">${pctSem}%</span>
                         </div>
                         <div style="width: 100%; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: hidden;">
-                            <div style="width: ${pctSem}%; height: 100%; background: ${colorBarraSem}; border-radius: 999px;"></div>
+                            <div style="width: ${pctSem}%; height: 100%; background: ${pctSem >= 100 ? '#10b981' : '#0284c7'}; border-radius: 999px;"></div>
                         </div>
                        </div>`
                     : `<span class="badge badge-neutro">${metaSem}x / semana</span>`;
 
-                const alertaDolor = !esPlantilla ? alertasPorPauta[idPauta] : null;
+                const alertaDolor = !esPlantilla ? state.alertasPorPauta[idPauta] : null;
                 const alertaBadgeHtml = alertaDolor != null
                     ? `<div style="margin-top: 5px;">
                         <a href="mensajes.html?paciente=${encodeURIComponent(idPac || '')}" class="badge badge-alerta" style="text-decoration: none; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 4px;" title="Ver reporte en Bandeja">
@@ -672,77 +609,65 @@
                        </div>`
                     : '';
 
-                const btnStyleBase = 'display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 32px; padding: 0 10px; font-size: 0.8rem; line-height: 1; white-space: nowrap;';
-
-                const botonUsarPlantilla = esPlantilla && esActiva
-                    ? `<a href="crear_pauta.html?plantilla=${idPauta}" class="btn btn-secondary btn-sm btn-prescribir-row" style="${btnStyleBase}">
-                        <i class='bx bx-copy'></i> Asignar
-                       </a>`
-                    : '';
-
-                const botonDesarchivar = !esActiva
-                    ? `<button type="button" class="btn btn-sm"
-                        style="${btnStyleBase} background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);"
-                        onclick="desarchivarPauta(${idPauta})"
-                        title="Restaurar pauta archivada">
-                        <i class='bx bx-revision'></i> Desarchivar
-                       </button>`
-                    : '';
-
                 const tr = document.createElement('tr');
                 if (!esActiva) tr.style.opacity = '0.85';
-
                 tr.innerHTML = `
                     <td>
                         <strong style="display: block; color: var(--azul-900);">${escaparHtml(p.titulo || 'Sin Título')}</strong>
-                        <span style="display: inline-block; font-size: 0.76rem; color: var(--gris-500); margin-top: 2px;">
-                            ${textoEjercicios}
-                        </span>
+                        <span style="display: inline-block; font-size: 0.76rem; color: var(--gris-500); margin-top: 2px;">${textoEjercicios}</span>
                         ${alertaBadgeHtml}
                     </td>
                     <td>${pacienteBadge}</td>
                     <td>${columnaProgresoHtml}</td>
                     <td style="white-space: nowrap;">${fecha}</td>
-                    ${mostrarColumnaEstado ? `<td>${estadoBadge}</td>` : ''}
+                    ${state.tabActual !== 'asignadas' ? `<td>${estadoBadge}</td>` : ''}
                     <td>
                         <div style="display: flex; gap: 6px; align-items: center; flex-wrap: nowrap;">
-                            ${botonUsarPlantilla}
-                            <button type="button" class="btn btn-secondary btn-sm" style="${btnStyleBase}" onclick="verDetallePauta(${idPauta})">
+                            ${esPlantilla && esActiva ? `
+                                <a href="crear_pauta.html?plantilla=${idPauta}" class="btn btn-secondary btn-sm btn-prescribir-row" style="${btnStyleBase}">
+                                    <i class='bx bx-copy'></i> Asignar
+                                </a>` : ''}
+                            <button type="button" class="btn btn-secondary btn-sm" style="${btnStyleBase}" data-action="ver" data-id="${idPauta}">
                                 <i class='bx bx-show'></i> Ver
                             </button>
                             <a href="crear_pauta.html?editar=${idPauta}" class="btn btn-secondary btn-sm" style="${btnStyleBase}">
                                 <i class='bx bx-edit'></i> Editar
                             </a>
-                            ${botonDesarchivar}
+                            ${!esActiva ? `
+                                <button type="button" class="btn btn-sm"
+                                    style="${btnStyleBase} background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35);"
+                                    data-action="desarchivar" data-id="${idPauta}" title="Restaurar pauta archivada">
+                                    <i class='bx bx-revision'></i> Desarchivar
+                                </button>` : ''}
                             <button type="button" class="btn btn-sm btn-eliminar-row"
-                                style="${btnStyleBase}"
-                                onclick="eliminarPauta(${idPauta})"
+                                style="${btnStyleBase}" data-action="eliminar" data-id="${idPauta}"
                                 title="${esActiva ? 'Archivar o eliminar' : 'Eliminar definitivamente'}">
                                 <i class='bx bx-trash'></i>${esActiva ? '' : ' Borrar'}
                             </button>
                         </div>
                     </td>
                 `;
-                tbodyPautas.appendChild(tr);
-            });
+                fragment.appendChild(tr);
+            }
+
+            tbodyPautas.innerHTML = '';
+            tbodyPautas.appendChild(fragment);
         }
 
         function verDetallePauta(pautaId) {
-            const pauta = pautasCargadas.find(item => item.id === pautaId);
+            const pauta = state.pautas.find((item) => Number(item.id) === Number(pautaId));
             if (!pauta) return;
 
             const esPlantilla = pauta.es_plantilla === true;
             const fecha = formatearFechaChileCorta(pauta.creado_en);
-            const destinatario = esPlantilla ? 'Plantilla Maestra Reutilizable' : capitalizarNombre(pauta.paciente_nombre || 'Paciente Asignado');
+            const destinatario = esPlantilla ? 'Plantilla Maestra Reutilizable' : api.capitalizar(pauta.paciente_nombre || 'Paciente Asignado');
 
             const badgeEl = document.getElementById('detalle-pauta-badge');
             badgeEl.textContent = esPlantilla ? 'PLANTILLA MAESTRA' : (pauta.activo !== false ? 'ACTIVA' : 'ARCHIVADA');
             badgeEl.className = esPlantilla ? 'badge' : (pauta.activo !== false ? 'badge badge-ok' : 'badge badge-alerta');
-            if (esPlantilla) {
-                badgeEl.style.cssText = 'margin-bottom: 6px; display: inline-block; background: #e0f2fe; color: #0369a1; font-weight: 600;';
-            } else {
-                badgeEl.style.cssText = 'margin-bottom: 6px; display: inline-block;';
-            }
+            badgeEl.style.cssText = esPlantilla
+                ? 'margin-bottom: 6px; display: inline-block; background: #e0f2fe; color: #0369a1; font-weight: 600;'
+                : 'margin-bottom: 6px; display: inline-block;';
 
             document.getElementById('detalle-pauta-titulo').textContent = pauta.titulo || 'Sin Título';
             document.getElementById('detalle-pauta-subtitulo').textContent = `${destinatario} | Creada el ${fecha}`;
@@ -760,8 +685,8 @@
             } else {
                 listaEl.innerHTML = detalles.map((d, idx) => {
                     const ejId = d.ejercicio_id || (typeof d.ejercicio === 'object' ? d.ejercicio.id : d.ejercicio);
-                    const infoCat = mapaEjercicios[ejId] || {};
-                    const nombreEj = d.ejercicio_nombre || d.nombre || (typeof d.ejercicio === 'object' ? d.ejercicio.nombre : '') || infoCat.nombre || `Ejercicio #${ejId}`;
+                    const infoCat = state.mapaEjercicios[ejId] || {};
+                    const nombreEj = d.ejercicio_nombre || d.nombre || d.ejercicio?.nombre || infoCat.nombre || `Ejercicio #${ejId}`;
                     const zonaEj = d.zona_cuerpo || infoCat.zona || '';
                     const series = d.series ?? 3;
                     const reps = d.repeticiones ?? 12;
@@ -784,12 +709,8 @@
                 }).join('');
             }
 
-            const btnEditarModal = document.getElementById('btn-editar-desde-modal');
-            if (btnEditarModal) btnEditarModal.href = `crear_pauta.html?editar=${pauta.id}`;
-
-            const btnReutilizar = document.getElementById('btn-usar-como-base');
-            if (btnReutilizar) btnReutilizar.href = `crear_pauta.html?plantilla=${pauta.id}`;
-
+            document.getElementById('btn-editar-desde-modal').href = `crear_pauta.html?editar=${pauta.id}`;
+            document.getElementById('btn-usar-como-base').href = `crear_pauta.html?plantilla=${pauta.id}`;
             document.getElementById('modal-detalle-pauta').style.display = 'flex';
         }
 
@@ -798,77 +719,52 @@
             if (modal) modal.style.display = 'none';
         }
 
-        function aplicarFiltroPacienteUI(pacienteId) {
-            const url = new URL(window.location.href);
-            if (pacienteId) {
-                url.searchParams.set('paciente', pacienteId);
-            } else {
-                url.searchParams.delete('paciente');
-            }
-            window.history.replaceState({}, '', url);
-
-            if (!pacienteId) {
-                pautasCargadas = [...todasPautasBase];
-            } else {
-                pautasCargadas = todasPautasBase.filter(p => {
-                    if (p.es_plantilla) return true;
-                    const idPac = typeof p.paciente === 'object' && p.paciente !== null ? p.paciente.id : p.paciente;
-                    return String(idPac) === String(pacienteId) || String(p.paciente_user_id) === String(pacienteId);
-                });
-            }
-
-            renderizarTablaPautas();
-        }
-
         async function cargarTodo() {
             const loadingPautas = document.getElementById('loading-pautas');
             const containerPautas = document.getElementById('container-tabla-pautas');
             const noPautas = document.getElementById('no-pautas');
 
-            const params = new URLSearchParams(window.location.search);
-            const pacienteFiltro = params.get('paciente') || '';
-
-            if (loadingPautas) loadingPautas.classList.remove('is-hidden');
-            if (containerPautas) containerPautas.classList.add('is-hidden');
-            if (noPautas) noPautas.classList.add('is-hidden');
+            loadingPautas?.classList.remove('is-hidden');
+            containerPautas?.classList.add('is-hidden');
+            noPautas?.classList.add('is-hidden');
 
             try {
-                await Promise.all([asegurarCatalogoEjercicios(), cargarPacientesFiltro()]);
-                const [pautas, feeds] = await Promise.all([
+                const [, resPacientes, pautas, feeds] = await Promise.all([
+                    asegurarCatalogoEjercicios(),
+                    api.fetchConSesion('/api/v1/perfiles/mis-pacientes/').then((r) => r.ok ? r.json() : []).catch(() => []),
                     api.getPautas(),
-                    api.getReportesDolor().catch(() => [])
+                    api.getReportesDolor().catch(() => []),
                 ]);
 
-                const todasPautas = Array.isArray(pautas) ? pautas : (pautas?.results || []);
-                const todosFeeds = Array.isArray(feeds) ? feeds : (feeds?.results || []);
-                todasPautasBase = [...todasPautas];
+                poblarSelectorPacientes(Array.isArray(resPacientes) ? resPacientes : (resPacientes?.results || []));
 
-                alertasPorPauta = {};
-                interrumpidasPorPauta = {};
+                state.pautas = Array.isArray(pautas) ? pautas : (pautas?.results || []);
+                const todosFeeds = Array.isArray(feeds) ? feeds : (feeds?.results || []);
+
+                state.alertasPorPauta = {};
+                state.interrumpidasPorPauta = {};
                 const hace7Dias = Date.now() - 7 * 24 * 60 * 60 * 1000;
 
-                todosFeeds.forEach(f => {
+                for (const f of todosFeeds) {
                     const pid = Number(typeof f.pauta === 'object' && f.pauta !== null ? f.pauta.id : f.pauta);
+                    if (!pid) continue;
                     const dolor = Number(f.nivel_dolor ?? f.escala_dolor ?? 0);
                     const sinResponder = !f.respuesta_kinesiologo || String(f.respuesta_kinesiologo).trim() === '';
-                    if (pid && dolor >= 6 && sinResponder) {
-                        if (!alertasPorPauta[pid] || dolor > alertasPorPauta[pid]) {
-                            alertasPorPauta[pid] = dolor;
-                        }
+                    if (dolor >= 6 && sinResponder && (!state.alertasPorPauta[pid] || dolor > state.alertasPorPauta[pid])) {
+                        state.alertasPorPauta[pid] = dolor;
                     }
-                    const fechaEjec = new Date(f.fecha_ejecucion || 0).getTime();
-                    if (pid && f.completado === false && fechaEjec >= hace7Dias) {
-                        interrumpidasPorPauta[pid] = (interrumpidasPorPauta[pid] || 0) + 1;
+                    if (f.completado === false && new Date(f.fecha_ejecucion || 0).getTime() >= hace7Dias) {
+                        state.interrumpidasPorPauta[pid] = (state.interrumpidasPorPauta[pid] || 0) + 1;
                     }
-                });
+                }
 
-                if (loadingPautas) loadingPautas.classList.add('is-hidden');
-                aplicarFiltroPacienteUI(pacienteFiltro);
+                loadingPautas?.classList.add('is-hidden');
+                renderizarTablaPautas();
             } catch (e) {
-                if (loadingPautas) loadingPautas.classList.add('is-hidden');
-                if (noPautas) noPautas.classList.remove('is-hidden');
+                loadingPautas?.classList.add('is-hidden');
+                noPautas?.classList.remove('is-hidden');
                 mostrarToastPauta('Error al cargar las pautas.', 'error', 3500);
-                console.error("Error al cargar pautas:", e);
+                console.error('Error al cargar pautas:', e);
             }
         }
 
@@ -878,22 +774,48 @@
                 return;
             }
 
-            const btnConfirmar = document.getElementById('btn-confirmar-accion-pauta');
-            if (btnConfirmar) {
-                btnConfirmar.addEventListener('click', async () => {
-                    const fn = accionConfirmacionPendiente;
-                    cerrarModalConfirmarPauta();
-                    if (typeof fn === 'function') await fn();
-                });
-            }
+            document.getElementById('select-filtro-paciente')?.addEventListener('change', (e) => {
+                state.pacienteFiltro = e.target.value;
+                const url = new URL(window.location.href);
+                if (state.pacienteFiltro) url.searchParams.set('paciente', state.pacienteFiltro);
+                else url.searchParams.delete('paciente');
+                window.history.replaceState({}, '', url);
+                renderizarTablaPautas();
+            });
 
-            cargarTodo();
+            document.getElementById('pautas-tabs-bar')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-tab]');
+                if (!btn) return;
+                state.tabActual = btn.dataset.tab;
+                document.querySelectorAll('#pautas-tabs-bar .pauta-tab-btn').forEach((b) => {
+                    b.classList.toggle('active', b === btn);
+                });
+                renderizarTablaPautas();
+            });
+
+            document.getElementById('tbody-pautas')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action]');
+                if (!btn) return;
+                const id = Number(btn.dataset.id);
+                if (btn.dataset.action === 'ver') verDetallePauta(id);
+                else if (btn.dataset.action === 'desarchivar') desarchivarPauta(id);
+                else if (btn.dataset.action === 'eliminar') eliminarPauta(id);
+            });
+
+            document.getElementById('btn-confirmar-accion-pauta')?.addEventListener('click', async () => {
+                const fn = state.accionConfirmacion;
+                cerrarModalConfirmarPauta();
+                if (typeof fn === 'function') await fn();
+            });
+
             document.getElementById('modal-confirmar-pauta')?.addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) cerrarModalConfirmarPauta();
             });
             document.getElementById('modal-detalle-pauta')?.addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) cerrarModalDetallePauta();
             });
+
+            cargarTodo();
         });
     </script>
 </body>

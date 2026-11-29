@@ -1,4 +1,3 @@
-// Aplicar tema de inmediato para evitar parpadeos visuales al cargar la página
 (function () {
     const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
     const root = document.documentElement;
@@ -7,31 +6,32 @@
     root.style.colorScheme = savedTheme;
 })();
 
+const RUTAS_MENU = [
+    { href: 'inicio.html', icon: 'bx-home-alt', label: 'Inicio', title: 'Resumen Clínico', match: (p) => p.endsWith('/inicio.html') || p.endsWith('/') || p.endsWith('/frontend/') },
+    { href: 'crear_pauta.html', icon: 'bx-body', label: 'Prescribir Pauta', title: 'Prescribir Pauta', match: (p) => p.includes('crear_pauta') },
+    { href: 'ejercicios.html', icon: 'bx-dumbbell', label: 'Catálogo Ejercicios', title: 'Catálogo de Ejercicios', match: (p) => p.includes('ejercicios') },
+    { href: 'mensajes.html', icon: 'bx-message-square-detail', label: 'Bandeja de Reportes', title: 'Bandeja de Reportes', match: (p) => p.includes('mensajes') },
+    { href: 'pautas.html', icon: 'bx-clipboard', label: 'Pautas y Plantillas', title: 'Pautas y Plantillas', match: (p) => p.includes('pautas') },
+    { href: 'pacientes.html', icon: 'bx-group', label: 'Gestión Pacientes', title: 'Gestión de Pacientes', match: (p) => p.includes('pacientes') },
+];
+
 function actualizarBotonTema(theme) {
     const root = document.documentElement;
-    root.style.backgroundColor = theme === 'dark' ? '#0b1220' : '#f8fafc';
+    const isDark = theme === 'dark';
+    root.style.backgroundColor = isDark ? '#0b1220' : '#f8fafc';
     root.style.colorScheme = theme;
 
     const btnTheme = document.getElementById('btn-toggle-theme');
     if (!btnTheme) return;
-    if (theme === 'dark') {
-        btnTheme.innerHTML = "<i class='bx bx-sun' style='font-size: 1.15rem; color: #fbbf24;'></i>";
-        btnTheme.setAttribute('title', 'Cambiar a Modo Claro');
-    } else {
-        btnTheme.innerHTML = "<i class='bx bx-moon' style='font-size: 1.15rem;'></i>";
-        btnTheme.setAttribute('title', 'Cambiar a Modo Oscuro');
-    }
+    btnTheme.innerHTML = isDark
+        ? "<i class='bx bx-sun' style='font-size: 1.15rem; color: #fbbf24;'></i>"
+        : "<i class='bx bx-moon' style='font-size: 1.15rem;'></i>";
+    btnTheme.setAttribute('title', isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro');
 }
 
-function escaparHtmlLayout(texto) {
-    return String(texto ?? '').replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;',
-    }[c]));
-}
+const escaparHtmlLayout = (texto) => String(texto ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
 
 function capitalizarNombreProfesional(user) {
     if (!user || typeof user !== 'object') return 'Kinesiólogo';
@@ -47,23 +47,16 @@ function capitalizarNombreProfesional(user) {
         .join(' ');
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener('DOMContentLoaded', () => {
     const path = window.location.pathname;
+    const rutaActiva = RUTAS_MENU.find((r) => r.match(path));
+    const tituloPagina = rutaActiva ? rutaActiva.title : 'Panel Clínico';
 
-    const isInicio = path.endsWith('/inicio.html') || path.endsWith('/') || path.endsWith('/frontend/');
-    const isCrearPauta = path.includes('crear_pauta');
-    const isEjercicios = path.includes('ejercicios');
-    const isMensajes = path.includes('mensajes');
-    const isPautas = path.includes('pautas');
-    const isPacientes = path.includes('pacientes');
-
-    let tituloPagina = 'Panel Clínico';
-    if (isInicio) tituloPagina = 'Resumen Clínico';
-    else if (isCrearPauta) tituloPagina = 'Prescribir Pauta';
-    else if (isEjercicios) tituloPagina = 'Catálogo de Ejercicios';
-    else if (isMensajes) tituloPagina = 'Bandeja de Reportes';
-    else if (isPautas) tituloPagina = 'Pautas y Plantillas';
-    else if (isPacientes) tituloPagina = 'Gestión de Pacientes';
+    const navLinks = RUTAS_MENU.map((r) => `
+        <a href="${r.href}" class="${r === rutaActiva ? 'active' : ''}">
+            <i class='bx ${r.icon}'></i> ${r.label}
+        </a>
+    `).join('');
 
     const sidebarHTML = `
         <aside class="sidebar" id="sidebar">
@@ -92,26 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <i class='bx bx-x'></i>
                 </button>
             </div>
-            <nav>
-                <a href="inicio.html" class="${isInicio ? 'active' : ''}">
-                    <i class='bx bx-home-alt'></i> Inicio
-                </a>
-                <a href="crear_pauta.html" class="${isCrearPauta ? 'active' : ''}">
-                    <i class='bx bx-body'></i> Prescribir Pauta
-                </a>
-                <a href="ejercicios.html" class="${isEjercicios ? 'active' : ''}">
-                    <i class='bx bx-dumbbell'></i> Catálogo Ejercicios
-                </a>
-                <a href="mensajes.html" class="${isMensajes ? 'active' : ''}">
-                    <i class='bx bx-message-square-detail'></i> Bandeja de Reportes
-                </a>
-                <a href="pautas.html" class="${isPautas ? 'active' : ''}">
-                    <i class='bx bx-clipboard'></i> Pautas y Plantillas
-                </a>
-                <a href="pacientes.html" class="${isPacientes ? 'active' : ''}">
-                    <i class='bx bx-group'></i> Gestión Pacientes
-                </a>
-            </nav>
+            <nav>${navLinks}</nav>
             <div class="sidebar-footer">
                 <button type="button" class="btn-logout" onclick="api.logout()">
                     <i class='bx bx-log-out'></i> Cerrar Sesión
@@ -145,58 +119,40 @@ document.addEventListener("DOMContentLoaded", () => {
     const appShell = document.querySelector('.app-shell');
     const main = document.querySelector('.main');
 
-    if (appShell && !document.getElementById('sidebar')) {
-        appShell.insertAdjacentHTML('afterbegin', sidebarHTML);
-    }
+    if (appShell && !document.getElementById('sidebar')) appShell.insertAdjacentHTML('afterbegin', sidebarHTML);
+    if (main && !document.querySelector('.topbar')) main.insertAdjacentHTML('afterbegin', topbarHTML);
 
-    if (main && !document.querySelector('.topbar')) {
-        main.insertAdjacentHTML('afterbegin', topbarHTML);
-    }
-
-    const btnSidebar = document.getElementById('btn-toggle-sidebar');
-    const btnCloseSidebar = document.getElementById('btn-close-sidebar');
     const sidebar = document.getElementById('sidebar');
+    document.getElementById('btn-toggle-sidebar')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!sidebar) return;
+        if (window.innerWidth <= 768) {
+            sidebar.classList.toggle('is-open');
+        } else {
+            sidebar.classList.toggle('is-collapsed');
+            main?.classList.toggle('sidebar-collapsed');
+        }
+    });
 
-    if (btnSidebar && sidebar) {
-        btnSidebar.addEventListener('click', (e) => {
-            e.preventDefault();
-            if (window.innerWidth <= 768) {
-                sidebar.classList.toggle('is-open');
-            } else {
-                sidebar.classList.toggle('is-collapsed');
-                if (main) {
-                    main.classList.toggle('sidebar-collapsed');
-                }
-            }
-        });
-    }
-
-    if (btnCloseSidebar && sidebar) {
-        btnCloseSidebar.addEventListener('click', (e) => {
-            e.preventDefault();
-            sidebar.classList.remove('is-open');
-        });
-    }
+    document.getElementById('btn-close-sidebar')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        sidebar?.classList.remove('is-open');
+    });
 
     window.addEventListener('resize', () => {
-        if (window.innerWidth > 768 && sidebar) {
-            sidebar.classList.remove('is-open');
-        }
+        if (window.innerWidth > 768) sidebar?.classList.remove('is-open');
     });
 
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
     actualizarBotonTema(currentTheme);
 
-    const btnTheme = document.getElementById('btn-toggle-theme');
-    if (btnTheme) {
-        btnTheme.addEventListener('click', () => {
-            const activeTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-            const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
-            document.documentElement.setAttribute('data-theme', nextTheme);
-            localStorage.setItem('KineConnect_theme', nextTheme);
-            actualizarBotonTema(nextTheme);
-        });
-    }
+    document.getElementById('btn-toggle-theme')?.addEventListener('click', () => {
+        const activeTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+        const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        localStorage.setItem('KineConnect_theme', nextTheme);
+        actualizarBotonTema(nextTheme);
+    });
 
     window.addEventListener('storage', (e) => {
         if ((e.key === 'KineConnect_theme' || e.key === 'kineconnect_theme') && e.newValue) {
@@ -209,23 +165,14 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     if (typeof api !== 'undefined') {
-        const user = api.getUser ? api.getUser() : null;
         const userTag = document.getElementById('user-display');
-        if (user && userTag) {
-            const nombreMostrar = escaparHtmlLayout(capitalizarNombreProfesional(user));
-            userTag.innerHTML = `<i class='bx bx-user-circle'></i> <span>${nombreMostrar}</span>`;
-        }
+        const pintarUsuario = (u) => {
+            if (!u || !userTag) return;
+            userTag.innerHTML = `<i class='bx bx-user-circle'></i> <span>${escaparHtmlLayout(capitalizarNombreProfesional(u))}</span>`;
+        };
 
-        if (typeof api.validarSesionReal === 'function') {
-            api.validarSesionReal()
-                .then((perfilReal) => {
-                    if (perfilReal && userTag) {
-                        const nombreReal = escaparHtmlLayout(capitalizarNombreProfesional(perfilReal));
-                        userTag.innerHTML = `<i class='bx bx-user-circle'></i> <span>${nombreReal}</span>`;
-                    }
-                })
-                .catch(() => {});
-        }
+        pintarUsuario(api.getUser?.());
+        api.validarSesionReal?.().then(pintarUsuario).catch(() => {});
     }
 });
 

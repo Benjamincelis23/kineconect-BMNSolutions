@@ -2,13 +2,14 @@
     const ACCESS_KEY = 'KineConnect_access_token';
     const REFRESH_KEY = 'KineConnect_refresh_token';
     const USER_KEY = 'KineConnect_user';
+    const ROLES_VALIDOS = new Set(['KINE', 'KINESIOLOGO', 'ADMIN']);
 
     function expulsar() {
         try {
             localStorage.removeItem(ACCESS_KEY);
             localStorage.removeItem(REFRESH_KEY);
             localStorage.removeItem(USER_KEY);
-        } catch (e) {}
+        } catch {}
         document.documentElement.style.visibility = 'hidden';
         window.location.replace('index.html');
     }
@@ -32,28 +33,15 @@
     }
 
     const access = localStorage.getItem(ACCESS_KEY);
-    const refresh = localStorage.getItem(REFRESH_KEY);
-
-    if (!access) {
-        expulsar();
-        return;
-    }
-
     const payloadAccess = decodificarPayload(access);
-    if (!payloadAccess || !payloadAccess.exp) {
+    if (!payloadAccess?.exp) {
         expulsar();
         return;
     }
 
     const ahoraSeg = Math.floor(Date.now() / 1000);
-    const accessVencido = payloadAccess.exp <= ahoraSeg;
-
-    if (accessVencido) {
-        if (!refresh) {
-            expulsar();
-            return;
-        }
-        const payloadRefresh = decodificarPayload(refresh);
+    if (payloadAccess.exp <= ahoraSeg) {
+        const payloadRefresh = decodificarPayload(localStorage.getItem(REFRESH_KEY));
         if (!payloadRefresh || (payloadRefresh.exp && payloadRefresh.exp <= ahoraSeg)) {
             expulsar();
             return;
@@ -63,11 +51,9 @@
     try {
         const userRaw = localStorage.getItem(USER_KEY);
         if (userRaw) {
-            const user = JSON.parse(userRaw);
-            const rol = String(user?.rol || '').toUpperCase();
-            if (rol && rol !== 'KINE' && rol !== 'KINESIOLOGO' && rol !== 'ADMIN') {
+            const rol = String(JSON.parse(userRaw)?.rol || '').toUpperCase();
+            if (rol && !ROLES_VALIDOS.has(rol)) {
                 expulsar();
-                return;
             }
         }
     } catch {

@@ -14,7 +14,7 @@
             root.style.colorScheme = savedTheme;
         })();
     </script>
-  <script src="js/auth_guard.js"></script>
+    <script src="js/auth_guard.js"></script>
     <style>
         html[data-theme="dark"],
         html[data-theme="dark"] body {
@@ -97,36 +97,33 @@
         <main class="main">
             <div class="content">
 
-                <!-- Encabezado de la página -->
                 <div class="page-header">
                     <div>
                         <h2>Catálogo Muscular y Ejercicios</h2>
-<p>Consulta y filtra la biblioteca biomecánica y clínica de ejercicios terapéuticos.</p>                    </div>
+                        <p>Consulta y filtra la biblioteca biomecánica y clínica de ejercicios terapéuticos.</p>
+                    </div>
                     <a href="crear_pauta.html" class="btn btn-primary">
                         <i class='bx bx-plus'></i> Prescribir Pauta
                     </a>
                 </div>
 
-                <!-- Panel de Búsqueda y Filtros -->
                 <div class="card" style="margin-bottom: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
 
-                    <!-- Fila 1: Buscador ancho + Controles rápidos -->
                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
                         <div style="position: relative; flex: 1 1 320px; min-width: 240px;">
                             <i class='bx bx-search' style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gris-400); font-size: 1.05rem; pointer-events: none;"></i>
                             <input type="text" id="input-buscar-catalogo"
                                 aria-label="Buscar ejercicio por nombre, zona o condición"
                                 placeholder="Buscar ejercicio por nombre, zona o condición..."
-                                oninput="filtrarPorTexto()"
                                 style="width: 100%; box-sizing: border-box; padding: 9px 12px 9px 36px; border-radius: 8px; border: 1px solid var(--gris-200); font-size: 0.88rem; color: var(--azul-900); background: #fff; outline: none;">
                         </div>
 
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <button type="button" id="btn-solo-video" class="btn btn-secondary btn-sm" onclick="toggleSoloConVideo()">
+                            <button type="button" id="btn-solo-video" class="btn btn-secondary btn-sm">
                                 <i class='bx bx-video'></i> Solo con video
                             </button>
 
-                            <select id="select-orden-catalogo" onchange="cambiarOrdenCatalogo(this.value)"
+                            <select id="select-orden-catalogo"
                                 aria-label="Modo de visualización"
                                 title="Modo de visualización"
                                 style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--gris-200); font-size: 0.83rem; font-weight: 600; color: var(--azul-900); background: #fff; cursor: pointer;">
@@ -135,51 +132,47 @@
                                 <option value="video">Con Video primero</option>
                             </select>
 
-                            <button type="button" id="btn-limpiar-filtros" class="btn btn-secondary btn-sm"
-                                onclick="limpiarTodosLosFiltros()" style="display: none;">
+                            <button type="button" id="btn-limpiar-filtros" class="btn btn-secondary btn-sm" style="display: none;">
                                 <i class='bx bx-reset'></i> Limpiar
                             </button>
                         </div>
                     </div>
 
-                    <!-- Fila 2: Zona Anatómica -->
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
                         <span style="font-size: 0.83rem; font-weight: 700; color: var(--azul-900); margin-right: 4px; white-space: nowrap;">
                             <i class='bx bx-body'></i> Zona:
                         </span>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="filtros-zonas-container">
-                            <button type="button" class="filtro-biomecanico-pill activo-todos" onclick="filtrarPorZona('todos', this)">Todas</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('cuello', this)">Cuello</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('hombro', this)">Hombro</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('brazos', this)">Brazos / Muñeca</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('pecho', this)">Pecho</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('espalda', this)">Espalda</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('core', this)">Core</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('cadera', this)">Cadera / Glúteos</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('piernas', this)">Piernas</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('rodilla', this)">Rodilla</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorZona('tobillo', this)">Tobillo / Pie</button>
+                            <button type="button" class="filtro-biomecanico-pill activo-todos" data-zona="todos">Todas</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="cuello">Cuello</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="hombro">Hombro</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="brazos">Brazos / Muñeca</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="pecho">Pecho</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="espalda">Espalda</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="core">Core</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="cadera">Cadera / Glúteos</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="piernas">Piernas</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="rodilla">Rodilla</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="tobillo">Tobillo / Pie</button>
                         </div>
                     </div>
 
-                    <!-- Fila 3: Condición / Área Clínica -->
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
                         <span style="font-size: 0.83rem; font-weight: 700; color: #0369a1; margin-right: 4px; white-space: nowrap;">
                             <i class='bx bx-plus-medical'></i> Área Clínica:
                         </span>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="filtros-clinicos-container">
-                            <button type="button" class="filtro-biomecanico-pill activo-todos" onclick="filtrarPorArea('todos', this)">Todas</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('general', this)">Rehabilitación General</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('traumatologia', this)">Traumatología</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('neurologia', this)">Neurorehabilitación</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('post operatorio', this)">Post-Operatorio</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('cardiorrespiratorio', this)">Cardiorrespiratorio</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('geriatria', this)">Adulto Mayor</button>
-                            <button type="button" class="filtro-biomecanico-pill" onclick="filtrarPorArea('inmunologia', this)">Inmunología / VIH-SIDA</button>
+                            <button type="button" class="filtro-biomecanico-pill activo-todos" data-area="todos">Todas</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="general">Rehabilitación General</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="traumatologia">Traumatología</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="neurologia">Neurorehabilitación</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="post operatorio">Post-Operatorio</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="cardiorrespiratorio">Cardiorrespiratorio</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="geriatria">Adulto Mayor</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="inmunologia">Inmunología / VIH-SIDA</button>
                         </div>
                     </div>
 
-                    <!-- Barra rápida por Inicial (se muestra en modo Alfabético) -->
                     <div id="barra-filtro-letras" style="display: none; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
                         <span style="font-size: 0.82rem; font-weight: 700; color: var(--azul-900); margin-right: 4px;">
                             <i class='bx bx-sort-a-z'></i> Letra:
@@ -187,19 +180,16 @@
                         <div id="contenedor-pills-letras" style="display: flex; gap: 5px; flex-wrap: wrap;"></div>
                     </div>
 
-                    <!-- Fila 4: Contador + Contraer/Expandir secciones -->
                     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 10px; border-top: 1px solid var(--gris-100);">
                         <span id="contador-resultados-catalogo" style="font-size: 0.83rem; font-weight: 600; color: var(--gris-600);">
                             Cargando ejercicios...
                         </span>
-                        <button type="button" id="btn-toggle-secciones" class="btn btn-secondary btn-sm"
-                            onclick="toggleTodasLasSecciones()" style="display: none; font-size: 0.78rem; padding: 4px 10px;">
+                        <button type="button" id="btn-toggle-secciones" class="btn btn-secondary btn-sm" style="display: none; font-size: 0.78rem; padding: 4px 10px;">
                             <i class='bx bx-collapse-vertical'></i> Contraer secciones
                         </button>
                     </div>
                 </div>
 
-                <!-- Lista / Cuadrícula de Ejercicios -->
                 <div class="card" style="padding: 20px;">
                     <div id="loading-ejercicios" class="empty-state">
                         <i class='bx bx-loader-alt bx-spin loading-icon'></i>
@@ -223,7 +213,6 @@
         </main>
     </div>
 
-    <!-- Modal Reproductor de Video -->
     <div id="modal-video-ejercicio" role="dialog" aria-modal="true" aria-labelledby="modal-video-titulo"
         style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
         <div class="card" style="width: 100%; max-width: 720px; padding: 20px; position: relative;">
@@ -239,7 +228,6 @@
         </div>
     </div>
 
-    <!-- Modal Información Clínica del Ejercicio -->
     <div id="modal-info-ejercicio" role="dialog" aria-modal="true" aria-labelledby="modal-info-titulo"
         style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
         <div class="card" style="width: 100%; max-width: 560px; padding: 24px; position: relative; max-height: 85vh; overflow-y: auto;">
@@ -260,20 +248,16 @@
     <script src="js/layout.js"></script>
 
     <script>
-        document.getElementById('modal-video-ejercicio')?.addEventListener('click', (e) => {
-            if (e.target === e.currentTarget) cerrarModalVideo();
-        });
-        document.getElementById('modal-info-ejercicio')?.addEventListener('click', (e) => {
-            if (e.target === e.currentTarget) cerrarModalInfo();
-        });
-        let catalogoCompleto = [];
-        let listaRenderizadaActual = [];
-        let zonaFiltroActual = 'todos';
-        let areaFiltroActual = 'todos';
-        let letraFiltroActual = 'todas';
-        let soloConVideoActual = false;
-        let ordenActual = 'zona';
-        let seccionesContraidas = false;
+        const state = {
+            catalogo: [],
+            renderizados: [],
+            zona: 'todos',
+            area: 'todos',
+            letra: 'todas',
+            soloVideo: false,
+            orden: 'zona',
+            contraidas: false,
+        };
 
         const ORDEN_ZONAS_CLINICAS = [
             'Cuello',
@@ -288,43 +272,44 @@
             'Otras Zonas',
         ];
 
-        function escaparHtml(txt) {
-            return String(txt ?? '').replace(/[&<>"']/g, c => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[c]));
-        }
+        const ETIQUETAS_AREA = {
+            'post operatorio': 'Post-Operatorio',
+            'rehabilitacion general': 'Rehabilitación General',
+            traumatologia: 'Traumatología',
+            neurorehabilitacion: 'Neurorehabilitación',
+            neurologia: 'Neurorehabilitación',
+            cardiorrespiratorio: 'Cardiorrespiratorio',
+            geriatria: 'Adulto Mayor',
+            'adulto mayor': 'Adulto Mayor',
+        };
 
-        function normalizarTexto(txt) {
-            return String(txt ?? '')
-                .toLowerCase()
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .replace(/[-_]+/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
-        }
+        const escaparHtml = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+        ));
+
+        const normalizarTexto = (txt) => String(txt ?? '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[-_]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
 
         function normalizarEtiquetaArea(raw) {
             const limpia = String(raw || '').trim();
             const clave = normalizarTexto(limpia);
             if (!clave) return '';
-            if (clave === 'post operatorio') return 'Post-Operatorio';
-            if (clave === 'rehabilitacion general') return 'Rehabilitación General';
-            if (clave === 'traumatologia') return 'Traumatología';
-            if (clave === 'neurorehabilitacion' || clave === 'neurologia') return 'Neurorehabilitación';
-            if (clave === 'cardiorrespiratorio') return 'Cardiorrespiratorio';
-            if (clave === 'geriatria' || clave === 'adulto mayor') return 'Adulto Mayor';
             if (clave.includes('inmunologia')) return 'Inmunología / VIH-SIDA';
-            return limpia;
+            return ETIQUETAS_AREA[clave] || limpia;
         }
 
         function obtenerLetraInicial(item) {
-            const nombre = String(item.nombre || item.titulo || '')
+            const primera = String(item.nombre || item.titulo || '')
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
                 .trim()
-                .toUpperCase();
-            const primera = nombre.charAt(0);
+                .toUpperCase()
+                .charAt(0);
             return /[A-Z]/.test(primera) ? primera : '#';
         }
 
@@ -343,36 +328,23 @@
         }
 
         function obtenerAreasEjercicio(item) {
-            let rawAreas = [];
-            if (Array.isArray(item.area_clinica) && item.area_clinica.length > 0) {
-                rawAreas = item.area_clinica.map(a => (typeof a === 'object' ? (a.nombre || '') : String(a)));
-            } else if (typeof item.area_clinica === 'string' && item.area_clinica.trim()) {
-                rawAreas = [item.area_clinica];
-            } else {
-                rawAreas = ['Rehabilitación General'];
-            }
+            const rawAreas = Array.isArray(item.area_clinica) && item.area_clinica.length > 0
+                ? item.area_clinica.map((a) => (typeof a === 'object' ? (a.nombre || '') : String(a)))
+                : typeof item.area_clinica === 'string' && item.area_clinica.trim()
+                    ? [item.area_clinica]
+                    : ['Rehabilitación General'];
 
-            // Deduplica variantes como "POST OPERATORIO" y "POST-OPERATORIO"
             const unicas = new Map();
-            rawAreas.forEach(a => {
+            for (const a of rawAreas) {
                 const normalizada = normalizarEtiquetaArea(a);
                 const clave = normalizarTexto(normalizada);
-                if (clave && !unicas.has(clave)) {
-                    unicas.set(clave, normalizada);
-                }
-            });
+                if (clave && !unicas.has(clave)) unicas.set(clave, normalizada);
+            }
             return unicas.size > 0 ? Array.from(unicas.values()) : ['Rehabilitación General'];
         }
 
-        function toggleAreasExtra(btn) {
-            const extra = btn.nextElementSibling;
-            if (!extra) return;
-            const oculto = extra.style.display === 'none';
-            extra.style.display = oculto ? 'contents' : 'none';
-            btn.textContent = oculto ? 'Ver menos' : btn.getAttribute('data-label');
-        }
-
         function resolverUrlVideo(item) {
+            if (!item || typeof item !== 'object') return '';
             let rawUrl =
                 item.video ||
                 item.archivo_video ||
@@ -380,14 +352,8 @@
                 item.video_mp4 ||
                 item.url_multimedia ||
                 item.video_url ||
+                Object.values(item).find((v) => typeof v === 'string' && /\.(mp4|webm|mov)($|\?)/i.test(v)) ||
                 '';
-
-            if (!rawUrl && item && typeof item === 'object') {
-                const rutaDetectada = Object.values(item).find(
-                    v => typeof v === 'string' && /\.(mp4|webm|mov)($|\?)/i.test(v)
-                );
-                if (rutaDetectada) rawUrl = rutaDetectada;
-            }
 
             if (!rawUrl) return '';
             if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl;
@@ -396,57 +362,39 @@
 
         function formatearDescripcionClinica(texto) {
             let html = escaparHtml(texto || 'Sin descripción disponible para este ejercicio terapéutico.');
-            const secciones = [
-                'Posición inicial:',
-                'Ejecución:',
-                'Ritmo y respiración:',
-                'Precaución postural:'
-            ];
-            secciones.forEach((titulo, idx) => {
-                const salto = idx === 0 ? '' : '<br><br>';
-                html = html.replace(
-                    titulo,
-                    `${salto}<strong style="color: var(--azul-900);">${titulo}</strong>`
-                );
+            ['Posición inicial:', 'Ejecución:', 'Ritmo y respiración:', 'Precaución postural:'].forEach((titulo, idx) => {
+                html = html.replace(titulo, `${idx === 0 ? '' : '<br><br>'}<strong style="color: var(--azul-900);">${titulo}</strong>`);
             });
             return html;
         }
 
         function abrirModalInfo(index) {
-            const item = listaRenderizadaActual[index];
+            const item = state.renderizados[index];
             if (!item) return;
 
-            const nombre = item.nombre || item.titulo || 'Ejercicio Terapéutico';
             const zona = item.zona_cuerpo || item.zona_corporal || item.grupo_muscular || 'General';
             const areas = obtenerAreasEjercicio(item);
 
-            document.getElementById('modal-info-titulo').textContent = nombre;
+            document.getElementById('modal-info-titulo').textContent = item.nombre || item.titulo || 'Ejercicio Terapéutico';
             document.getElementById('modal-info-badges').innerHTML = `
                 <span class="badge badge-neutro"><i class='bx bx-body'></i> ${escaparHtml(zona)}</span>
-                ${areas.map(a => `<span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;"><i class='bx bx-plus-medical'></i> ${escaparHtml(a)}</span>`).join('')}
+                ${areas.map((a) => `<span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;"><i class='bx bx-plus-medical'></i> ${escaparHtml(a)}</span>`).join('')}
             `;
             document.getElementById('modal-info-contenido').innerHTML = formatearDescripcionClinica(item.descripcion);
             document.getElementById('modal-info-ejercicio').style.display = 'flex';
         }
 
-        function cerrarModalInfo() {
-            document.getElementById('modal-info-ejercicio').style.display = 'none';
-        }
+        const cerrarModalInfo = () => { document.getElementById('modal-info-ejercicio').style.display = 'none'; };
 
-        function abrirModalVideo(boton) {
-            const titulo = boton.getAttribute('data-nombre') || 'Demostración';
-            const url = boton.getAttribute('data-video');
+        function abrirModalVideo(titulo, url) {
             if (!url) return;
-
             const modal = document.getElementById('modal-video-ejercicio');
-            const tituloEl = document.getElementById('modal-video-titulo');
             const videoEl = document.getElementById('reproductor-ejercicio');
+            document.getElementById('modal-video-titulo').textContent = titulo || 'Demostración';
 
-            tituloEl.textContent = titulo;
             videoEl.pause();
             videoEl.src = url;
             videoEl.load();
-
             modal.style.display = 'flex';
             videoEl.play().catch(() => {});
         }
@@ -454,32 +402,28 @@
         function cerrarModalVideo() {
             const modal = document.getElementById('modal-video-ejercicio');
             const videoEl = document.getElementById('reproductor-ejercicio');
-
             videoEl.pause();
             videoEl.removeAttribute('src');
             videoEl.load();
             modal.style.display = 'none';
         }
 
-        function ordenarEjercicios(lista, priorizarVideo = false) {
-            return [...lista].sort((a, b) => {
-                if (priorizarVideo) {
-                    const va = resolverUrlVideo(a) ? 1 : 0;
-                    const vb = resolverUrlVideo(b) ? 1 : 0;
-                    if (vb !== va) return vb - va;
-                }
-                return (a.nombre || a.titulo || '').localeCompare(b.nombre || b.titulo || '', 'es');
-            });
-        }
+        const ordenarEjercicios = (lista, priorizarVideo = false) => [...lista].sort((a, b) => {
+            if (priorizarVideo) {
+                const diff = (resolverUrlVideo(b) ? 1 : 0) - (resolverUrlVideo(a) ? 1 : 0);
+                if (diff !== 0) return diff;
+            }
+            return (a.nombre || a.titulo || '').localeCompare(b.nombre || b.titulo || '', 'es');
+        });
 
         function crearTarjetaEjercicio(item, indexGlobal) {
             const nombre = item.nombre || item.titulo || 'Ejercicio Sin Nombre';
             const zona = item.zona_cuerpo || item.zona_corporal || item.grupo_muscular || 'General';
             const videoUrl = resolverUrlVideo(item);
 
-            let areas = [...obtenerAreasEjercicio(item)].sort((a, b) => a.localeCompare(b, 'es'));
-            if (areaFiltroActual !== 'todos') {
-                const clave = normalizarTexto(areaFiltroActual);
+            const areas = [...obtenerAreasEjercicio(item)].sort((a, b) => a.localeCompare(b, 'es'));
+            if (state.area !== 'todos') {
+                const clave = normalizarTexto(state.area);
                 areas.sort((a, b) => (normalizarTexto(b).includes(clave) ? 1 : 0) - (normalizarTexto(a).includes(clave) ? 1 : 0));
             }
 
@@ -487,21 +431,16 @@
             const visibles = areas.slice(0, 2);
             const ocultas = areas.slice(2);
 
-            let areasHtml = visibles
-                .map(area => `<span class="badge" style="${estiloBadge}"><i class='bx bx-plus-medical'></i> ${escaparHtml(area)}</span>`)
-                .join('');
-
+            let areasHtml = visibles.map((area) => `<span class="badge" style="${estiloBadge}"><i class='bx bx-plus-medical'></i> ${escaparHtml(area)}</span>`).join('');
             if (ocultas.length > 0) {
                 const labelExtra = `+${ocultas.length} más`;
                 areasHtml += `
-                    <button type="button" class="badge" data-label="${escaparHtml(labelExtra)}" onclick="toggleAreasExtra(this)"
+                    <button type="button" class="badge" data-accion="areas" data-label="${escaparHtml(labelExtra)}"
                         title="${escaparHtml(ocultas.join(', '))}"
                         style="background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; cursor: pointer;">
                         ${escaparHtml(labelExtra)}
                     </button>
-                    <span style="display: none;">
-                        ${ocultas.map(area => `<span class="badge" style="${estiloBadge}"><i class='bx bx-plus-medical'></i> ${escaparHtml(area)}</span>`).join('')}
-                    </span>
+                    <span style="display: none;">${ocultas.map((area) => `<span class="badge" style="${estiloBadge}"><i class='bx bx-plus-medical'></i> ${escaparHtml(area)}</span>`).join('')}</span>
                 `;
             }
 
@@ -512,7 +451,6 @@
             const card = document.createElement('div');
             card.className = 'card';
             card.style.cssText = 'padding: 18px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--gris-200);';
-
             card.innerHTML = `
                 <div>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
@@ -526,12 +464,10 @@
                 </div>
                 <div style="margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--gris-100); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;">
                     <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalInfo(${indexGlobal})">
+                        <button type="button" class="btn btn-secondary btn-sm" data-accion="ficha" data-idx="${indexGlobal}">
                             <i class='bx bx-info-circle'></i> Ficha
                         </button>
-                        ${videoUrl
-                            ? `<button type="button" class="btn btn-secondary btn-sm" data-nombre="${escaparHtml(nombre)}" data-video="${escaparHtml(videoUrl)}" onclick="abrirModalVideo(this)"><i class='bx bx-play-circle'></i> Ver Video</button>`
-                            : ''}
+                        ${videoUrl ? `<button type="button" class="btn btn-secondary btn-sm" data-accion="video" data-idx="${indexGlobal}"><i class='bx bx-play-circle'></i> Ver Video</button>` : ''}
                     </div>
                     <a href="crear_pauta.html" class="btn btn-secondary btn-sm btn-prescribir-card">
                         <i class='bx bx-plus-circle'></i> Prescribir
@@ -546,7 +482,6 @@
             const contenedor = document.getElementById('grid-catalogo-ejercicios');
             const noData = document.getElementById('no-ejercicios');
             const errorDiv = document.getElementById('error-ejercicios');
-            const errorText = document.getElementById('error-text');
 
             loading.style.display = 'block';
             contenedor.style.display = 'none';
@@ -554,354 +489,319 @@
             errorDiv.style.display = 'none';
 
             try {
-                let respuesta = await api.getEjercicios();
-                let acumulados = [];
+                const respuesta = await api.getEjercicios();
+                let acumulados = Array.isArray(respuesta) ? respuesta : Array.isArray(respuesta?.results) ? [...respuesta.results] : respuesta ? [respuesta] : [];
+                let siguienteUrl = respuesta?.next;
+                let guard = 0;
 
-                if (Array.isArray(respuesta)) {
-                    acumulados = respuesta;
-                } else if (respuesta && Array.isArray(respuesta.results)) {
-                    acumulados = [...respuesta.results];
-                    let siguienteUrl = respuesta.next;
-                    let guard = 0;
-
-                    while (siguienteUrl && guard < 10) {
-                        guard++;
-                        try {
-                            const urlSegura = siguienteUrl.replace(/^http:\/\//i, 'https://');
-                            const urlObj = new URL(urlSegura, BACKEND_ORIGIN);
-                            const endpointRelativo = urlObj.pathname.replace(/^\/api\/v1/, '') + urlObj.search;
-                            const paginaSig = typeof api.request === 'function'
-                                ? await api.request(endpointRelativo)
-                                : null;
-
-                            if (paginaSig && Array.isArray(paginaSig.results)) {
-                                acumulados.push(...paginaSig.results);
-                                siguienteUrl = paginaSig.next;
-                            } else {
-                                break;
-                            }
-                        } catch (errPag) {
-                            console.warn('No se pudo cargar página adicional:', errPag);
+                // Recorre paginación DRF si el catálogo excede una página
+                while (siguienteUrl && guard < 10 && typeof api.request === 'function') {
+                    guard++;
+                    try {
+                        const urlObj = new URL(siguienteUrl.replace(/^http:\/\//i, 'https://'), BACKEND_ORIGIN);
+                        const paginaSig = await api.request(urlObj.pathname.replace(/^\/api\/v1/, '') + urlObj.search);
+                        if (paginaSig && Array.isArray(paginaSig.results)) {
+                            acumulados.push(...paginaSig.results);
+                            siguienteUrl = paginaSig.next;
+                        } else {
                             break;
                         }
+                    } catch {
+                        break;
                     }
-                } else if (respuesta) {
-                    acumulados = [respuesta];
                 }
 
-                catalogoCompleto = acumulados;
+                state.catalogo = acumulados;
                 loading.style.display = 'none';
 
-                if (catalogoCompleto.length === 0) {
-                    actualizarContador(0);
+                if (state.catalogo.length === 0) {
+                    document.getElementById('contador-resultados-catalogo').textContent = 'Mostrando 0 de 0 ejercicios';
                     noData.style.display = 'block';
                     return;
                 }
 
                 aplicarFiltros();
-
             } catch (err) {
                 loading.style.display = 'none';
                 errorDiv.style.display = 'block';
-                errorText.textContent = `Error al cargar ejercicios: ${err.message}`;
+                document.getElementById('error-text').textContent = `Error al cargar ejercicios: ${err.message}`;
             }
         }
 
-        function actualizarContador(cantidad) {
-            const contadorEl = document.getElementById('contador-resultados-catalogo');
-            if (!contadorEl) return;
-            contadorEl.textContent = `Mostrando ${cantidad} de ${catalogoCompleto.length} ejercicios`;
-        }
-
-        function toggleSeccionIndividual(headerEl) {
-            const grid = headerEl.nextElementSibling;
-            const icono = headerEl.querySelector('.icono-acordeon');
-            if (!grid) return;
-            const oculto = grid.style.display === 'none';
-            grid.style.display = oculto ? 'grid' : 'none';
-            if (icono) icono.className = oculto ? 'bx bx-chevron-down icono-acordeon' : 'bx bx-chevron-right icono-acordeon';
-        }
-
-        function toggleTodasLasSecciones() {
-            seccionesContraidas = !seccionesContraidas;
-            document.querySelectorAll('.seccion-zona-grid').forEach(grid => {
-                grid.style.display = seccionesContraidas ? 'none' : 'grid';
-            });
-            document.querySelectorAll('.icono-acordeon').forEach(icono => {
-                icono.className = seccionesContraidas ? 'bx bx-chevron-right icono-acordeon' : 'bx bx-chevron-down icono-acordeon';
-            });
-            const btn = document.getElementById('btn-toggle-secciones');
-            if (btn) {
-                btn.innerHTML = seccionesContraidas
-                    ? "<i class='bx bx-expand-vertical'></i> Expandir secciones"
-                    : "<i class='bx bx-collapse-vertical'></i> Contraer secciones";
-            }
-        }
-
-        function filtrarPorLetra(letra) {
-            letraFiltroActual = letra;
-            aplicarFiltros();
-        }
-
-        function actualizarBarraLetras(listaBaseSinFiltroLetra) {
+        function actualizarBarraLetras(listaBase) {
             const barra = document.getElementById('barra-filtro-letras');
             const cont = document.getElementById('contenedor-pills-letras');
             if (!barra || !cont) return;
 
-            if (ordenActual !== 'alfabetico') {
+            if (state.orden !== 'alfabetico') {
                 barra.style.display = 'none';
                 return;
             }
 
-            const letrasDisponibles = Array.from(
-                new Set(listaBaseSinFiltroLetra.map(obtenerLetraInicial))
-            ).sort((a, b) => a.localeCompare(b, 'es'));
-
+            const letrasDisponibles = Array.from(new Set(listaBase.map(obtenerLetraInicial))).sort((a, b) => a.localeCompare(b, 'es'));
             barra.style.display = 'flex';
             cont.innerHTML = [
-                `<button type="button" class="letra-pill-btn ${letraFiltroActual === 'todas' ? 'activa' : ''}" onclick="filtrarPorLetra('todas')">Todas</button>`,
-                ...letrasDisponibles.map(l =>
-                    `<button type="button" class="letra-pill-btn ${letraFiltroActual === l ? 'activa' : ''}" onclick="filtrarPorLetra('${l}')">${l}</button>`
-                )
+                `<button type="button" class="letra-pill-btn ${state.letra === 'todas' ? 'activa' : ''}" data-letra="todas">Todas</button>`,
+                ...letrasDisponibles.map((l) => `<button type="button" class="letra-pill-btn ${state.letra === l ? 'activa' : ''}" data-letra="${l}">${l}</button>`),
             ].join('');
         }
 
         function renderizarSeccionesAcordeon(gruposOrdenados, mapaGrupos, etiquetaPrefijo = '') {
-            const contenedor = document.getElementById('grid-catalogo-ejercicios');
+            const fragment = document.createDocumentFragment();
+
             gruposOrdenados.forEach((nombreGrupo, idxSeccion) => {
                 const itemsGrupo = mapaGrupos[nombreGrupo];
-
                 const seccion = document.createElement('section');
                 seccion.style.cssText = idxSeccion === 0
                     ? 'margin-bottom: 24px;'
                     : 'margin-bottom: 24px; padding-top: 20px; border-top: 1px solid var(--gris-200);';
 
-                const tituloMostrar = etiquetaPrefijo ? `${etiquetaPrefijo}${nombreGrupo}` : nombreGrupo;
-
                 const header = document.createElement('div');
                 header.className = 'seccion-header-acordeon';
-                header.onclick = () => toggleSeccionIndividual(header);
                 header.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 8px;">
-                        <i class='bx ${seccionesContraidas ? 'bx-chevron-right' : 'bx-chevron-down'} icono-acordeon' style="font-size: 1.2rem; color: var(--azul-900);"></i>
-                        <h3 style="margin: 0; font-size: 1.02rem; color: var(--azul-900); font-weight: 800;">${escaparHtml(tituloMostrar)}</h3>
+                        <i class='bx ${state.contraidas ? 'bx-chevron-right' : 'bx-chevron-down'} icono-acordeon' style="font-size: 1.2rem; color: var(--azul-900);"></i>
+                        <h3 style="margin: 0; font-size: 1.02rem; color: var(--azul-900); font-weight: 800;">${escaparHtml(`${etiquetaPrefijo}${nombreGrupo}`)}</h3>
                     </div>
                     <span class="badge badge-neutro">${itemsGrupo.length} ${itemsGrupo.length === 1 ? 'ejercicio' : 'ejercicios'}</span>
                 `;
 
                 const gridZona = document.createElement('div');
                 gridZona.className = 'seccion-zona-grid';
-                gridZona.style.cssText = `display: ${seccionesContraidas ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;`;
+                gridZona.style.cssText = `display: ${state.contraidas ? 'none' : 'grid'}; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;`;
 
-                itemsGrupo.forEach(item => {
-                    const idxGlobal = listaRenderizadaActual.length;
-                    listaRenderizadaActual.push(item);
+                for (const item of itemsGrupo) {
+                    const idxGlobal = state.renderizados.length;
+                    state.renderizados.push(item);
                     gridZona.appendChild(crearTarjetaEjercicio(item, idxGlobal));
-                });
+                }
 
                 seccion.appendChild(header);
                 seccion.appendChild(gridZona);
-                contenedor.appendChild(seccion);
+                fragment.appendChild(seccion);
             });
+
+            const contenedor = document.getElementById('grid-catalogo-ejercicios');
+            contenedor.innerHTML = '';
+            contenedor.appendChild(fragment);
         }
 
         function renderizarCatalogo(lista) {
             const contenedor = document.getElementById('grid-catalogo-ejercicios');
             const noData = document.getElementById('no-ejercicios');
             const btnSecciones = document.getElementById('btn-toggle-secciones');
-            const inputTexto = document.getElementById('input-buscar-catalogo');
-            const hayBusquedaTexto = Boolean(inputTexto && inputTexto.value.trim());
+            const hayBusquedaTexto = Boolean((document.getElementById('input-buscar-catalogo')?.value || '').trim());
 
-            contenedor.innerHTML = '';
-            listaRenderizadaActual = [];
-            actualizarContador(lista.length);
+            state.renderizados = [];
+            document.getElementById('contador-resultados-catalogo').textContent = `Mostrando ${lista.length} de ${state.catalogo.length} ejercicios`;
 
             if (lista.length === 0) {
                 if (btnSecciones) btnSecciones.style.display = 'none';
                 contenedor.style.display = 'none';
                 noData.style.display = 'block';
+                contenedor.innerHTML = '';
                 return;
             }
 
             noData.style.display = 'none';
             contenedor.style.display = 'block';
 
-            if (ordenActual === 'alfabetico') {
+            if (state.orden === 'alfabetico') {
                 if (btnSecciones) btnSecciones.style.display = 'inline-flex';
-                const listaOrdenada = ordenarEjercicios(lista, false);
                 const mapaLetras = {};
-
-                listaOrdenada.forEach(item => {
+                for (const item of ordenarEjercicios(lista, false)) {
                     const letra = obtenerLetraInicial(item);
-                    if (!mapaLetras[letra]) mapaLetras[letra] = [];
-                    mapaLetras[letra].push(item);
-                });
-
-                const letrasOrdenadas = Object.keys(mapaLetras).sort((a, b) => a.localeCompare(b, 'es'));
-                renderizarSeccionesAcordeon(letrasOrdenadas, mapaLetras, 'Letra ');
+                    (mapaLetras[letra] ||= []).push(item);
+                }
+                renderizarSeccionesAcordeon(Object.keys(mapaLetras).sort((a, b) => a.localeCompare(b, 'es')), mapaLetras, 'Letra ');
                 return;
             }
 
-            const modoAgrupadoZona = ordenActual === 'zona' && zonaFiltroActual === 'todos' && !hayBusquedaTexto;
+            const modoAgrupadoZona = state.orden === 'zona' && state.zona === 'todos' && !hayBusquedaTexto;
             if (btnSecciones) btnSecciones.style.display = modoAgrupadoZona ? 'inline-flex' : 'none';
 
             if (modoAgrupadoZona) {
-                const grupos = {};
-                ORDEN_ZONAS_CLINICAS.forEach(z => { grupos[z] = []; });
-
-                lista.forEach(item => {
-                    const grupo = obtenerGrupoZona(item);
-                    if (!grupos[grupo]) grupos[grupo] = [];
-                    grupos[grupo].push(item);
-                });
-
-                const seccionesActivas = ORDEN_ZONAS_CLINICAS.filter(z => grupos[z] && grupos[z].length > 0);
-                const gruposOrdenadosFinal = {};
-                seccionesActivas.forEach(z => {
-                    gruposOrdenadosFinal[z] = ordenarEjercicios(grupos[z], true);
-                });
-
-                renderizarSeccionesAcordeon(seccionesActivas, gruposOrdenadosFinal);
+                const grupos = Object.fromEntries(ORDEN_ZONAS_CLINICAS.map((z) => [z, []]));
+                for (const item of lista) {
+                    const g = obtenerGrupoZona(item);
+                    (grupos[g] || grupos['Otras Zonas']).push(item);
+                }
+                const seccionesActivas = ORDEN_ZONAS_CLINICAS.filter((z) => grupos[z].length > 0);
+                const gruposOrdenados = Object.fromEntries(seccionesActivas.map((z) => [z, ordenarEjercicios(grupos[z], true)]));
+                renderizarSeccionesAcordeon(seccionesActivas, gruposOrdenados);
                 return;
             }
 
-            const listaOrdenada = ordenarEjercicios(lista, ordenActual === 'video' || ordenActual === 'zona');
+            const fragment = document.createDocumentFragment();
             const gridPlano = document.createElement('div');
             gridPlano.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px;';
 
-            listaOrdenada.forEach(item => {
-                const idxGlobal = listaRenderizadaActual.length;
-                listaRenderizadaActual.push(item);
+            for (const item of ordenarEjercicios(lista, state.orden === 'video' || state.orden === 'zona')) {
+                const idxGlobal = state.renderizados.length;
+                state.renderizados.push(item);
                 gridPlano.appendChild(crearTarjetaEjercicio(item, idxGlobal));
-            });
-
-            contenedor.appendChild(gridPlano);
-        }
-
-        function actualizarBotonLimpiar() {
-            const inputTexto = document.getElementById('input-buscar-catalogo');
-            const hayTexto = Boolean(inputTexto && inputTexto.value.trim());
-            const hayFiltros = zonaFiltroActual !== 'todos' || areaFiltroActual !== 'todos' || letraFiltroActual !== 'todas' || soloConVideoActual || hayTexto;
-            const btnLimpiar = document.getElementById('btn-limpiar-filtros');
-            if (btnLimpiar) btnLimpiar.style.display = hayFiltros ? 'inline-flex' : 'none';
-        }
-
-        function limpiarTodosLosFiltros() {
-            zonaFiltroActual = 'todos';
-            areaFiltroActual = 'todos';
-            letraFiltroActual = 'todas';
-            soloConVideoActual = false;
-
-            const inputTexto = document.getElementById('input-buscar-catalogo');
-            if (inputTexto) inputTexto.value = '';
-
-            const btnVideo = document.getElementById('btn-solo-video');
-            if (btnVideo) btnVideo.className = 'btn btn-secondary btn-sm';
-
-            document.querySelectorAll('#filtros-zonas-container .filtro-biomecanico-pill').forEach((btn, idx) => {
-                btn.className = idx === 0 ? 'filtro-biomecanico-pill activo-todos' : 'filtro-biomecanico-pill';
-            });
-            document.querySelectorAll('#filtros-clinicos-container .filtro-biomecanico-pill').forEach((btn, idx) => {
-                btn.className = idx === 0 ? 'filtro-biomecanico-pill activo-todos' : 'filtro-biomecanico-pill';
-            });
-
-            aplicarFiltros();
-        }
-
-        function filtrarPorZona(zona, botonElemento) {
-            zonaFiltroActual = zona;
-
-            const botones = document.querySelectorAll('#filtros-zonas-container .filtro-biomecanico-pill');
-            botones.forEach(btn => btn.className = 'filtro-biomecanico-pill');
-            if (botonElemento) botonElemento.classList.add('activo-todos');
-
-            aplicarFiltros();
-        }
-
-        function filtrarPorArea(area, botonElemento) {
-            areaFiltroActual = area;
-
-            const botones = document.querySelectorAll('#filtros-clinicos-container .filtro-biomecanico-pill');
-            botones.forEach(btn => btn.className = 'filtro-biomecanico-pill');
-            if (botonElemento) botonElemento.classList.add('activo-todos');
-
-            aplicarFiltros();
-        }
-
-        function toggleSoloConVideo() {
-            soloConVideoActual = !soloConVideoActual;
-            const btn = document.getElementById('btn-solo-video');
-            if (btn) {
-                btn.className = soloConVideoActual ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
             }
-            aplicarFiltros();
-        }
 
-        function cambiarOrdenCatalogo(nuevoOrden) {
-            ordenActual = nuevoOrden;
-            letraFiltroActual = 'todas';
-            aplicarFiltros();
-        }
-
-        function filtrarPorTexto() {
-            aplicarFiltros();
+            fragment.appendChild(gridPlano);
+            contenedor.innerHTML = '';
+            contenedor.appendChild(fragment);
         }
 
         function aplicarFiltros() {
-            actualizarBotonLimpiar();
-            const inputTexto = document.getElementById('input-buscar-catalogo');
-            const termino = normalizarTexto(inputTexto ? inputTexto.value.trim() : '');
+            const termino = normalizarTexto(document.getElementById('input-buscar-catalogo')?.value || '');
+            const hayFiltros = state.zona !== 'todos' || state.area !== 'todos' || state.letra !== 'todas' || state.soloVideo || Boolean(termino);
+            const btnLimpiar = document.getElementById('btn-limpiar-filtros');
+            if (btnLimpiar) btnLimpiar.style.display = hayFiltros ? 'inline-flex' : 'none';
 
-            const filtradosBase = catalogoCompleto.filter(item => {
+            const zonaClave = normalizarTexto(state.zona).replace(/s$/, '');
+            const areaClave = normalizarTexto(state.area);
+
+            const filtradosBase = state.catalogo.filter((item) => {
                 const nombre = normalizarTexto(item.nombre || item.titulo);
                 const grupo = normalizarTexto(item.zona_cuerpo || item.zona_corporal || item.grupo_muscular);
                 const patron = normalizarTexto(item.patron_movimiento || item.patron);
-                const listaAreasNorm = obtenerAreasEjercicio(item).map(a => normalizarTexto(a));
+                const listaAreasNorm = obtenerAreasEjercicio(item).map(normalizarTexto);
 
-                const zonaClave = normalizarTexto(zonaFiltroActual).replace(/s$/, '');
-                const coincideZona =
-                    zonaFiltroActual === 'todos' ||
-                    (zonaFiltroActual === 'cadera'
-                        ? grupo.includes('cadera') || grupo.includes('gluteo')
-                        : grupo.includes(zonaClave));
-
-                const areaClave = normalizarTexto(areaFiltroActual);
-                const coincideArea =
-                    areaFiltroActual === 'todos' ||
-                    listaAreasNorm.some(a => a.includes(areaClave));
-
-                const coincideVideo = !soloConVideoActual || Boolean(resolverUrlVideo(item));
-
-                const coincideTexto = !termino ||
-                    nombre.includes(termino) ||
-                    grupo.includes(termino) ||
-                    patron.includes(termino) ||
-                    listaAreasNorm.some(a => a.includes(termino));
+                const coincideZona = state.zona === 'todos' || (state.zona === 'cadera'
+                    ? grupo.includes('cadera') || grupo.includes('gluteo')
+                    : grupo.includes(zonaClave));
+                const coincideArea = state.area === 'todos' || listaAreasNorm.some((a) => a.includes(areaClave));
+                const coincideVideo = !state.soloVideo || Boolean(resolverUrlVideo(item));
+                const coincideTexto = !termino || nombre.includes(termino) || grupo.includes(termino) || patron.includes(termino) || listaAreasNorm.some((a) => a.includes(termino));
 
                 return coincideZona && coincideArea && coincideVideo && coincideTexto;
             });
 
             actualizarBarraLetras(filtradosBase);
 
-            const filtradosFinal = (ordenActual === 'alfabetico' && letraFiltroActual !== 'todas')
-                ? filtradosBase.filter(item => obtenerLetraInicial(item) === letraFiltroActual)
+            const filtradosFinal = (state.orden === 'alfabetico' && state.letra !== 'todas')
+                ? filtradosBase.filter((item) => obtenerLetraInicial(item) === state.letra)
                 : filtradosBase;
 
             renderizarCatalogo(filtradosFinal);
         }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                cerrarModalInfo();
-                cerrarModalVideo();
-            }
-        });
 
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof api !== 'undefined' && !api.isAuthenticated()) {
                 window.location.href = 'index.html';
                 return;
             }
+
+            document.getElementById('input-buscar-catalogo')?.addEventListener('input', aplicarFiltros);
+
+            document.getElementById('btn-solo-video')?.addEventListener('click', (e) => {
+                state.soloVideo = !state.soloVideo;
+                e.currentTarget.className = state.soloVideo ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+                aplicarFiltros();
+            });
+
+            document.getElementById('select-orden-catalogo')?.addEventListener('change', (e) => {
+                state.orden = e.target.value;
+                state.letra = 'todas';
+                aplicarFiltros();
+            });
+
+            document.getElementById('btn-limpiar-filtros')?.addEventListener('click', () => {
+                state.zona = 'todos';
+                state.area = 'todos';
+                state.letra = 'todas';
+                state.soloVideo = false;
+                const inputTexto = document.getElementById('input-buscar-catalogo');
+                if (inputTexto) inputTexto.value = '';
+                const btnVideo = document.getElementById('btn-solo-video');
+                if (btnVideo) btnVideo.className = 'btn btn-secondary btn-sm';
+                document.querySelectorAll('#filtros-zonas-container .filtro-biomecanico-pill').forEach((btn, idx) => {
+                    btn.className = idx === 0 ? 'filtro-biomecanico-pill activo-todos' : 'filtro-biomecanico-pill';
+                });
+                document.querySelectorAll('#filtros-clinicos-container .filtro-biomecanico-pill').forEach((btn, idx) => {
+                    btn.className = idx === 0 ? 'filtro-biomecanico-pill activo-todos' : 'filtro-biomecanico-pill';
+                });
+                aplicarFiltros();
+            });
+
+            document.getElementById('filtros-zonas-container')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-zona]');
+                if (!btn) return;
+                state.zona = btn.dataset.zona;
+                document.querySelectorAll('#filtros-zonas-container .filtro-biomecanico-pill').forEach((b) => {
+                    b.className = b === btn ? 'filtro-biomecanico-pill activo-todos' : 'filtro-biomecanico-pill';
+                });
+                aplicarFiltros();
+            });
+
+            document.getElementById('filtros-clinicos-container')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-area]');
+                if (!btn) return;
+                state.area = btn.dataset.area;
+                document.querySelectorAll('#filtros-clinicos-container .filtro-biomecanico-pill').forEach((b) => {
+                    b.className = b === btn ? 'filtro-biomecanico-pill activo-todos' : 'filtro-biomecanico-pill';
+                });
+                aplicarFiltros();
+            });
+
+            document.getElementById('contenedor-pills-letras')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-letra]');
+                if (!btn) return;
+                state.letra = btn.dataset.letra;
+                aplicarFiltros();
+            });
+
+            document.getElementById('btn-toggle-secciones')?.addEventListener('click', (e) => {
+                state.contraidas = !state.contraidas;
+                document.querySelectorAll('.seccion-zona-grid').forEach((grid) => {
+                    grid.style.display = state.contraidas ? 'none' : 'grid';
+                });
+                document.querySelectorAll('.icono-acordeon').forEach((icono) => {
+                    icono.className = state.contraidas ? 'bx bx-chevron-right icono-acordeon' : 'bx bx-chevron-down icono-acordeon';
+                });
+                e.currentTarget.innerHTML = state.contraidas
+                    ? "<i class='bx bx-expand-vertical'></i> Expandir secciones"
+                    : "<i class='bx bx-collapse-vertical'></i> Contraer secciones";
+            });
+
+            document.getElementById('grid-catalogo-ejercicios')?.addEventListener('click', (e) => {
+                const header = e.target.closest('.seccion-header-acordeon');
+                if (header) {
+                    const grid = header.nextElementSibling;
+                    const icono = header.querySelector('.icono-acordeon');
+                    if (grid) {
+                        const oculto = grid.style.display === 'none';
+                        grid.style.display = oculto ? 'grid' : 'none';
+                        if (icono) icono.className = oculto ? 'bx bx-chevron-down icono-acordeon' : 'bx bx-chevron-right icono-acordeon';
+                    }
+                    return;
+                }
+
+                const btn = e.target.closest('[data-accion]');
+                if (!btn) return;
+                const { accion, idx } = btn.dataset;
+                if (accion === 'ficha') {
+                    abrirModalInfo(Number(idx));
+                } else if (accion === 'video') {
+                    const item = state.renderizados[Number(idx)];
+                    if (item) abrirModalVideo(item.nombre || item.titulo, resolverUrlVideo(item));
+                } else if (accion === 'areas') {
+                    const extra = btn.nextElementSibling;
+                    if (!extra) return;
+                    const oculto = extra.style.display === 'none';
+                    extra.style.display = oculto ? 'contents' : 'none';
+                    btn.textContent = oculto ? 'Ver menos' : btn.dataset.label;
+                }
+            });
+
+            document.getElementById('modal-video-ejercicio')?.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) cerrarModalVideo();
+            });
+            document.getElementById('modal-info-ejercicio')?.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) cerrarModalInfo();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    cerrarModalInfo();
+                    cerrarModalVideo();
+                }
+            });
+
             cargarCatalogo();
         });
     </script>

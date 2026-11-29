@@ -1,4 +1,3 @@
-// Backend según dónde corre la web: local -> runserver, cualquier otro host -> Render.
 const BACKEND_ORIGIN = (() => {
     const host = window.location.hostname;
     const esLocal = host === 'localhost' || host === '127.0.0.1' || host === '';
@@ -6,10 +5,9 @@ const BACKEND_ORIGIN = (() => {
 })();
 const API_BASE_URL = `${BACKEND_ORIGIN}/api/v1`;
 
+const ROLES_KINE = new Set(['KINE', 'KINESIOLOGO', 'ADMIN']);
+
 const api = {
-    // ==========================================
-    // GESTIÓN DE TOKENS Y SESIÓN
-    // ==========================================
     getToken() {
         return localStorage.getItem('KineConnect_access_token');
     },
@@ -30,13 +28,13 @@ const api = {
     },
 
     setUser(user) {
-        localStorage.setItem('KineConnect_user', JSON.stringify(user));
+        if (user) localStorage.setItem('KineConnect_user', JSON.stringify(user));
     },
 
     getUser() {
-        const u = localStorage.getItem('KineConnect_user');
         try {
-            return u ? JSON.parse(u) : null;
+            const raw = localStorage.getItem('KineConnect_user');
+            return raw ? JSON.parse(raw) : null;
         } catch {
             return null;
         }
@@ -44,9 +42,7 @@ const api = {
 
     isAuthenticated() {
         const token = this.getToken();
-        if (!token) return false;
-        const partes = token.split('.');
-        return partes.length === 3;
+        return Boolean(token && token.split('.').length === 3);
     },
 
     logout() {
@@ -54,43 +50,33 @@ const api = {
         window.location.replace('index.html');
     },
 
-    // ==========================================
-    // AUTENTICACIÓN JWT
-    // ==========================================
     async login(username, password) {
-        try {
-            const resp = await fetch(`${API_BASE_URL}/auth/login/`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password })
-            });
+        const resp = await fetch(`${API_BASE_URL}/auth/login/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password }),
+        });
 
-            const data = await resp.json().catch(() => null);
-
-            if (!resp.ok) {
-                const errorMsg = data?.detail || data?.error || 'Credenciales incorrectas o usuario no encontrado.';
-                throw new Error(errorMsg);
-            }
-
-            const rol = String(data.user?.rol || 'KINE').toUpperCase();
-            if (rol !== 'KINE' && rol !== 'KINESIOLOGO' && rol !== 'ADMIN') {
-                throw new Error('Esta cuenta pertenece a un paciente. Ingresa desde la aplicación móvil KineConnect.');
-            }
-
-            this.setTokens(data.access, data.refresh);
-
-            const userData = {
-                username: data.user?.username || username,
-                nombre_completo: data.user?.nombre_completo || username,
-                rol
-            };
-            this.setUser(userData);
-
-            return data;
-        } catch (err) {
-            console.error('[API Login Error]:', err);
-            throw err;
+        const data = await resp.json().catch(() => null);
+        if (!resp.ok) {
+            throw new Error(data?.detail || data?.error || 'Credenciales incorrectas o usuario no encontrado.');
         }
+
+        const rol = String(data.user?.rol || 'KINE').toUpperCase();
+        if (!ROLES_KINE.has(rol)) {
+            throw new Error('Esta cuenta pertenece a un paciente. Ingresa desde la aplicación móvil KineConnect.');
+        }
+
+        this.setTokens(data.access, data.refresh);
+        this.setUser({
+            username: data.user?.username || username,
+            first_name: data.user?.first_name || '',
+            last_name: data.user?.last_name || '',
+            nombre_completo: data.user?.nombre_completo || username,
+            rol,
+        });
+
+        return data;
     },
 
     _refreshEnCurso: null,
@@ -112,7 +98,7 @@ const api = {
             const resp = await fetch(`${BACKEND_ORIGIN}/api/token/refresh/`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ refresh })
+                body: JSON.stringify({ refresh }),
             });
 
             if (resp.ok) {
@@ -122,17 +108,12 @@ const api = {
                     return data.access;
                 }
             }
-        } catch {
-            // Error en refresh
-        }
+        } catch {}
 
         this.clearTokens();
         return null;
     },
 
-    // ==========================================
-    // INTERCEPTOR HTTP CON BEARER TOKEN
-    // ==========================================
     async fetchConSesion(ruta, options = {}) {
         const token = this.getToken();
         if (!token) {
@@ -144,8 +125,8 @@ const api = {
             method: options.method || 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-                ...(options.headers || {})
+                Authorization: `Bearer ${token}`,
+                ...(options.headers || {}),
             },
         };
         if (options.body) config.body = options.body;
@@ -162,7 +143,7 @@ const api = {
                 this.logout();
                 throw new Error('Sesión expirada. Inicia sesión nuevamente.');
             }
-            config.headers['Authorization'] = `Bearer ${nuevo}`;
+            config.headers.Authorization = `Bearer ${nuevo}`;
             resp = await fetch(`${BACKEND_ORIGIN}${ruta}`, config);
 
             if (resp.status === 401) {
@@ -176,20 +157,15 @@ const api = {
 
     async request(endpoint, options = {}) {
         const resp = await this.fetchConSesion(`/api/v1${endpoint}`, options);
-
         if (resp.status === 204) return null;
 
         const data = await resp.json().catch(() => null);
-
         if (!resp.ok) {
             let errorMsg = `Error HTTP: ${resp.status}`;
             if (data) {
                 if (typeof data === 'string') errorMsg = data;
                 else if (data.detail) errorMsg = data.detail;
-                else {
-                    const errores = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' ') : v}`);
-                    errorMsg = errores.join(' | ');
-                }
+                else errorMsg = Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' ') : v}`).join(' | ');
             }
             throw new Error(errorMsg);
         }
@@ -197,9 +173,6 @@ const api = {
         return data;
     },
 
-    // ==========================================
-    // RECURSOS REST
-    // ==========================================
     async validarSesionReal() {
         const resp = await this.fetchConSesion('/api/me/');
         if (!resp.ok) {
@@ -208,80 +181,84 @@ const api = {
         }
         const perfil = await resp.json().catch(() => null);
         const rol = String(perfil?.rol || 'KINE').toUpperCase();
-        if (rol !== 'KINE' && rol !== 'KINESIOLOGO' && rol !== 'ADMIN') {
+        if (!ROLES_KINE.has(rol)) {
             this.logout();
             return null;
         }
+        this.setUser({ ...(this.getUser() || {}), ...perfil, rol });
         return perfil;
     },
 
-    async getMisPacientes() {
+    getMisPacientes() {
         return this.request('/perfiles/mis-pacientes/');
     },
 
-    async getAlertasAbandono() {
+    getAlertasAbandono() {
         return this.request('/perfiles/alertas-abandono/');
     },
 
-    async registrarPaciente(datos) {
+    registrarPaciente(datos) {
         return this.request('/perfiles/registrar-paciente/', {
             method: 'POST',
-            body: JSON.stringify(datos)
+            body: JSON.stringify(datos),
         });
     },
 
-    async crearPauta(datos) {
+    crearPauta(datos) {
         return this.request('/pautas/', {
             method: 'POST',
-            body: JSON.stringify(datos)
+            body: JSON.stringify(datos),
         });
     },
 
-    async getPautas() {
+    actualizarPauta(pautaId, datos) {
+        return this.request(`/pautas/${encodeURIComponent(pautaId)}/`, {
+            method: 'PATCH',
+            body: JSON.stringify(datos),
+        });
+    },
+
+    getPautas() {
         return this.request('/pautas/');
     },
 
-    async getResumenClinico() {
+    getResumenClinico() {
         return this.request('/pautas/resumen-clinico/');
     },
 
-    async getEjercicios() {
+    getEjercicios() {
         return this.request('/ejercicios/');
     },
 
-    async getReportesDolor() {
+    getReportesDolor() {
         return this.request('/feedback/');
     },
 
-    async responderFeedback(feedbackId, respuestaTexto) {
-        if (!feedbackId) {
-            throw new Error('Falta el identificador del reporte clínico.');
-        }
-
+    responderFeedback(feedbackId, respuestaTexto) {
+        if (!feedbackId) throw new Error('Falta el identificador del reporte clínico.');
         const textoLimpio = typeof respuestaTexto === 'string' ? respuestaTexto.trim() : '';
-        if (!textoLimpio) {
-            throw new Error('Debes escribir una indicación o retroalimentación antes de enviar.');
-        }
+        if (!textoLimpio) throw new Error('Debes escribir una indicación o retroalimentación antes de enviar.');
 
         return this.request(`/feedback/${encodeURIComponent(feedbackId)}/responder/`, {
             method: 'PATCH',
-            body: JSON.stringify({
-                respuesta_kinesiologo: textoLimpio,
-            }),
+            body: JSON.stringify({ respuesta_kinesiologo: textoLimpio }),
         });
+    },
+
+    capitalizar(texto) {
+        return String(texto ?? '')
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+            .join(' ');
     },
 
     formatearRut(rutRaw, fallback = '') {
         if (!rutRaw) return fallback;
         const limpio = String(rutRaw).replace(/[^0-9kK]/g, '').toUpperCase();
         if (limpio.length < 2) return limpio || fallback;
-        const cuerpo = limpio.slice(0, -1);
-        const dv = limpio.slice(-1);
-        let cuerpoFmt = '';
-        for (let i = 0; i < cuerpo.length; i++) {
-            if (i > 0 && (cuerpo.length - i) % 3 === 0) cuerpoFmt += '.';
-            cuerpoFmt += cuerpo[i];
-        }
-        return `${cuerpoFmt}-${dv}`;
-    }
+        const cuerpo = limpio.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return `${cuerpo}-${limpio.slice(-1)}`;
+    },
 };

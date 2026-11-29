@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Prescribir Pauta - KineConnect</title>
-   <script>
+    <script>
         (function () {
             const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
             const root = document.documentElement;
@@ -116,7 +116,6 @@
     <div class="app-shell">
         <main class="main">
             <div class="content" style="padding-top: 22px; padding-bottom: 24px;">
-                <!-- Encabezado compacto -->
                 <div class="page-header"
                     style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
                     <div>
@@ -128,7 +127,6 @@
                     </a>
                 </div>
 
-                <!-- Barra Superior Compacta sin líneas huérfanas -->
                 <div class="card biomecanico-toolbar" style="padding: 12px 16px; margin-bottom: 18px;">
                     <div class="toolbar-compact-row">
                         <div class="toolbar-pills-scroll">
@@ -156,10 +154,8 @@
                     </div>
                 </div>
 
-                <!-- Grid Principal de 3 Columnas: Mapa Anatómico | Catálogo | Resumen de Pauta -->
                 <div class="pauta-builder-grid">
 
-                    <!-- Columna 1: Mapa Anatómico Orgánico -->
                     <div class="card mapa-card" style="padding: 16px;">
                         <div class="vista-segmented-control">
                             <button type="button" class="btn-vista-toggle activo" id="btn-vista-frontal"
@@ -187,9 +183,7 @@
                             <svg viewBox="0 0 220 380" id="svg-anatomia"
                                 style="width: 100%; max-height: 355px; display: block;">
 
-                                <!-- ==================== VISTA FRONTAL ORGÁNICA ==================== -->
                                 <g id="grupo-frontal">
-                                    <!-- Cabeza y Cuello (Cráneo ovalado + trapecios cervicales) -->
                                     <g id="zona-cuello-grupo-f" data-zona="cuello" data-titulo="Cabeza y Cuello"
                                         data-detalle="Región suboccipital, ECM y flexores cervicales profundos"
                                         data-enfoque="Control motor cervical" class="anatomia-zona">
@@ -197,63 +191,53 @@
                                             d="M110,12 C121,12 128,20 128,31 C128,41 122,49 116,51 L117,59 C121,61 126,63 130,65 L90,65 C94,63 99,61 103,59 L104,51 C98,49 92,41 92,31 C92,20 99,12 110,12 Z" />
                                     </g>
 
-                                    <!-- Hombros (Deltoides anatómicos redondeados) -->
                                     <path id="zona-hombros" data-zona="hombros" data-titulo="Hombros (Deltoides)"
                                         data-detalle="Deltoides anterior/medio y manguito rotador"
                                         data-enfoque="Estabilidad escapulohumeral" class="anatomia-zona"
                                         d="M88,65 C74,66 64,74 62,88 C61,95 65,100 72,99 C76,91 81,82 87,76 Z M132,65 C146,66 156,74 158,88 C159,95 155,100 148,99 C144,91 139,82 133,76 Z" />
 
-                                    <!-- Pecho (Pectoral mayor bilateral esculpido) -->
                                     <path id="zona-pecho" data-zona="pecho" data-titulo="Pectoral y Tórax"
                                         data-detalle="Pectoral mayor, menor y serrato anterior"
                                         data-enfoque="Movilidad torácica y empuje" class="anatomia-zona"
                                         d="M89,67 L109,69 L109,105 C101,107 90,105 83,99 C81,91 83,79 89,67 Z M131,67 L111,69 L111,105 C119,107 130,105 137,99 C139,91 137,79 131,67 Z" />
 
-                                    <!-- Brazos y Antebrazos (Contorno bíceps + antebrazo ahusado) -->
                                     <path id="zona-brazos" data-zona="brazos" data-titulo="Brazos y Antebrazos"
                                         data-detalle="Bíceps braquial, braquial y flexo-extensores de antebrazo"
                                         data-enfoque="Fuerza y pronosupinación" class="anatomia-zona"
                                         d="M62,100 C58,110 57,121 60,130 C56,140 54,151 55,160 L66,161 C69,151 71,140 70,130 C74,121 75,110 73,101 Z M158,100 C162,110 163,121 160,130 C164,140 166,151 165,160 L154,161 C151,151 149,140 150,130 C146,121 145,110 147,101 Z" />
 
-                                    <!-- Muñecas y Manos -->
                                     <path id="zona-manos-f" data-zona="manos" data-titulo="Muñecas y Manos"
                                         data-detalle="Articulación radiocarpiana, túnel carpiano y dedos"
                                         data-enfoque="Prensión y destreza fina" class="anatomia-zona"
                                         d="M55,163 L66,163 C68,171 67,181 62,184 C57,186 52,181 52,174 C52,169 54,166 55,163 Z M165,163 L154,163 C152,171 153,181 158,184 C163,186 168,181 168,174 C168,169 166,166 165,163 Z" />
 
-                                    <!-- Core / Abdomen (Cintura anatómica y recto abdominal) -->
                                     <path id="zona-core" data-zona="core" data-titulo="Core y Abdomen"
                                         data-detalle="Recto abdominal, oblicuos y transverso del abdomen"
                                         data-enfoque="Estabilidad lumbo-pélvica" class="anatomia-zona"
                                         d="M85,107 C95,109 105,109 110,109 C115,109 125,109 135,107 C133,122 131,137 133,152 C119,155 101,155 87,152 C89,137 87,122 85,107 Z" />
 
-                                    <!-- Cadera / Pelvis -->
                                     <path id="zona-cadera" data-zona="cadera" data-titulo="Cadera y Pelvis"
                                         data-detalle="Flexores de cadera, psoas ilíaco y abductores"
                                         data-enfoque="Movilidad y control pélvico" class="anatomia-zona"
                                         d="M86,154 C101,157 119,157 134,154 C138,165 139,175 137,184 L113,187 L110,181 L107,187 L83,184 C81,175 82,165 86,154 Z" />
 
-                                    <!-- Muslo y Rodilla (Cuádriceps anatómico) -->
                                     <path id="zona-cuadriceps" data-zona="cuadriceps" data-titulo="Muslo y Rodilla"
                                         data-detalle="Cuádriceps femoral, sartorio, aductores y rodilla"
                                         data-enfoque="Cadena cinética inferior" class="anatomia-zona"
                                         d="M83,187 L107,189 C108,212 105,236 102,258 L86,258 C81,236 79,212 83,187 Z M137,187 L113,189 C112,212 115,236 118,258 L134,258 C139,236 141,212 137,187 Z" />
 
-                                    <!-- Pierna / Tibial (Gastrocnemio/Tibial curvo) -->
                                     <path id="zona-pantorrillas" data-zona="pantorrillas"
                                         data-titulo="Pierna y Tibial Anterior"
                                         data-detalle="Tibial anterior, peroneos y estabilizadores de pierna"
                                         data-enfoque="Dorsiflexión y equilibrio" class="anatomia-zona"
                                         d="M86,261 L102,261 C105,278 103,305 99,334 L89,334 C84,305 82,278 86,261 Z M134,261 L118,261 C115,278 117,305 121,334 L131,334 C136,305 138,278 134,261 Z" />
 
-                                    <!-- Tobillos y Pies -->
                                     <path id="zona-pies-f" data-zona="tobillo" data-titulo="Tobillos y Pies"
                                         data-detalle="Articulación tibiotarsiana, arco plantar y propiocepción"
                                         data-enfoque="Propiocepción y marcha" class="anatomia-zona"
                                         d="M89,336 L99,336 L102,354 C96,358 84,358 79,353 C78,348 85,342 89,336 Z M131,336 L121,336 L118,354 C124,358 136,358 141,353 C142,348 135,342 131,336 Z" />
                                 </g>
 
-                                <!-- ==================== VISTA POSTERIOR ORGÁNICA ==================== -->
                                 <g id="grupo-dorsal" style="display: none;">
                                     <g id="zona-cuello-grupo-d" data-zona="cuello" data-titulo="Nuca y Columna Cervical"
                                         data-detalle="Musculatura suboccipital, esplenio y trapecio superior"
@@ -320,7 +304,6 @@
                         </div>
                     </div>
 
-                    <!-- Columna 2: Catálogo de Ejercicios -->
                     <div class="card" style="padding: 18px;">
                         <div class="page-header" style="margin-bottom: 12px;">
                             <div>
@@ -352,7 +335,6 @@
                         </div>
                     </div>
 
-                    <!-- Columna 3: Resumen de Pauta con layout compacto y footer fijo -->
                     <div class="card carrito-card">
                         <h3 class="carrito-header" style="margin-bottom: 10px; padding-bottom: 8px; flex-shrink: 0;">
                             <span><i class='bx bx-clipboard'></i> Resumen de Pauta</span>
@@ -367,7 +349,6 @@
                                 </select>
                             </div>
 
-                            <!-- Nombre y Frecuencia en 2 columnas para ahorrar altura -->
                             <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; margin-bottom: 9px;">
                                 <div class="field" style="margin: 0;">
                                     <label for="pauta-nombre" style="font-size: 0.78rem;">Nombre de la Pauta *</label>
@@ -406,7 +387,6 @@
                                 </div>
                             </div>
 
-                            <!-- Footer fijo siempre visible en pantalla completa -->
                             <div class="resumen-sticky-footer">
                                 <div class="field plantilla-box-check"
                                     style="margin-bottom: 10px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 9px; padding: 8px 10px;">
@@ -435,7 +415,6 @@
     <script src="js/layout.js"></script>
     <script src="js/crear_pautas.js"></script>
 
-    <!-- Modal de Previsualización Multimedia -->
     <div id="modal-multimedia" class="modal-overlay" style="display: none;">
         <div class="modal-card" style="max-width: 650px; width: 90%; padding: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">

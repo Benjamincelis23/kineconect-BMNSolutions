@@ -3,29 +3,27 @@
     window.__kcA11yInitialized = true;
 
     const STORAGE_KEY = 'kc_a11y_prefs_v1';
-
     const DEFAULTS = {
-        tamanoTexto: 'normal', // 'normal' | 'grande' | 'xl'
+        tamanoTexto: 'normal',
         altoContraste: false,
         botonesGrandes: false,
         reducirMovimiento: false,
         guiaMultimedia: true,
     };
 
-    function cargarPrefs() {
+    const cargarPrefs = () => {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : { ...DEFAULTS };
         } catch {
             return { ...DEFAULTS };
         }
-    }
+    };
 
-    function guardarPrefs(prefs) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-        } catch {}
-    }
+    const guardarPrefs = (prefs) => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); }
+        catch {}
+    };
 
     function aplicarPrefsAlDocumento(prefs) {
         const root = document.documentElement;
@@ -41,68 +39,25 @@
         const style = document.createElement('style');
         style.id = 'kc-a11y-switch-styles';
         style.textContent = `
-            .kc-switch {
-                position: relative;
-                display: inline-flex;
-                align-items: center;
-                width: 46px;
-                height: 26px;
-                flex-shrink: 0;
-                cursor: pointer;
-            }
-            .kc-switch input {
-                opacity: 0;
-                width: 0;
-                height: 0;
-                position: absolute;
-            }
-            .kc-switch-slider {
-                position: absolute;
-                inset: 0;
-                border-radius: 999px;
-                background: #64748b;
-                border: 2px solid #94a3b8;
-                transition: background-color 0.2s ease, border-color 0.2s ease;
-            }
-            [data-theme="dark"] .kc-switch-slider {
-                background: #1e293b;
-                border-color: #475569;
-            }
-            .kc-switch-slider::before {
-                content: "";
-                position: absolute;
-                height: 18px;
-                width: 18px;
-                left: 2px;
-                top: 2px;
-                border-radius: 50%;
-                background: #f8fafc;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-                transition: transform 0.2s ease;
-            }
-            .kc-switch input:checked + .kc-switch-slider {
-                background: #0284c7;
-                border-color: #38bdf8;
-            }
-            .kc-switch input:checked + .kc-switch-slider::before {
-                transform: translateX(20px);
-                background: #ffffff;
-            }
-            .kc-switch input:focus-visible + .kc-switch-slider {
-                outline: 2px solid #38bdf8;
-                outline-offset: 2px;
-            }
+            .kc-switch { position: relative; display: inline-flex; align-items: center; width: 46px; height: 26px; flex-shrink: 0; cursor: pointer; }
+            .kc-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+            .kc-switch-slider { position: absolute; inset: 0; border-radius: 999px; background: #64748b; border: 2px solid #94a3b8; transition: background-color 0.2s ease, border-color 0.2s ease; }
+            [data-theme="dark"] .kc-switch-slider { background: #1e293b; border-color: #475569; }
+            .kc-switch-slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 2px; top: 2px; border-radius: 50%; background: #f8fafc; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.2s ease; }
+            .kc-switch input:checked + .kc-switch-slider { background: #0284c7; border-color: #38bdf8; }
+            .kc-switch input:checked + .kc-switch-slider::before { transform: translateX(20px); background: #ffffff; }
+            .kc-switch input:focus-visible + .kc-switch-slider { outline: 2px solid #38bdf8; outline-offset: 2px; }
         `;
         document.head.appendChild(style);
     }
 
     function mejorarSemanticaDOM() {
-        document.querySelectorAll('.modal-overlay').forEach(modal => {
+        document.querySelectorAll('.modal-overlay').forEach((modal) => {
             modal.setAttribute('role', 'dialog');
             modal.setAttribute('aria-modal', 'true');
         });
 
-        document.querySelectorAll('.messages').forEach(box => {
+        document.querySelectorAll('.messages').forEach((box) => {
             box.setAttribute('role', 'alert');
             box.setAttribute('aria-live', 'polite');
         });
@@ -115,21 +70,19 @@
         };
 
         const etiquetarIconos = () => {
-            document.querySelectorAll('button, a.btn').forEach(el => {
-                if (el.getAttribute('aria-label')) return;
-                if (el.textContent.trim().length > 0) return;
+            document.querySelectorAll('button, a.btn').forEach((el) => {
+                if (el.getAttribute('aria-label') || el.textContent.trim().length > 0) return;
                 const icon = el.querySelector('i');
                 if (!icon) return;
-                const match = Object.keys(mapIconos).find(cls => icon.classList.contains(cls));
+                const match = Object.keys(mapIconos).find((cls) => icon.classList.contains(cls));
                 el.setAttribute('aria-label', el.getAttribute('title') || (match ? mapIconos[match] : 'Acción'));
             });
         };
 
         etiquetarIconos();
-        const observer = new MutationObserver(etiquetarIconos);
-        observer.observe(document.body, { childList: true, subtree: true });
+        new MutationObserver(etiquetarIconos).observe(document.body, { childList: true, subtree: true });
 
-        document.querySelectorAll('.anatomia-zona').forEach(zona => {
+        document.querySelectorAll('.anatomia-zona').forEach((zona) => {
             const titulo = zona.getAttribute('data-titulo') || zona.getAttribute('data-zona') || 'Región muscular';
             zona.setAttribute('tabindex', '0');
             zona.setAttribute('role', 'button');
@@ -145,7 +98,6 @@
 
     function crearModalAccesibilidad() {
         if (document.getElementById('modal-accesibilidad-kc')) return;
-
         inyectarEstilosSwitches();
 
         const modal = document.createElement('div');
@@ -174,7 +126,6 @@
                     </button>
                 </div>
 
-                <!-- Perfiles rápidos de 1 clic -->
                 <div style="margin-bottom: 16px;">
                     <span style="display: block; font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gris-600); margin-bottom: 8px;">
                         Perfiles rápidos (un clic)
@@ -198,7 +149,6 @@
                     </div>
                 </div>
 
-                <!-- Tamaño de letra -->
                 <div style="padding: 12px 14px; border-radius: 11px; border: 1px solid var(--gris-200); background: var(--gris-50); margin-bottom: 12px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <div>
@@ -213,7 +163,6 @@
                     </div>
                 </div>
 
-                <!-- Interruptores individuales con toggle switch de alto contraste -->
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
                     <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200); cursor: pointer;">
                         <div>
@@ -268,9 +217,8 @@
             document.getElementById('chk-a11y-targets').checked = prefs.botonesGrandes;
             document.getElementById('chk-a11y-motion').checked = prefs.reducirMovimiento;
 
-            document.querySelectorAll('#grupo-tamano-texto-a11y button').forEach(btn => {
-                const activo = btn.getAttribute('data-size') === prefs.tamanoTexto;
-                btn.className = activo ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+            document.querySelectorAll('#grupo-tamano-texto-a11y button').forEach((btn) => {
+                btn.className = btn.dataset.size === prefs.tamanoTexto ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
             });
         };
 
@@ -281,25 +229,25 @@
             sincronizarUI();
         };
 
-        document.querySelectorAll('#grupo-tamano-texto-a11y button').forEach(btn => {
-            btn.addEventListener('click', () => actualizar({ tamanoTexto: btn.getAttribute('data-size') }));
+        document.getElementById('grupo-tamano-texto-a11y')?.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-size]');
+            if (btn) actualizar({ tamanoTexto: btn.dataset.size });
         });
 
         document.getElementById('chk-a11y-contraste').addEventListener('change', (e) => actualizar({ altoContraste: e.target.checked }));
         document.getElementById('chk-a11y-targets').addEventListener('change', (e) => actualizar({ botonesGrandes: e.target.checked }));
         document.getElementById('chk-a11y-motion').addEventListener('change', (e) => actualizar({ reducirMovimiento: e.target.checked }));
 
-        document.querySelectorAll('.a11y-preset-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const preset = btn.getAttribute('data-preset');
-                if (preset === 'texto_grande') {
-                    actualizar({ tamanoTexto: 'grande' });
-                } else if (preset === 'alto_contraste') {
-                    actualizar({ altoContraste: true });
-                } else if (preset === 'botones_grandes') {
-                    actualizar({ botonesGrandes: true });
-                }
-            });
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) { modal.style.display = 'none'; return; }
+            const presetBtn = e.target.closest('[data-preset]');
+            if (!presetBtn) return;
+            const mapPresets = {
+                texto_grande: { tamanoTexto: 'grande' },
+                alto_contraste: { altoContraste: true },
+                botones_grandes: { botonesGrandes: true },
+            };
+            if (mapPresets[presetBtn.dataset.preset]) actualizar(mapPresets[presetBtn.dataset.preset]);
         });
 
         document.getElementById('btn-reset-a11y').addEventListener('click', () => {
@@ -311,7 +259,6 @@
         const cerrar = () => { modal.style.display = 'none'; };
         document.getElementById('btn-cerrar-a11y').addEventListener('click', cerrar);
         document.getElementById('btn-listo-a11y').addEventListener('click', cerrar);
-        modal.addEventListener('click', (e) => { if (e.target === modal) cerrar(); });
 
         window.abrirCentroAccesibilidad = () => {
             sincronizarUI();
@@ -325,7 +272,7 @@
             btnTopbar.dataset.a11yBound = 'true';
             btnTopbar.addEventListener('click', (e) => {
                 e.preventDefault();
-                if (window.abrirCentroAccesibilidad) window.abrirCentroAccesibilidad();
+                window.abrirCentroAccesibilidad?.();
             });
         }
     }
@@ -336,7 +283,7 @@
         crearModalAccesibilidad();
         vincularBotonTopbar();
         mejorarSemanticaDOM();
-        // Por si layout.js inyecta la topbar unos milisegundos después
+        // Espera breve por si layout.js inyecta la topbar de forma asíncrona
         setTimeout(vincularBotonTopbar, 150);
     };
 
@@ -349,7 +296,7 @@
     document.addEventListener('keydown', (e) => {
         if (e.altKey && e.key.toLowerCase() === 'a') {
             e.preventDefault();
-            if (window.abrirCentroAccesibilidad) window.abrirCentroAccesibilidad();
+            window.abrirCentroAccesibilidad?.();
         }
         if (e.key === 'Escape') {
             const m = document.getElementById('modal-accesibilidad-kc');

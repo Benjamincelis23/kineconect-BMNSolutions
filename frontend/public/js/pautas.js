@@ -1,10 +1,11 @@
-// 1. CARGAR Y EVALUAR FEEDBACKS DE DOLOR DESDE LA API
 async function cargarFeedbacks() {
   const loading = document.getElementById('loading-feedback');
   const tabla = document.getElementById('tabla-feedback');
   const tbody = document.getElementById('tbody-feedback');
   const sinDatos = document.getElementById('sin-feedback');
   const alertasCont = document.getElementById('contenedor-alertas-criticas');
+
+  if (!tbody && !sinDatos) return;
 
   if (loading) loading.style.display = 'block';
   if (tabla) tabla.style.display = 'none';
@@ -16,30 +17,24 @@ async function cargarFeedbacks() {
   if (tbody) tbody.innerHTML = '';
 
   try {
-    const data = await api.getFeedbacks();
+    const resp = await api.getReportesDolor();
+    const data = Array.isArray(resp) ? resp : (resp?.results || []);
     if (loading) loading.style.display = 'none';
 
-    if (!data || data.length === 0) {
+    if (data.length === 0) {
       if (sinDatos) sinDatos.style.display = 'block';
       return;
     }
 
     if (tabla) tabla.style.display = 'table';
-    let alertasAltas = [];
+    const alertasAltas = [];
+    const fragment = document.createDocumentFragment();
 
-    data.forEach(item => {
-      const nivel = item.escala_dolor;
-      let badgeClass = 'badge-ok';
-      let nivelTexto = `Nivel ${nivel} Leve`;
-
-      if (nivel >= 7) {
-        badgeClass = 'badge-alerta';
-        nivelTexto = `⚠️ Nivel ${nivel} Severo`;
-        alertasAltas.push(item);
-      } else if (nivel >= 4) {
-        badgeClass = 'badge-neutro';
-        nivelTexto = `Nivel ${nivel} Moderado`;
-      }
+    for (const item of data) {
+      const nivel = Number(item.nivel_dolor ?? item.escala_dolor ?? 0);
+      const badgeClass = nivel >= 7 ? 'badge-alerta' : nivel >= 4 ? 'badge-neutro' : 'badge-ok';
+      const nivelTexto = nivel >= 7 ? `⚠️ Nivel ${nivel} Severo` : nivel >= 4 ? `Nivel ${nivel} Moderado` : `Nivel ${nivel} Leve`;
+      if (nivel >= 7) alertasAltas.push(item);
 
       const fecha = item.fecha_ejecucion
         ? new Date(item.fecha_ejecucion).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })
@@ -59,10 +54,11 @@ async function cargarFeedbacks() {
           ${item.comentario ? `"${item.comentario}"` : 'Sin comentarios adicionales.'}
         </td>
       `;
-      if (tbody) tbody.appendChild(tr);
-    });
+      fragment.appendChild(tr);
+    }
 
-    // Mostrar banner de alerta si hay dolores severos
+    if (tbody) tbody.appendChild(fragment);
+
     if (alertasAltas.length > 0 && alertasCont) {
       alertasCont.style.display = 'block';
       alertasCont.innerHTML = `
@@ -71,7 +67,6 @@ async function cargarFeedbacks() {
         </div>
       `;
     }
-
   } catch (err) {
     if (loading) loading.style.display = 'none';
     if (sinDatos) {
@@ -81,45 +76,45 @@ async function cargarFeedbacks() {
   }
 }
 
-// 2. CARGAR PAUTAS PRESCRITAS (Y PROTOCOLOS MAESTROS)
 async function cargarPautas() {
   const loading = document.getElementById('loading-pautas');
   const container = document.getElementById('lista-pautas');
   const noPautas = document.getElementById('no-pautas');
 
+  if (!container) return;
+
   if (loading) loading.style.display = 'block';
-  if (container) container.innerHTML = '';
+  container.innerHTML = '';
   if (noPautas) noPautas.style.display = 'none';
 
   try {
-    const data = await api.getPautas();
+    const resp = await api.getPautas();
+    const data = Array.isArray(resp) ? resp : (resp?.results || []);
     if (loading) loading.style.display = 'none';
 
-    if (!data || data.length === 0) {
+    if (data.length === 0) {
       if (noPautas) noPautas.style.display = 'block';
       return;
     }
 
-    data.forEach(pauta => {
+    const fragment = document.createDocumentFragment();
+
+    for (const pauta of data) {
       const card = document.createElement('div');
       card.className = 'card';
-
       const esPlantilla = pauta.es_plantilla === true;
+      const detalles = Array.isArray(pauta.ejercicios_detalle) ? pauta.ejercicios_detalle : [];
 
-      let ejerciciosHtml = '';
-      if (pauta.ejercicios_detalle && pauta.ejercicios_detalle.length > 0) {
-        ejerciciosHtml = pauta.ejercicios_detalle.map(item => `
-          <div style="background: var(--gris-100); padding: 8px 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem;">
-            <span><strong>${item.ejercicio_info ? item.ejercicio_info.nombre : `Ejercicio #${item.ejercicio}`}</strong></span>
-            <span style="color: var(--gris-600); font-size: 0.82rem;">${item.series} series × ${item.repeticiones} reps (Descanso: ${item.tiempo_descanso_segundos}s)</span>
-          </div>
-        `).join('');
-      } else {
-        ejerciciosHtml = '<p style="color: var(--gris-600); font-size: 0.85rem;">Sin ejercicios detallados.</p>';
-      }
+      const ejerciciosHtml = detalles.length > 0
+        ? detalles.map((item) => `
+            <div style="background: var(--gris-100); padding: 8px 12px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem;">
+              <span><strong>${item.ejercicio_nombre || item.nombre || `Ejercicio #${item.ejercicio}`}</strong></span>
+              <span style="color: var(--gris-600); font-size: 0.82rem;">${item.series} series × ${item.repeticiones} reps (Descanso: ${item.tiempo_descanso_segundos}s)</span>
+            </div>
+          `).join('')
+        : '<p style="color: var(--gris-600); font-size: 0.85rem;">Sin ejercicios detallados.</p>';
 
       const fecha = pauta.creado_en ? new Date(pauta.creado_en).toLocaleDateString('es-CL') : 'Reciente';
-
       const tituloHtml = esPlantilla
         ? `<span style="color: #0284c7; display: inline-flex; align-items: center; gap: 6px;"><i class='bx bx-book-bookmark'></i> [Protocolo] ${pauta.titulo}</span>`
         : (pauta.titulo || 'Rutina de Ejercicios');
@@ -132,42 +127,38 @@ async function cargarPautas() {
         ? '<span class="badge" style="background-color: #e0f2fe; color: #0369a1; font-weight: 600;">Plantilla Maestra</span>'
         : `<span class="badge ${pauta.activo ? 'badge-ok' : 'badge-neutro'}">${pauta.activo ? 'Rutina Activa' : 'Finalizada'}</span>`;
 
-      // Bloque para mostrar las instrucciones o descripción guardada
-      const descripcionHtml = pauta.descripcion && pauta.descripcion.trim() !== ''
+      const notas = (pauta.notas || pauta.descripcion || '').trim();
+      const descripcionHtml = notas
         ? `<div style="margin-bottom: 12px; padding: 10px; background: #f8fafc; border-left: 3px solid #38bdf8; border-radius: 4px; font-size: 0.88rem; color: var(--gris-800);">
-             <strong>Objetivo / Instrucciones:</strong> ${pauta.descripcion}
+             <strong>Objetivo / Instrucciones:</strong> ${notas}
            </div>`
         : '';
 
       card.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px; border-bottom: 1px solid var(--gris-300); padding-bottom: 10px;">
-            <div>
-                <h3 style="margin: 0; color: var(--azul-900); font-size: 1.15rem;">${tituloHtml}</h3>
-                <div style="font-size: 0.85rem; color: var(--gris-600); margin-top: 4px;">
-                    Destino: ${pacienteHtml} | Creador: ${pauta.kinesiologo_nombre || 'Kinesiólogo'} | Fecha: ${fecha}
-                </div>
+          <div>
+            <h3 style="margin: 0; color: var(--azul-900); font-size: 1.15rem;">${tituloHtml}</h3>
+            <div style="font-size: 0.85rem; color: var(--gris-600); margin-top: 4px;">
+              Destino: ${pacienteHtml} | Creador: ${pauta.kinesiologo_nombre || 'Kinesiólogo'} | Fecha: ${fecha}
             </div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <a href="crear_pauta.html?plantilla=${pauta.id}" class="btn btn-secondary btn-sm" title="Usar como base">
-                    <i class='bx bx-copy'></i> Reutilizar
-                </a>
-                ${badgeEstado}
-            </div>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <a href="crear_pauta.html?plantilla=${pauta.id}" class="btn btn-secondary btn-sm" title="Usar como base">
+              <i class='bx bx-copy'></i> Reutilizar
+            </a>
+            ${badgeEstado}
+          </div>
         </div>
-
         ${descripcionHtml}
-
         <div>
-            <h4 style="margin: 0 0 8px; font-size: 0.9rem; color: var(--gris-900);">Ejercicios Prescritos en esta pauta:</h4>
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-                ${ejerciciosHtml}
-            </div>
+          <h4 style="margin: 0 0 8px; font-size: 0.9rem; color: var(--gris-900);">Ejercicios Prescritos en esta pauta:</h4>
+          <div style="display: flex; flex-direction: column; gap: 6px;">${ejerciciosHtml}</div>
         </div>
       `;
+      fragment.appendChild(card);
+    }
 
-      if (container) container.appendChild(card);
-    });
-
+    container.appendChild(fragment);
   } catch (err) {
     if (loading) loading.style.display = 'none';
     if (noPautas) {

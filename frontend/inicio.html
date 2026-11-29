@@ -182,7 +182,6 @@
         <main class="main">
             <div class="content">
 
-                <!-- ENCABEZADO -->
                 <div class="page-header" style="flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
                     <div>
                         <h2>Centro de Control Clínico</h2>
@@ -198,7 +197,6 @@
                     </div>
                 </div>
 
-                <!-- 1. MÉTRICAS RESUMEN CLÍNICO (4 KPIs DISTINTOS Y ACCIONABLES) -->
                 <div
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px;">
                     <div id="card-kpi-pacientes" class="card kpi-card" style="border-left-color: #2563eb;">
@@ -256,7 +254,6 @@
                     </div>
                 </div>
 
-                <!-- 2. BANDEJA DE ATENCIÓN PRIORITARIA -->
                 <div id="bloque-bandeja-prioritaria" style="display: none; margin-bottom: 22px;">
                     <div class="card bandeja-card" style="padding: 16px 18px; border-left: 4px solid #ef4444;">
                         <div
@@ -276,7 +273,6 @@
                     </div>
                 </div>
 
-                <!-- 3. ANALÍTICA CLÍNICA: TENDENCIA EVA Y CUMPLIMIENTO SEMANAL -->
                 <div
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; margin-bottom: 22px;">
 
@@ -336,7 +332,6 @@
 
                 </div>
 
-                <!-- 4. ACTIVIDAD Y SEGUIMIENTO CLÍNICO -->
                 <div
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; align-items: stretch;">
 
@@ -391,7 +386,6 @@
         </main>
     </div>
 
-    <!-- Modal de Respuesta Rápida desde Bandeja Prioritaria -->
     <div id="modal-responder-bandeja" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bandeja-modal-titulo">
         <div class="modal-card" style="max-width: 520px; width: 92%; padding: 20px; border-radius: 14px;">
             <div
@@ -447,93 +441,62 @@
     <script>
         const STORAGE_VISTOS_KINE = 'kc_reportes_vistos_kine_v1';
 
-        let reportesActualesDashboard = [];
-        let pacientesDashboardCache = [];
-        let infoPorPacienteCache = {};
-        let soloInactivosDashboard = false;
-        let mapaPautasDashboard = {};
-        let feedbackBandejaSeleccionado = null;
+        const state = {
+            reportes: [],
+            pacientes: [],
+            infoPorPaciente: {},
+            mapaPautas: {},
+            soloInactivos: false,
+            feedbackSeleccionado: null,
+        };
 
-        function obtenerVistosKine() {
-            try {
-                return JSON.parse(localStorage.getItem(STORAGE_VISTOS_KINE) || '{}');
-            } catch {
-                return {};
-            }
-        }
+        const obtenerVistosKine = () => {
+            try { return JSON.parse(localStorage.getItem(STORAGE_VISTOS_KINE) || '{}'); }
+            catch { return {}; }
+        };
 
-        function marcarReporteVistoDesdeInicio(feedbackId) {
-            if (feedbackId == null) return;
-            const vistos = obtenerVistosKine();
-            vistos[String(feedbackId)] = new Date().toISOString();
-            localStorage.setItem(STORAGE_VISTOS_KINE, JSON.stringify(vistos));
-            renderizarBandejaPrioritaria([], reportesActualesDashboard, mapaPautasDashboard);
-        }
+        const escaparHtml = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+        ));
 
-        function escaparHtml(txt) {
-            return String(txt ?? '').replace(/[&<>"']/g, c => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[c]));
-        }
+        const extraerLista = (resp) => (
+            Array.isArray(resp) ? resp : Array.isArray(resp?.results) ? resp.results : []
+        );
 
-        function capitalizarNombre(texto) {
-            return String(texto || '')
-                .trim()
-                .split(/\s+/)
-                .filter(Boolean)
-                .map(p => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
-                .join(' ');
-        }
+        const extraerUserId = (p) => (
+            p?.user_id || (p?.user && typeof p.user === 'object' ? p.user.id : (p?.user || p?.id))
+        );
 
-        function formatearRutVisual(rut) {
-            return api.formatearRut(rut, 'Sin RUT');
-        }
+        const extraerPautaId = (r) => (
+            typeof r?.pauta === 'object' && r.pauta !== null ? r.pauta.id : r?.pauta
+        );
 
-        function formatearFechaChile(isoStr) {
+        const evaDe = (r) => Number(r?.nivel_dolor ?? r?.escala_dolor ?? 0);
+
+        const formatearFechaChile = (isoStr) => {
             if (!isoStr) return '';
             const d = new Date(isoStr);
-            if (Number.isNaN(d.getTime())) return '';
-            return d.toLocaleString('es-CL', {
-                timeZone: 'America/Santiago',
-                day: '2-digit',
-                month: '2-digit',
-                year: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-            });
-        }
+            return Number.isNaN(d.getTime())
+                ? ''
+                : d.toLocaleString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+        };
 
-        function formatearDiaMesChile(isoStr) {
+        const formatearDiaMesChile = (isoStr) => {
             if (!isoStr) return '';
             const d = new Date(isoStr);
-            if (Number.isNaN(d.getTime())) return '';
-            return d.toLocaleDateString('es-CL', {
-                timeZone: 'America/Santiago',
-                day: '2-digit',
-                month: '2-digit',
-            });
-        }
+            return Number.isNaN(d.getTime())
+                ? ''
+                : d.toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit' });
+        };
 
-        function diasDesde(isoStr) {
+        const diasDesde = (isoStr) => {
             if (!isoStr) return null;
             const d = new Date(isoStr);
-            if (Number.isNaN(d.getTime())) return null;
-            return Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
-        }
+            return Number.isNaN(d.getTime()) ? null : Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
+        };
 
-        function claseBadgeEva(dolor) {
-            const d = Number(dolor ?? 0);
-            if (d >= 6) return 'badge-alerta';
-            if (d >= 4) return 'badge-eva-moderado';
-            return 'badge-ok';
-        }
-
-        function colorBarraEva(dolor) {
-            const d = Number(dolor ?? 0);
-            if (d >= 6) return '#ef4444';
-            if (d >= 4) return '#f59e0b';
-            return '#10b981';
-        }
+        const claseBadgeEva = (dolor) => (dolor >= 6 ? 'badge-alerta' : dolor >= 4 ? 'badge-eva-moderado' : 'badge-ok');
+        const colorBarraEva = (dolor) => (dolor >= 6 ? '#ef4444' : dolor >= 4 ? '#f59e0b' : '#10b981');
 
         function aplicarEstiloKpi(cardId, iconId, colorHex, iconClass) {
             const card = document.getElementById(cardId);
@@ -548,46 +511,39 @@
 
         function parsearComentarioApp(raw) {
             let texto = String(raw || '').trim();
-            let seriesInfo = '';
             let borgTexto = '';
-
-            const partes = texto.split('|').map(p => p.trim()).filter(Boolean);
             const restantes = [];
-            for (const parte of partes) {
-                if (/^Series:/i.test(parte)) {
-                    seriesInfo = parte.replace(/\.$/, '').trim();
-                } else if (/^Esfuerzo\s+Borg/i.test(parte)) {
-                    borgTexto = parte;
-                } else {
-                    restantes.push(parte);
-                }
-            }
-            texto = restantes.join(' | ').trim();
 
+            for (const parte of texto.split('|').map((p) => p.trim()).filter(Boolean)) {
+                if (/^Series:/i.test(parte)) continue;
+                if (/^Esfuerzo\s+Borg/i.test(parte)) borgTexto = parte;
+                else restantes.push(parte);
+            }
+
+            texto = restantes.join(' | ').trim();
             if (texto.startsWith('[')) {
                 const finTag = texto.indexOf(']');
-                if (finTag !== -1) {
-                    texto = texto.slice(finTag + 1).trim();
-                }
+                if (finTag !== -1) texto = texto.slice(finTag + 1).trim();
             }
 
-            return { seriesInfo, borgTexto, textoLibre: texto };
+            return { borgTexto, textoLibre: texto };
         }
 
-        function extraerLista(resp) {
-            if (Array.isArray(resp)) return resp;
-            if (resp && Array.isArray(resp.results)) return resp.results;
-            return [];
+        function marcarReporteVistoDesdeInicio(feedbackId) {
+            if (feedbackId == null) return;
+            const vistos = obtenerVistosKine();
+            vistos[String(feedbackId)] = new Date().toISOString();
+            localStorage.setItem(STORAGE_VISTOS_KINE, JSON.stringify(vistos));
+            renderizarBandejaPrioritaria();
         }
 
         function toggleFiltroInactivosDashboard() {
-            soloInactivosDashboard = !soloInactivosDashboard;
-            const kpiCard = document.getElementById('card-kpi-abandono');
+            state.soloInactivos = !state.soloInactivos;
+            document.getElementById('card-kpi-abandono')?.classList.toggle('filtro-activo', state.soloInactivos);
             const btnFiltro = document.getElementById('btn-filtrar-inactivos-lista');
-            if (kpiCard) kpiCard.classList.toggle('filtro-activo', soloInactivosDashboard);
             if (btnFiltro) {
-                btnFiltro.className = soloInactivosDashboard ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
-                btnFiltro.textContent = soloInactivosDashboard ? 'Mostrando inactivos' : 'Solo inactivos (>3d)';
+                btnFiltro.className = state.soloInactivos ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
+                btnFiltro.textContent = state.soloInactivos ? 'Mostrando inactivos' : 'Solo inactivos (>3d)';
             }
             renderizarListaPacientesDashboard();
         }
@@ -596,18 +552,14 @@
             const contPacientes = document.getElementById('lista-pacientes-recientes');
             if (!contPacientes) return;
 
-            if (pacientesDashboardCache.length === 0) {
+            if (state.pacientes.length === 0) {
                 contPacientes.innerHTML = `<p style="margin: 0; font-size: 0.85rem; color: var(--gris-500);">No tienes pacientes registrados todavía.</p>`;
                 return;
             }
 
-            let lista = [...pacientesDashboardCache];
-            if (soloInactivosDashboard) {
-                lista = lista.filter(p => {
-                    const uid = String(p.user_id || ((p.user && typeof p.user === 'object') ? p.user.id : (p.user || p.id)));
-                    return Boolean(infoPorPacienteCache[uid]?.inactivo);
-                });
-            }
+            const lista = state.soloInactivos
+                ? state.pacientes.filter((p) => Boolean(state.infoPorPaciente[String(extraerUserId(p))]?.inactivo))
+                : [...state.pacientes];
 
             if (lista.length === 0) {
                 contPacientes.innerHTML = `<p style="margin: 0; font-size: 0.85rem; color: var(--gris-500);">No hay pacientes con más de 3 días sin actividad.</p>`;
@@ -615,22 +567,18 @@
             }
 
             const ordenados = lista.sort((a, b) => {
-                const uidA = String(a.user_id || ((a.user && typeof a.user === 'object') ? a.user.id : (a.user || a.id)));
-                const uidB = String(b.user_id || ((b.user && typeof b.user === 'object') ? b.user.id : (b.user || b.id)));
-                const infoA = infoPorPacienteCache[uidA] || {};
-                const infoB = infoPorPacienteCache[uidB] || {};
+                const infoA = state.infoPorPaciente[String(extraerUserId(a))] || {};
+                const infoB = state.infoPorPaciente[String(extraerUserId(b))] || {};
                 const scoreA = (infoA.inactivo ? 30 : 0) + (infoA.ultimoEva >= 6 ? 15 : 0) + (infoA.pautasActivas > 0 ? 1 : 0);
                 const scoreB = (infoB.inactivo ? 30 : 0) + (infoB.ultimoEva >= 6 ? 15 : 0) + (infoB.pautasActivas > 0 ? 1 : 0);
                 return scoreB - scoreA;
             });
 
-            contPacientes.innerHTML = ordenados.map(p => {
-                const userId = p.user_id || ((p.user && typeof p.user === 'object') ? p.user.id : (p.user || p.id));
-                const info = infoPorPacienteCache[String(userId)] || {};
-                const nombre = capitalizarNombre(p.nombre_completo ||
-                    (p.user && typeof p.user === 'object' ? `${p.user.first_name} ${p.user.last_name}`.trim() : '') ||
-                    'Paciente');
-                const rut = formatearRutVisual(p.rut || 'Sin RUT');
+            contPacientes.innerHTML = ordenados.map((p) => {
+                const userId = extraerUserId(p);
+                const info = state.infoPorPaciente[String(userId)] || {};
+                const nombre = api.capitalizar(p.nombre_completo || (p.user && typeof p.user === 'object' ? `${p.user.first_name} ${p.user.last_name}`.trim() : '') || 'Paciente');
+                const rut = api.formatearRut(p.rut, 'Sin RUT');
 
                 let badgesEstado = '';
                 if (info.inactivo) {
@@ -648,9 +596,7 @@
                     <div class="actividad-row">
                         <div style="min-width: 0; flex: 1;">
                             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                                <strong style="font-size: 0.88rem; color: var(--azul-900);">
-                                    ${escaparHtml(nombre)}
-                                </strong>
+                                <strong style="font-size: 0.88rem; color: var(--azul-900);">${escaparHtml(nombre)}</strong>
                                 ${badgesEstado}
                             </div>
                             <span style="font-size: 0.76rem; color: var(--gris-600); display: block; margin-top: 2px;">${escaparHtml(rut)}</span>
@@ -668,31 +614,27 @@
             }).join('');
         }
 
-        function renderizarBandejaPrioritaria(bandejaApi, reportes, mapaPautas = {}) {
+        function renderizarBandejaPrioritaria() {
             const bloque = document.getElementById('bloque-bandeja-prioritaria');
             const lista = document.getElementById('lista-bandeja-prioritaria');
             const kpiAlertas = document.getElementById('kpi-alertas-dolor');
             if (!bloque || !lista) return;
 
             const vistos = obtenerVistosKine();
-
-            const alertas = reportes.filter(r => {
-                const dolor = Number(r.nivel_dolor ?? r.escala_dolor ?? 0);
+            const alertas = state.reportes.filter((r) => {
                 const sinResponder = !r.respuesta_kinesiologo || String(r.respuesta_kinesiologo).trim() === '';
                 const noVisto = r.id == null || !vistos[String(r.id)];
-                const pid = typeof r.pauta === 'object' && r.pauta !== null ? r.pauta.id : r.pauta;
-                const pautaActiva = pid && Boolean(mapaPautas[pid]);
-                return dolor >= 6 && sinResponder && noVisto && pautaActiva;
+                const pid = extraerPautaId(r);
+                return evaDe(r) >= 6 && sinResponder && noVisto && Boolean(pid && state.mapaPautas[pid]);
             });
 
-            if (kpiAlertas) {
-                kpiAlertas.textContent = alertas.length;
-                if (alertas.length > 0) {
-                    aplicarEstiloKpi('card-kpi-alertas', 'icon-kpi-alertas', '#ef4444', 'bx-error-circle');
-                } else {
-                    aplicarEstiloKpi('card-kpi-alertas', 'icon-kpi-alertas', '#10b981', 'bx-check-shield');
-                }
-            }
+            if (kpiAlertas) kpiAlertas.textContent = alertas.length;
+            aplicarEstiloKpi(
+                'card-kpi-alertas',
+                'icon-kpi-alertas',
+                alertas.length > 0 ? '#ef4444' : '#10b981',
+                alertas.length > 0 ? 'bx-error-circle' : 'bx-check-shield'
+            );
 
             if (alertas.length === 0) {
                 bloque.style.display = 'none';
@@ -701,14 +643,12 @@
             }
 
             bloque.style.display = 'block';
-            lista.innerHTML = alertas.slice(0, 5).map(item => {
-                const feedbackId = item.id ?? item.feedback_id;
-                const repCompleto = reportes.find(r => r.id === feedbackId) || item;
-                const dolor = Number(repCompleto.nivel_dolor ?? repCompleto.escala_dolor ?? item.nivel_dolor ?? 0);
-                const paciente = capitalizarNombre(repCompleto.paciente_nombre || item.paciente_nombre || 'Paciente');
-                const pautaId = typeof repCompleto.pauta === 'object' && repCompleto.pauta !== null ? repCompleto.pauta.id : repCompleto.pauta;
-                const pautaTitulo = repCompleto.pauta_titulo || item.pauta_titulo || mapaPautas[pautaId]?.titulo || `Pauta #${pautaId || ''}`;
-                const parsed = parsearComentarioApp(repCompleto.comentario || item.comentario || '');
+            lista.innerHTML = alertas.slice(0, 5).map((item) => {
+                const dolor = evaDe(item);
+                const paciente = api.capitalizar(item.paciente_nombre || 'Paciente');
+                const pautaId = extraerPautaId(item);
+                const pautaTitulo = item.pauta_titulo || state.mapaPautas[pautaId]?.titulo || `Pauta #${pautaId || ''}`;
+                const parsed = parsearComentarioApp(item.comentario);
 
                 return `
                     <div class="bandeja-item">
@@ -724,11 +664,11 @@
                             </p>
                         </div>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                            ${feedbackId ? `
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="marcarReporteVistoDesdeInicio(${feedbackId})" title="Marcar alerta como revisada">
+                            ${item.id ? `
+                                <button type="button" class="btn btn-secondary btn-sm" data-action="visto" data-id="${item.id}" title="Marcar alerta como revisada">
                                     <i class='bx bx-check'></i> Marcar como revisado
                                 </button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalBandeja(${feedbackId})">
+                                <button type="button" class="btn btn-secondary btn-sm" data-action="responder" data-id="${item.id}">
                                     <i class='bx bx-message-square-edit'></i> Responder
                                 </button>
                             ` : ''}
@@ -742,18 +682,16 @@
         }
 
         function abrirModalBandeja(feedbackId) {
-            const rep = reportesActualesDashboard.find(r => r.id === feedbackId);
+            const rep = state.reportes.find((r) => String(r.id) === String(feedbackId));
             if (!rep) return;
 
-            feedbackBandejaSeleccionado = rep;
-            const dolor = Number(rep.nivel_dolor ?? rep.escala_dolor ?? 0);
-            const parsed = parsearComentarioApp(rep.comentario || '');
-            const paciente = capitalizarNombre(rep.paciente_nombre || 'Paciente');
+            state.feedbackSeleccionado = rep;
+            const dolor = evaDe(rep);
+            const parsed = parsearComentarioApp(rep.comentario);
+            const paciente = api.capitalizar(rep.paciente_nombre || 'Paciente');
 
-            document.getElementById('bandeja-modal-subtitulo').textContent =
-                `${paciente} • ${rep.pauta_titulo || 'Pauta'} (EVA ${dolor}/10)`;
-            document.getElementById('bandeja-modal-contexto').innerHTML =
-                `<strong>Comentario del paciente:</strong> ${escaparHtml(parsed.textoLibre || 'Sin comentario escrito')}`;
+            document.getElementById('bandeja-modal-subtitulo').textContent = `${paciente} • ${rep.pauta_titulo || 'Pauta'} (EVA ${dolor}/10)`;
+            document.getElementById('bandeja-modal-contexto').innerHTML = `<strong>Comentario del paciente:</strong> ${escaparHtml(parsed.textoLibre || 'Sin comentario escrito')}`;
 
             const opciones = dolor >= 6
                 ? [
@@ -767,11 +705,9 @@
                     { texto: 'Suspender ejercicio con dolor y evaluar en próxima sesión', preventiva: false },
                 ];
 
-            document.getElementById('lista-sugerencias-bandeja').innerHTML = opciones.map(op => `
+            document.getElementById('lista-sugerencias-bandeja').innerHTML = opciones.map((op) => `
                 <button type="button" class="btn btn-secondary btn-sm btn-sug-bandeja ${op.preventiva ? 'preventiva' : ''}"
-                    onclick="aplicarSugerenciaBandeja('${escaparHtml(op.texto)}')">
-                    • ${escaparHtml(op.texto)}
-                </button>
+                    data-texto="${escaparHtml(op.texto)}">• ${escaparHtml(op.texto)}</button>
             `).join('');
 
             document.getElementById('textarea-mensaje-bandeja').value = rep.respuesta_kinesiologo || '';
@@ -781,19 +717,11 @@
 
         function cerrarModalBandeja() {
             document.getElementById('modal-responder-bandeja').style.display = 'none';
-            feedbackBandejaSeleccionado = null;
-        }
-
-        function aplicarSugerenciaBandeja(texto) {
-            const ta = document.getElementById('textarea-mensaje-bandeja');
-            if (ta) {
-                ta.value = texto;
-                ta.focus();
-            }
+            state.feedbackSeleccionado = null;
         }
 
         async function enviarMensajeBandeja() {
-            if (!feedbackBandejaSeleccionado) return;
+            if (!state.feedbackSeleccionado) return;
             const ta = document.getElementById('textarea-mensaje-bandeja');
             const errEl = document.getElementById('bandeja-modal-error');
             const btn = document.getElementById('btn-enviar-mensaje-bandeja');
@@ -810,7 +738,7 @@
             btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Enviando...";
 
             try {
-                await api.responderFeedback(feedbackBandejaSeleccionado.id, texto);
+                await api.responderFeedback(state.feedbackSeleccionado.id, texto);
                 cerrarModalBandeja();
                 await cargarDashboard();
             } catch (e) {
@@ -835,21 +763,21 @@
             const reportes = resReportes.status === 'fulfilled' ? extraerLista(resReportes.value) : [];
             const resumen = resResumen.status === 'fulfilled' ? resResumen.value : null;
 
-            const mapaPautas = {};
-            todasPautas.forEach(p => { mapaPautas[p.id] = p; });
-            mapaPautasDashboard = mapaPautas;
+            state.mapaPautas = Object.fromEntries(todasPautas.map((p) => [p.id, p]));
+            state.reportes = reportes;
+            state.pacientes = pacientes;
 
-            const pautasActivas = todasPautas.filter(p => p.activo !== false && !p.es_plantilla);
-            const plantillasActivas = todasPautas.filter(p => p.activo !== false && p.es_plantilla === true);
-            const respondidosCount = reportes.filter(r => r.respuesta_kinesiologo && String(r.respuesta_kinesiologo).trim() !== '').length;
-
-            // KPI de Reportes Sin Revisar (coherente con Bandeja de Reportes)
+            const pautasActivas = todasPautas.filter((p) => p.activo !== false && !p.es_plantilla);
+            const plantillasActivas = todasPautas.filter((p) => p.activo !== false && p.es_plantilla === true);
             const vistos = obtenerVistosKine();
-            const sinRevisarCount = reportes.filter(r => {
-                const sinResp = !r.respuesta_kinesiologo || String(r.respuesta_kinesiologo).trim() === '';
-                const noVisto = r.id == null || !vistos[String(r.id)];
-                return sinResp && noVisto;
-            }).length;
+
+            let respondidosCount = 0;
+            let sinRevisarCount = 0;
+            for (const r of reportes) {
+                const tieneResp = Boolean(r.respuesta_kinesiologo && String(r.respuesta_kinesiologo).trim());
+                if (tieneResp) respondidosCount++;
+                else if (r.id == null || !vistos[String(r.id)]) sinRevisarCount++;
+            }
 
             const kpiPendEl = document.getElementById('kpi-pendientes-bandeja');
             if (kpiPendEl) kpiPendEl.textContent = sinRevisarCount;
@@ -860,21 +788,20 @@
                 sinRevisarCount > 0 ? 'bx-envelope' : 'bx-check-double'
             );
 
-            // Cumplimiento semanal único en su tarjeta analítica
             let totalMeta = 0;
             let totalCompletadas = 0;
-            let adherenciaPct = 0;
-
             if (pautasActivas.length > 0) {
-                totalMeta = pautasActivas.reduce((acc, p) => acc + Math.max(1, Number(p.frecuencia_semanal || p.meta_semanal || 3)), 0);
-                totalCompletadas = pautasActivas.reduce((acc, p) => acc + Math.min(Number(p.sesiones_semana || 0), Math.max(1, Number(p.frecuencia_semanal || p.meta_semanal || 3))), 0);
-                adherenciaPct = Math.round((totalCompletadas / totalMeta) * 100);
+                for (const p of pautasActivas) {
+                    const metaP = Math.max(1, Number(p.frecuencia_semanal || p.meta_semanal || 3));
+                    totalMeta += metaP;
+                    totalCompletadas += Math.min(Number(p.sesiones_semana || 0), metaP);
+                }
             } else if (reportes.length > 0) {
                 totalMeta = reportes.length;
-                totalCompletadas = reportes.filter(r => Boolean(r.completado)).length;
-                adherenciaPct = Math.round((totalCompletadas / totalMeta) * 100);
+                totalCompletadas = reportes.filter((r) => Boolean(r.completado)).length;
             }
 
+            const adherenciaPct = totalMeta > 0 ? Math.round((totalCompletadas / totalMeta) * 100) : 0;
             const colorAdherencia = (pautasActivas.length === 0 && reportes.length === 0)
                 ? '#64748b'
                 : adherenciaPct < 40 ? '#ef4444' : adherenciaPct < 70 ? '#f59e0b' : '#10b981';
@@ -890,21 +817,20 @@
             document.getElementById('mini-kpi-plantillas').textContent = plantillasActivas.length;
             document.getElementById('mini-kpi-respondidos').textContent = respondidosCount;
 
-            // Gráfico de barras EVA: promedio calculado EXACTAMENTE sobre las 6 barras mostradas + fecha en eje X
             const graficoEvaEl = document.getElementById('grafico-eva-dashboard');
             const badgeEvaProm = document.getElementById('badge-eva-promedio');
             if (reportes.length > 0 && graficoEvaEl) {
                 const ultimos6 = reportes.slice(0, 6).reverse();
-                const prom6 = (ultimos6.reduce((acc, r) => acc + Number(r.nivel_dolor ?? r.escala_dolor ?? 0), 0) / ultimos6.length).toFixed(1);
+                const prom6 = (ultimos6.reduce((acc, r) => acc + evaDe(r), 0) / ultimos6.length).toFixed(1);
                 if (badgeEvaProm) {
                     badgeEvaProm.textContent = `Promedio (${ultimos6.length}): ${prom6}/10`;
                     badgeEvaProm.className = `badge ${claseBadgeEva(Number(prom6))}`;
                 }
-                graficoEvaEl.innerHTML = ultimos6.map(r => {
-                    const eva = Number(r.nivel_dolor ?? r.escala_dolor ?? 0);
+                graficoEvaEl.innerHTML = ultimos6.map((r) => {
+                    const eva = evaDe(r);
                     const color = colorBarraEva(eva);
                     const altoPx = Math.max(10, Math.round((eva / 10) * 82));
-                    const pacCorto = capitalizarNombre(r.paciente_nombre || 'Pac').split(' ')[0];
+                    const pacCorto = api.capitalizar(r.paciente_nombre || 'Pac').split(' ')[0];
                     const fechaCorta = formatearDiaMesChile(r.fecha_ejecucion);
                     return `
                         <div class="eva-bar-col" title="${escaparHtml(r.paciente_nombre || 'Paciente')} • ${fechaCorta} • EVA ${eva}/10">
@@ -923,25 +849,19 @@
                 }).join('');
             }
 
-            // Trazabilidad por paciente: inactivos (>3d) sincronizados con el KPI
             const infoPorPaciente = {};
-            const idsInactivosApi = new Set(
-                (resumen?.pacientes_inactivos || []).map(x => String(x.user_id || x.id))
-            );
+            const idsInactivosApi = new Set((resumen?.pacientes_inactivos || []).map((x) => String(x.user_id || x.id)));
             let inactivosCount = 0;
 
-            pacientes.forEach(p => {
-                const uid = String(p.user_id || ((p.user && typeof p.user === 'object') ? p.user.id : (p.user || p.id)));
-                const pautasPac = pautasActivas.filter(pt => {
+            for (const p of pacientes) {
+                const uid = String(extraerUserId(p));
+                const pautasPac = pautasActivas.filter((pt) => {
                     const pidPac = typeof pt.paciente === 'object' && pt.paciente !== null ? pt.paciente.id : pt.paciente;
                     return String(pidPac) === uid || String(pt.paciente_user_id) === uid;
                 });
-                const idsPautas = new Set(pautasPac.map(pt => String(pt.id)));
+                const idsPautas = new Set(pautasPac.map((pt) => String(pt.id)));
                 const feedsPac = reportes
-                    .filter(f => {
-                        const pid = typeof f.pauta === 'object' && f.pauta !== null ? f.pauta.id : f.pauta;
-                        return idsPautas.has(String(pid));
-                    })
+                    .filter((f) => idsPautas.has(String(extraerPautaId(f))))
                     .sort((a, b) => new Date(b.fecha_ejecucion || 0).getTime() - new Date(a.fecha_ejecucion || 0).getTime());
 
                 let inactivo = idsInactivosApi.has(uid);
@@ -951,22 +871,19 @@
                         ? feedsPac[0].fecha_ejecucion
                         : pautasPac.sort((a, b) => new Date(b.creado_en || 0).getTime() - new Date(a.creado_en || 0).getTime())[0]?.creado_en;
                     diasSinActividad = diasDesde(fechaRef);
-                    if (diasSinActividad !== null && diasSinActividad > 3) {
-                        inactivo = true;
-                    }
+                    if (diasSinActividad !== null && diasSinActividad > 3) inactivo = true;
                 }
                 if (inactivo) inactivosCount++;
 
                 infoPorPaciente[uid] = {
                     pautasActivas: pautasPac.length,
-                    ultimoEva: feedsPac.length > 0 ? Number(feedsPac[0].nivel_dolor ?? feedsPac[0].escala_dolor ?? 0) : null,
+                    ultimoEva: feedsPac.length > 0 ? evaDe(feedsPac[0]) : null,
                     inactivo,
                     diasSinActividad,
                 };
-            });
+            }
 
-            pacientesDashboardCache = pacientes;
-            infoPorPacienteCache = infoPorPaciente;
+            state.infoPorPaciente = infoPorPaciente;
 
             document.getElementById('kpi-pacientes').textContent = resumen?.kpis?.pacientes_activos ?? pacientes.length;
             document.getElementById('kpi-abandono').textContent = inactivosCount;
@@ -977,22 +894,18 @@
                 inactivosCount > 0 ? 'bx-time-five' : 'bx-check-circle'
             );
 
-            // Bandeja de Atención Prioritaria
-            reportesActualesDashboard = reportes;
-            renderizarBandejaPrioritaria(resumen?.bandeja_prioritaria || [], reportes, mapaPautas);
+            renderizarBandejaPrioritaria();
 
-            // Últimos 4 reportes EVA
             const contReportes = document.getElementById('lista-ultimos-reportes');
             if (reportes.length === 0) {
                 contReportes.innerHTML = `<p style="margin: 0; font-size: 0.85rem; color: var(--gris-500);">Aún no hay reportes recibidos desde la app móvil.</p>`;
             } else {
-                contReportes.innerHTML = reportes.slice(0, 4).map(r => {
-                    const dolor = Number(r.nivel_dolor ?? r.escala_dolor ?? 0);
-                    const badgeClass = claseBadgeEva(dolor);
-                    const pid = typeof r.pauta === 'object' && r.pauta !== null ? r.pauta.id : r.pauta;
-                    const infoPauta = mapaPautas[pid] || {};
+                contReportes.innerHTML = reportes.slice(0, 4).map((r) => {
+                    const dolor = evaDe(r);
+                    const pid = extraerPautaId(r);
+                    const infoPauta = state.mapaPautas[pid] || {};
                     const titulo = r.pauta_titulo || infoPauta.titulo || `Pauta #${pid || 'N/A'}`;
-                    const paciente = capitalizarNombre(r.paciente_nombre || infoPauta.paciente_nombre || 'Paciente');
+                    const paciente = api.capitalizar(r.paciente_nombre || infoPauta.paciente_nombre || 'Paciente');
                     const fecha = formatearFechaChile(r.fecha_ejecucion);
 
                     return `
@@ -1005,7 +918,7 @@
                                     ${escaparHtml(paciente)} ${fecha ? `• ${fecha}` : ''}
                                 </span>
                             </div>
-                            <span class="badge ${badgeClass}" style="white-space: nowrap; flex-shrink: 0;">EVA ${dolor}/10</span>
+                            <span class="badge ${claseBadgeEva(dolor)}" style="white-space: nowrap; flex-shrink: 0;">EVA ${dolor}/10</span>
                         </div>
                     `;
                 }).join('');
@@ -1019,10 +932,30 @@
                 window.location.href = 'index.html';
                 return;
             }
-            cargarDashboard();
+
+            document.getElementById('lista-bandeja-prioritaria')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-action]');
+                if (!btn) return;
+                const { action, id } = btn.dataset;
+                if (action === 'visto') marcarReporteVistoDesdeInicio(id);
+                else if (action === 'responder') abrirModalBandeja(id);
+            });
+
+            document.getElementById('lista-sugerencias-bandeja')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-texto]');
+                if (!btn) return;
+                const ta = document.getElementById('textarea-mensaje-bandeja');
+                if (ta) {
+                    ta.value = btn.dataset.texto;
+                    ta.focus();
+                }
+            });
+
             document.getElementById('modal-responder-bandeja')?.addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) cerrarModalBandeja();
             });
+
+            cargarDashboard();
         });
     </script>
 </body>
