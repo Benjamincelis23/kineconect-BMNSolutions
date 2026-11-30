@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -45,13 +45,13 @@ function evaDe(item) {
 
 function estadoPorEva(eva) {
   const val = Number(eva ?? 0);
-  if (val >= 7) {
+  if (val >= 6) {
     return {
       color: '#EF4444',
       bgDark: 'rgba(239, 68, 68, 0.14)',
       bgLight: '#FEE2E2',
       icono: 'alert-circle-outline',
-      etiqueta: 'Dolor intenso',
+      etiqueta: val >= 7 ? 'Dolor intenso' : 'Dolor fuerte · Alerta',
       mensaje: 'Tu kinesiólogo revisará estos reportes y ajustará tu plan.',
     };
   }
@@ -77,12 +77,21 @@ function estadoPorEva(eva) {
 
 function parsearComentarioClinico(raw) {
   if (!raw) return { chips: [], notaPaciente: '' };
-  const partes = String(raw)
+  let textoLimpio = String(raw).trim();
+  const chips = [];
+
+  // Extrae prefijo de detención por dolor agudo si existe
+  const matchDetencion = textoLimpio.match(/^\[(DETENCIÓN POR DOLOR AGUDO[^\]]*)\]\s*/i);
+  if (matchDetencion) {
+    chips.push({ icon: 'alert-octagon-outline', text: matchDetencion[1].trim(), alerta: true });
+    textoLimpio = textoLimpio.slice(matchDetencion[0].length).trim();
+  }
+
+  const partes = textoLimpio
     .split(/[|•]/)
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const chips = [];
   const notas = [];
 
   partes.forEach((p) => {
@@ -118,7 +127,23 @@ async function fetchHistorial() {
       const res = await api.get(ruta);
       const data = res?.data;
       if (Array.isArray(data)) return data;
-      if (data && Array.isArray(data.results)) return data.results;
+      if (data && Array.isArray(data.results)) {
+        const acumulados = [...data.results];
+        let nextUrl = data.next;
+        let guard = 0;
+        while (nextUrl && guard < 5) {
+          guard++;
+          const segura = nextUrl.replace(/^http:\/\//i, 'https://');
+          const pag = await api.get(segura);
+          if (pag?.data && Array.isArray(pag.data.results)) {
+            acumulados.push(...pag.data.results);
+            nextUrl = pag.data.next;
+          } else {
+            break;
+          }
+        }
+        return acumulados;
+      }
     } catch {
       // Intenta siguiente ruta
     }
@@ -180,6 +205,9 @@ export default function ProgresoScreen() {
     accentText: isDark ? '#BAE6FD' : '#0369A1',
     primary: isDark ? '#38BDF8' : '#0284C7',
     success: '#10B981',
+    danger: isDark ? '#FCA5A5' : '#DC2626',
+    dangerBg: isDark ? 'rgba(239, 68, 68, 0.16)' : '#FEE2E2',
+    dangerBorder: isDark ? 'rgba(239, 68, 68, 0.45)' : '#FCA5A5',
   };
 
   const sombra = {
@@ -194,13 +222,20 @@ export default function ProgresoScreen() {
     try {
       const [listaHist, resPautas] = await Promise.all([
         fetchHistorial(),
-        api.get('/api/pautas/').catch(() => ({ data: [] })),
+        api.get('/api/pautas/').catch(() => null),
       ]);
 
-      const pautasArr = resPautas?.data?.results ?? resPautas?.data ?? [];
+      const pautasArr = resPautas?.data?.results ?? resPautas?.data;
       if (Array.isArray(pautasArr)) {
         setPautas(pautasArr);
         await cacheSet('progreso_pautas', pautasArr);
+      } else {
+        const [cachedPautas, homeCache] = await Promise.all([
+          cacheGet('progreso_pautas'),
+          cacheGet('home'),
+        ]);
+        const respaldoPautas = cachedPautas || homeCache?.pautas;
+        if (Array.isArray(respaldoPautas)) setPautas(respaldoPautas);
       }
 
       if (Array.isArray(listaHist)) {
@@ -210,18 +245,21 @@ export default function ProgresoScreen() {
           return tB - tA;
         });
         setHistorial(ordenados);
+        setSelIdx(null);
         await cacheSet('perfil_historial_eva', ordenados);
       } else {
         const cached = await cacheGet('perfil_historial_eva');
         setHistorial(Array.isArray(cached) ? cached : []);
       }
     } catch {
-      const [cachedHist, cachedPautas] = await Promise.all([
+      const [cachedHist, cachedPautas, homeCache] = await Promise.all([
         cacheGet('perfil_historial_eva'),
         cacheGet('progreso_pautas'),
+        cacheGet('home'),
       ]);
       setHistorial(Array.isArray(cachedHist) ? cachedHist : []);
-      if (Array.isArray(cachedPautas)) setPautas(cachedPautas);
+      const respaldoPautas = cachedPautas || homeCache?.pautas;
+      if (Array.isArray(respaldoPautas)) setPautas(respaldoPautas);
     }
   }, []);
 
@@ -248,6 +286,33 @@ export default function ProgresoScreen() {
     setRefreshing(false);
   };
 
+  const resumen = useMemo(() => {
+    const lista = historial || [];
+    const totalReportes = lista.length;
+    const completas = lista.filter((h) => Boolean(h.completado)).length;
+    const promedioNum =
+      totalReportes > 0 ? lista.reduce((acc, h) => acc + evaDe(h), 0) / totalReportes : null;
+    const infoPromedio = promedioNum !== null ? estadoPorEva(promedioNum) : null;
+
+    const ultimos7 = lista.slice(0, SLOTS).reverse();
+    const n = ultimos7.length;
+    const slots = Array.from({ length: SLOTS }, (_, i) => ultimos7[i - (SLOTS - n)] ?? null);
+
+    let tendencia = null;
+    if (lista.length >= 2) {
+      const delta = evaDe(lista[0]) - evaDe(lista[1]);
+      if (delta < 0) {
+        tendencia = { icon: 'trending-down', color: '#10B981', texto: `${Math.abs(delta)} pt menos que la sesión anterior` };
+      } else if (delta > 0) {
+        tendencia = { icon: 'trending-up', color: '#EF4444', texto: `${delta} pt más que la sesión anterior` };
+      } else {
+        tendencia = { icon: 'trending-neutral', color: '#94A3B8', texto: 'Igual que la sesión anterior' };
+      }
+    }
+
+    return { totalReportes, completas, promedioNum, infoPromedio, ultimos7, n, slots, tendencia };
+  }, [historial]);
+
   if (historial === null) {
     return (
       <ScrollView
@@ -261,32 +326,10 @@ export default function ProgresoScreen() {
     );
   }
 
-  const totalReportes = historial.length;
-  const completas = historial.filter((h) => Boolean(h.completado)).length;
-  const promedioNum =
-    totalReportes > 0 ? historial.reduce((acc, h) => acc + evaDe(h), 0) / totalReportes : null;
-
-  const infoPromedio = promedioNum !== null ? estadoPorEva(promedioNum) : null;
-  const ultimos7 = historial.slice(0, SLOTS).reverse();
-  const n = ultimos7.length;
-  const slots = Array.from({ length: SLOTS }, (_, i) => ultimos7[i - (SLOTS - n)] ?? null);
-
+  const { totalReportes, completas, promedioNum, infoPromedio, ultimos7, n, slots, tendencia } = resumen;
   const idxSel = n > 0 ? Math.min(selIdx ?? n - 1, n - 1) : -1;
   const itemSel = idxSel >= 0 ? ultimos7[idxSel] : null;
   const estSel = itemSel ? estadoPorEva(evaDe(itemSel)) : null;
-
-  let tendencia = null;
-  if (historial.length >= 2) {
-    const delta = evaDe(historial[0]) - evaDe(historial[1]);
-    if (delta < 0) {
-      tendencia = { icon: 'trending-down', color: c.success, texto: `${Math.abs(delta)} pt menos que la sesión anterior` };
-    } else if (delta > 0) {
-      tendencia = { icon: 'trending-up', color: '#EF4444', texto: `${delta} pt más que la sesión anterior` };
-    } else {
-      tendencia = { icon: 'trending-neutral', color: c.textSub, texto: 'Igual que la sesión anterior' };
-    }
-  }
-
   const alturaContenedor = ALTO_VALOR + ALTO_BARRA + ALTO_FECHA;
 
   return (
@@ -539,10 +582,28 @@ export default function ProgresoScreen() {
                       {chips.map((ch, cIdx) => (
                         <View
                           key={cIdx}
-                          style={[styles.detailChip, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}
+                          style={[
+                            styles.detailChip,
+                            {
+                              backgroundColor: ch.alerta ? c.dangerBg : c.surfaceSoft,
+                              borderColor: ch.alerta ? c.dangerBorder : c.border,
+                            },
+                          ]}
                         >
-                          <MaterialCommunityIcons name={ch.icon} size={13} color={c.textSub} />
-                          <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>{ch.text}</Text>
+                          <MaterialCommunityIcons
+                            name={ch.icon}
+                            size={13}
+                            color={ch.alerta ? c.danger : c.textSub}
+                          />
+                          <Text
+                            style={{
+                              color: ch.alerta ? c.danger : c.textSub,
+                              fontSize: 11.5,
+                              fontWeight: ch.alerta ? '700' : '600',
+                            }}
+                          >
+                            {ch.text}
+                          </Text>
                         </View>
                       ))}
                     </View>

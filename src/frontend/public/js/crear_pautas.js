@@ -513,13 +513,15 @@ window.verMultimedia = function (nombre, url) {
     contenedor.style.display = 'flex';
     contenedor.style.minHeight = '250px';
 
+    const esVideo = /\.(mp4|webm|mov)($|\?)/i.test(url) || url.includes('/video/upload/');
+
     if (url.includes('youtube.com') || url.includes('youtu.be')) {
         const videoId = url.includes('youtu.be/')
             ? url.split('youtu.be/')[1].split('?')[0]
             : (url.split('watch?v=')[1] || '').split('&')[0];
-        contenedor.innerHTML = `<iframe width="100%" height="340" src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: block; border: 0;"></iframe>`;
-    } else if (/\.(mp4|webm|mov)($|\?)/i.test(url)) {
-        contenedor.innerHTML = `<video src="${esc(url)}" width="100%" controls autoplay playsinline style="display: block; max-height: 420px; background: #000;">Tu navegador no soporta la reproducción de video.</video>`;
+        contenedor.innerHTML = `<iframe width="100%" height="340" src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&mute=1" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="display: block; border: 0;"></iframe>`;
+    } else if (esVideo) {
+        contenedor.innerHTML = `<video src="${esc(url)}" width="100%" controls autoplay muted playsinline style="display: block; max-height: 420px; background: #000;">Tu navegador no soporta la reproducción de video.</video>`;
     } else {
         contenedor.innerHTML = `<img src="${esc(url)}" alt="${esc(nombre)}" style="max-width: 100%; max-height: 380px; object-fit: contain; padding: 10px;">`;
     }
@@ -570,8 +572,10 @@ window.agregarAlCarrito = function (idEjercicio, dosificacion = null, silencioso
         }
     }
 
-    renderizarCarrito();
-    filtrarYRenderizarEjercicios();
+    if (!silencioso) {
+        renderizarCarrito();
+        filtrarYRenderizarEjercicios();
+    }
 };
 
 window.eliminarDelCarrito = function (index) {
@@ -823,6 +827,10 @@ window.confirmarGuardadoFinal = async function () {
         mostrarToast('El nombre de la pauta no puede quedar vacío.', 'warning');
         return;
     }
+    if (!esSoloPlantilla && !pacienteId) {
+        mostrarToast('Debes seleccionar un paciente antes de guardar.', 'warning');
+        return;
+    }
 
     const btnFinal = document.getElementById('btn-finalizar-prescripcion');
     if (btnFinal) {
@@ -832,17 +840,17 @@ window.confirmarGuardadoFinal = async function () {
 
     const payload = {
         paciente: esSoloPlantilla ? null : Number.parseInt(pacienteId, 10),
-        titulo: esSoloPlantilla && !titulo.toLowerCase().includes('protocolo') ? `[Protocolo] ${titulo}` : titulo,
+        titulo,
         notas,
         frecuencia_semanal: frecuenciaSemanal,
         es_plantilla: esSoloPlantilla,
         guardar_como_plantilla: false,
         ejercicios_detalle: state.carrito.map((item) => ({
             ejercicio: item.ejercicio.id,
-            series: Number.parseInt(item.series, 10) || 3,
-            repeticiones: Number.parseInt(item.repeticiones, 10) || 10,
+            series: aEntero(item.series, 3, 1),
+            repeticiones: aEntero(item.repeticiones, 10, 1),
             unidad_medida: item.unidad_medida || 'REPS',
-            tiempo_descanso_segundos: Number.parseInt(item.descanso, 10) || 60,
+            tiempo_descanso_segundos: aEntero(item.descanso, 60, 0),
         })),
     };
 
@@ -882,6 +890,42 @@ window.confirmarGuardadoFinal = async function () {
         }
     }
 };
+
+try {
+    if (state.pautaEditandoId) {
+        payload.ejercicios = payload.ejercicios_detalle;
+        if (typeof api.actualizarPauta === 'function') {
+            await api.actualizarPauta(state.pautaEditandoId, payload);
+        } else {
+            await api.request(`/pautas/${state.pautaEditandoId}/`, { method: 'PATCH', body: JSON.stringify(payload) });
+        }
+    } else {
+        await api.crearPauta(payload);
+    }
+
+    cerrarModalDosificacion();
+    mostrarToast(
+        state.pautaEditandoId
+            ? '¡Pauta clínica actualizada con éxito!'
+            : esSoloPlantilla
+                ? '¡Protocolo maestro guardado con éxito!'
+                : '¡Pauta clínica creada y asignada con éxito!',
+        'success',
+        1600
+    );
+    setTimeout(() => { window.location.href = 'pautas.html'; }, 900);
+} catch (error) {
+    console.error('Error al guardar pauta:', error);
+    mostrarToast(`Error al guardar: ${error.message || 'Comprueba los datos ingresados.'}`, 'error', 4500);
+    if (btnFinal) {
+        btnFinal.disabled = false;
+        btnFinal.innerHTML = state.pautaEditandoId
+            ? "<i class='bx bx-check-circle'></i> Confirmar Cambios de Pauta"
+            : esSoloPlantilla
+                ? "<i class='bx bx-bookmark-alt'></i> Confirmar y Guardar Plantilla"
+                : "<i class='bx bx-check-circle'></i> Confirmar y Asignar Pauta";
+    }
+}
 
 function aplicarPautaAlFormulario(pauta) {
     const inputNombre = document.getElementById('pauta-nombre');
@@ -955,9 +999,15 @@ async function cargarSelectorPlantillas() {
                     if (checkSoloPlantilla) {
                         checkSoloPlantilla.checked = true;
                         checkSoloPlantilla.dispatchEvent(new Event('change'));
+                        checkSoloPlantilla.disabled = true;
                     }
                     if (h2) h2.textContent = `Editar Plantilla Maestra #${editarId}`;
                 } else {
+                    if (checkSoloPlantilla) {
+                        checkSoloPlantilla.checked = false;
+                        checkSoloPlantilla.dispatchEvent(new Event('change'));
+                        checkSoloPlantilla.disabled = true;
+                    }
                     if (selectPac && pautaEditar.paciente) {
                         const idPac = typeof pautaEditar.paciente === 'object' ? pautaEditar.paciente.id : pautaEditar.paciente;
                         selectPac.value = String(idPac);
@@ -970,8 +1020,8 @@ async function cargarSelectorPlantillas() {
         }
     } catch (error) {
         console.error('Error al cargar selector de plantillas:', error);
-    }               
-}       
+    }
+}
 
 
 async function cargarSelectorPacientes() {

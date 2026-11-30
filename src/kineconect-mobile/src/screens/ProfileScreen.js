@@ -4,15 +4,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useState } from 'react';
 import {
-  Alert,
   LayoutAnimation,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Switch,
   TouchableOpacity,
-  UIManager,
   View,
 } from 'react-native';
 import { Button, Text, TextInput, useTheme } from 'react-native-paper';
@@ -22,10 +19,6 @@ import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { cacheGet, cacheSet } from '../services/offline';
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -62,9 +55,15 @@ function capitalizarTexto(texto) {
     .join(' ');
 }
 
-function resolverKinesiologo(me) {
+function resolverKinesiologo(me, pautas = []) {
   const k = me?.kinesiologo;
-  if (!k && !me?.kinesiologo_nombre) return { asignado: false, nombre: '' };
+  const pautaConKine = Array.isArray(pautas)
+    ? pautas.find((p) => p?.kinesiologo_nombre || p?.kinesiologo)
+    : null;
+
+  if (!k && !me?.kinesiologo_nombre && !pautaConKine) {
+    return { asignado: false, nombre: '' };
+  }
 
   let nombre = '';
   if (typeof k === 'string') {
@@ -73,7 +72,9 @@ function resolverKinesiologo(me) {
     const full = `${k.first_name || ''} ${k.last_name || ''}`.trim();
     nombre = (k.nombre_completo || k.nombre || full || k.username || '').trim();
   }
-  if (!nombre && me?.kinesiologo_nombre) nombre = String(me.kinesiologo_nombre).trim();
+  if (!nombre) {
+    nombre = String(me?.kinesiologo_nombre || pautaConKine?.kinesiologo_nombre || '').trim();
+  }
 
   return {
     asignado: true,
@@ -89,6 +90,7 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
 
   const [me, setMe] = useState(null);
+  const [pautasCache, setPautasCache] = useState([]);
   const [recordatorioActivo, setRecordatorioActivo] = useState(true);
   const [horaRecordatorio, setHoraRecordatorio] = useState('18:30');
   const [seccionAbierta, setSeccionAbierta] = useState(null);
@@ -101,6 +103,7 @@ export default function ProfileScreen() {
   const [nueva, setNueva] = useState('');
   const [verClaves, setVerClaves] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [avisoModal, setAvisoModal] = useState(null);
 
   const toggleSeccion = (key) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -121,13 +124,19 @@ export default function ProfileScreen() {
           // Ignora errores de almacenamiento local
         }
 
+        const homeCache = await cacheGet('home');
+        if (Array.isArray(homeCache?.pautas)) {
+          setPautasCache(homeCache.pautas);
+        }
+
         try {
           const resMe = await api.get('/api/me/');
           setMe(resMe.data);
           await cacheSet('me', resMe.data);
         } catch {
-          const cached = await cacheGet('me');
-          if (cached) setMe(cached);
+          const cachedMe = await cacheGet('me');
+          const respaldo = cachedMe || homeCache?.me;
+          if (respaldo) setMe(respaldo);
         }
       })();
     }, [])
@@ -146,10 +155,11 @@ export default function ProfileScreen() {
       }
 
       if (finalStatus !== 'granted') {
-        Alert.alert(
-          'Permiso de notificaciones',
-          'Activa las notificaciones en los ajustes de tu teléfono para recibir el aviso diario.'
-        );
+        setAvisoModal({
+          titulo: 'Permiso de notificaciones',
+          mensaje: 'Activa las notificaciones en los ajustes de tu teléfono para recibir el aviso diario.',
+          tipo: 'warning',
+        });
         return;
       }
 
@@ -198,27 +208,58 @@ export default function ProfileScreen() {
 
   const cambiar = async () => {
     if (!actual || !nueva) {
-      Alert.alert('Atención', 'Por favor completa ambos campos de contraseña.');
+      setAvisoModal({
+        titulo: 'Campos incompletos',
+        mensaje: 'Por favor completa ambos campos de contraseña.',
+        tipo: 'warning',
+      });
       return;
     }
+    if (nueva.length < 6) {
+      setAvisoModal({
+        titulo: 'Contraseña muy corta',
+        mensaje: 'La nueva contraseña debe tener al menos 6 caracteres.',
+        tipo: 'warning',
+      });
+      return;
+    }
+    if (actual === nueva) {
+      setAvisoModal({
+        titulo: 'Sin cambios',
+        mensaje: 'La nueva contraseña debe ser diferente a la contraseña actual.',
+        tipo: 'warning',
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       await api.post('/api/cambiar-password/', { actual, nueva });
       setActual('');
       setNueva('');
-      Alert.alert('Listo', 'Tu contraseña fue actualizada correctamente.');
+      setSeccionAbierta(null);
+      setAvisoModal({
+        titulo: 'Contraseña actualizada',
+        mensaje: 'Tu contraseña de acceso fue actualizada correctamente.',
+        tipo: 'success',
+      });
     } catch (e) {
-      Alert.alert('Error', e.response?.data?.detail || 'No se pudo cambiar la contraseña.');
+      setAvisoModal({
+        titulo: 'No se pudo actualizar',
+        mensaje: e.response?.data?.detail || 'Verifica tu contraseña actual e inténtalo nuevamente.',
+        tipo: 'danger',
+      });
     } finally {
       setSaving(false);
     }
   };
 
   const handleSupport = () => {
-    Alert.alert(
-      'Centro de Ayuda',
-      'Comunícate con tu centro kinesiológico al +56 9 1234 5678 o al correo soporte@kineconect.cl'
-    );
+    setAvisoModal({
+      titulo: 'Centro de Ayuda',
+      mensaje: 'Comunícate con tu centro kinesiológico al +56 9 1234 5678 o al correo soporte@kineconect.cl',
+      tipo: 'info',
+    });
   };
 
   const c = {
@@ -231,6 +272,9 @@ export default function ProfileScreen() {
     accentBg: isDark ? '#082F49' : '#E0F2FE',
     accentText: isDark ? '#38BDF8' : '#0369A1',
     primary: isDark ? '#38BDF8' : '#0284C7',
+    success: '#10B981',
+    warning: '#F59E0B',
+    danger: isDark ? '#FCA5A5' : '#DC2626',
     logoutBg: isDark ? '#450A0A' : '#FEF2F2',
     logoutBorder: isDark ? '#7F1D1D' : '#FECACA',
     logoutText: isDark ? '#F87171' : '#DC2626',
@@ -246,8 +290,17 @@ export default function ProfileScreen() {
     .map((p) => p.charAt(0).toUpperCase())
     .join('');
 
-  const infoKine = resolverKinesiologo(me);
+  const infoKine = resolverKinesiologo(me, pautasCache);
   const labelTemaActual = mode === 'light' ? 'Claro' : mode === 'dark' ? 'Oscuro' : 'Auto';
+
+  const colorAviso =
+    avisoModal?.tipo === 'danger'
+      ? c.danger
+      : avisoModal?.tipo === 'warning'
+        ? c.warning
+        : avisoModal?.tipo === 'success'
+          ? c.success
+          : c.primary;
 
   return (
     <View style={[styles.mainWrapper, { paddingTop: insets.top, backgroundColor: c.bg }]}>
@@ -671,6 +724,36 @@ export default function ProfileScreen() {
                 style={{ flex: 1, borderRadius: 12 }}
               >
                 Confirmar
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal de Avisos Oscuro */}
+      <Modal
+        visible={Boolean(avisoModal)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAvisoModal(null)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { backgroundColor: c.surface, borderColor: c.border, gap: 10 }]}>
+            <Text style={{ color: colorAviso, fontSize: 17, fontWeight: '800' }}>
+              {avisoModal?.titulo}
+            </Text>
+            <Text style={{ color: c.textMain, fontSize: 14, lineHeight: 20 }}>
+              {avisoModal?.mensaje}
+            </Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 6 }}>
+              <Button
+                mode="contained"
+                onPress={() => setAvisoModal(null)}
+                buttonColor={colorAviso}
+                textColor={isDark ? '#0F172A' : '#FFFFFF'}
+                style={{ borderRadius: 12 }}
+              >
+                Entendido
               </Button>
             </View>
           </View>

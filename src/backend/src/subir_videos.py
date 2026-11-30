@@ -32,6 +32,7 @@ ALIAS_CLAVES = {
     "rotacion externa hombro band": "rotacion externa de hombro con banda elastica",
 }
 
+
 def norm(txt):
     sin_tildes = "".join(
         c for c in unicodedata.normalize("NFD", str(txt).lower())
@@ -52,8 +53,9 @@ for archivo in sorted(CARPETA_VIDEOS.glob("*.mp4")):
         print(f"[OMITIDO] Sin match para: {archivo.name} (clave: '{clave}')")
         continue
 
-    if ej.video:
-        print(f"[YA TIENE VIDEO] {ej.nombre} -> {ej.video.name}")
+    ruta_actual = str(ej.video).strip() if ej.video else ""
+    if ruta_actual.startswith("media/") or ruta_actual.startswith("http"):
+        print(f"[OMITIDO - YA EN CLOUDINARY] {ej.nombre} -> {ruta_actual}")
         continue
 
     with open(archivo, "rb") as f:

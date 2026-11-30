@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Button, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmptyState from '../components/EmptyState';
@@ -192,6 +192,7 @@ async function fetchTodosLosEjercicios() {
 function VideoMedia({ uri }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
+    p.muted = true;
   });
   return <VideoView player={player} style={styles.media} nativeControls contentFit="contain" />;
 }
@@ -261,10 +262,11 @@ export default function PautaDetailScreen({ route, navigation }) {
   const [ejecucionTotal, setEjecucionTotal] = useState(0);
   const [ejecucionPausada, setEjecucionPausada] = useState(false);
 
-  // Modal de cierre / emergencia
+  // Modal de cierre / emergencia y avisos oscuros
   const [evaOpen, setEvaOpen] = useState(false);
   const [detencionPorDolor, setDetencionPorDolor] = useState(false);
   const [sending, setSending] = useState(false);
+  const [avisoModal, setAvisoModal] = useState(null);
 
   const cargar = useCallback(async () => {
     setError(false);
@@ -282,13 +284,13 @@ export default function PautaDetailScreen({ route, navigation }) {
       const rawFb = resFb?.data?.results ?? resFb?.data ?? [];
       const filtradas = Array.isArray(rawFb)
         ? ordenarRespuestasRecientes(
-            rawFb.filter(
-              (item) =>
-                Number(item?.pauta) === Number(id) &&
-                item?.respuesta_kinesiologo &&
-                String(item.respuesta_kinesiologo).trim().length > 0,
-            ),
-          )
+          rawFb.filter(
+            (item) =>
+              Number(item?.pauta) === Number(id) &&
+              item?.respuesta_kinesiologo &&
+              String(item.respuesta_kinesiologo).trim().length > 0,
+          ),
+        )
         : [];
       setRespuestasPauta(filtradas);
       cacheSet(`pauta_feedback_${id}`, filtradas);
@@ -379,7 +381,7 @@ export default function PautaDetailScreen({ route, navigation }) {
     });
   }, [pauta, catalogoMap]);
 
-  // Efecto para temporizador de descanso
+  // Efecto para temporizador de descanso entre series
   useEffect(() => {
     if (descansoRestante === null) return;
     if (descansoRestante <= 0) {
@@ -410,7 +412,9 @@ export default function PautaDetailScreen({ route, navigation }) {
     return () => clearTimeout(timer);
   }, [tiempoEjecucionRestante, ejecucionPausada, ejercicios, indiceActual]);
 
+  // Reinicia cronómetros y scroll al cambiar de ejercicio o vista
   useEffect(() => {
+    setDescansoRestante(null);
     setTiempoEjecucionRestante(null);
     setEjecucionPausada(false);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
@@ -505,22 +509,31 @@ export default function PautaDetailScreen({ route, navigation }) {
   const solicitarFinalizarRutina = () => {
     if (esSoloConsulta) return;
     if (seriesCompletadas === 0) {
-      Alert.alert(
-        'Aún no registras series',
-        'Completa al menos una serie antes de finalizar la sesión, o usa el botón inferior si sentiste dolor agudo.',
-      );
+      setAvisoModal({
+        titulo: 'Aún no registras series',
+        mensaje: 'Completa al menos una serie antes de finalizar la sesión, o usa el botón inferior si sentiste dolor agudo.',
+        tipo: 'info',
+        acciones: [{ texto: 'Entendido', onPress: () => setAvisoModal(null) }],
+      });
       return;
     }
     if (!rutinaCompleta) {
       const faltantes = totalSeries - seriesCompletadas;
-      Alert.alert(
-        'Tienes series pendientes',
-        `Aún te faltan ${faltantes} ${faltantes === 1 ? 'serie' : 'series'} por completar. ¿Deseas finalizar la rutina de todas formas?`,
-        [
-          { text: 'Seguir entrenando', style: 'cancel' },
-          { text: 'Finalizar igual', onPress: abrirEvaluacionNormal },
+      setAvisoModal({
+        titulo: 'Tienes series pendientes',
+        mensaje: `Aún te faltan ${faltantes} ${faltantes === 1 ? 'serie' : 'series'} por completar. ¿Deseas finalizar la rutina de todas formas?`,
+        tipo: 'warning',
+        acciones: [
+          { texto: 'Seguir entrenando', secundario: true, onPress: () => setAvisoModal(null) },
+          {
+            texto: 'Finalizar igual',
+            onPress: () => {
+              setAvisoModal(null);
+              abrirEvaluacionNormal();
+            },
+          },
         ],
-      );
+      });
       return;
     }
     abrirEvaluacionNormal();
@@ -562,29 +575,38 @@ export default function PautaDetailScreen({ route, navigation }) {
           ? 'Tu kinesiólogo ya recibió este reporte.'
           : 'Sin conexión: se enviará automáticamente en cuanto recuperes señal.';
 
+      const cerrarYVolver = () => {
+        setAvisoModal(null);
+        navigation.goBack();
+      };
+
       if (esEmergencia || evaNivel >= 7) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert(
-          `Sesión Detenida · Alerta Clínica (EVA ${evaNivel}/10)`,
-          `Registramos la detención en "${ejActual?.nombre || 'tu ejercicio'}". ${estadoEnvioTexto}\n\nSuspende los ejercicios por hoy. Recuerda que KineConnect realiza seguimiento asincrónico y no reemplaza atención médica de urgencia 24/7.`,
-          [{ text: 'Entendido', onPress: () => navigation.goBack() }],
-        );
+        setAvisoModal({
+          titulo: `Sesión Detenida · Alerta Clínica (EVA ${evaNivel}/10)`,
+          mensaje: `Registramos la detención en "${ejActual?.nombre || 'tu ejercicio'}". ${estadoEnvioTexto}\n\nSuspende los ejercicios por hoy. Recuerda que KineConnect realiza seguimiento asincrónico y no reemplaza atención médica de urgencia 24/7.`,
+          tipo: 'danger',
+          acciones: [{ texto: 'Entendido', onPress: cerrarYVolver }],
+        });
       } else if (evaNivel >= 6) {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        Alert.alert(
-          `Dolor Elevado Registrado (EVA ${evaNivel}/10)`,
-          `Se envió una alerta clínica para revisar la carga de tu pauta. ${estadoEnvioTexto}\n\nEvita forzar repeticiones adicionales hoy si persiste la molestia.`,
-          [{ text: 'Entendido', onPress: () => navigation.goBack() }],
-        );
+        setAvisoModal({
+          titulo: `Dolor Elevado Registrado (EVA ${evaNivel}/10)`,
+          mensaje: `Se envió una alerta clínica para revisar la carga de tu pauta. ${estadoEnvioTexto}\n\nEvita forzar repeticiones adicionales hoy si persiste la molestia.`,
+          tipo: 'warning',
+          acciones: [{ texto: 'Entendido', onPress: cerrarYVolver }],
+        });
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        Alert.alert(
-          '¡Sesión registrada!',
-          estado === 'enviado'
-            ? 'Tu sesión diaria quedó completada. Podrás realizar la siguiente sesión mañana.'
-            : 'Sin conexión: se enviará automáticamente cuando recuperes señal.',
-          [{ text: 'Listo', onPress: () => navigation.goBack() }],
-        );
+        setAvisoModal({
+          titulo: '¡Sesión registrada!',
+          mensaje:
+            estado === 'enviado'
+              ? 'Tu sesión diaria quedó completada. Podrás realizar la siguiente sesión mañana.'
+              : 'Sin conexión: se enviará automáticamente cuando recuperes señal.',
+          tipo: 'success',
+          acciones: [{ texto: 'Listo', onPress: cerrarYVolver }],
+        });
       }
     } catch (err) {
       const data = err?.response?.data;
@@ -601,7 +623,12 @@ export default function PautaDetailScreen({ route, navigation }) {
           detalle = primerValor;
         }
       }
-      Alert.alert('No se pudo enviar el reporte', detalle);
+      setAvisoModal({
+        titulo: 'No se pudo enviar el reporte',
+        mensaje: detalle,
+        tipo: 'danger',
+        acciones: [{ texto: 'Cerrar', onPress: () => setAvisoModal(null) }],
+      });
     } finally {
       setSending(false);
     }
@@ -643,6 +670,43 @@ export default function PautaDetailScreen({ route, navigation }) {
     );
   };
 
+  const renderAvisoModal = () => {
+    if (!avisoModal) return null;
+    const colorAcento =
+      avisoModal.tipo === 'danger'
+        ? c.danger
+        : avisoModal.tipo === 'warning'
+          ? c.warning
+          : avisoModal.tipo === 'success'
+            ? c.success
+            : c.primary;
+
+    return (
+      <Modal transparent animationType="fade" visible={Boolean(avisoModal)} onRequestClose={() => setAvisoModal(null)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.78)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: c.surface, borderColor: c.border, borderWidth: 1, borderRadius: 20, padding: 20, gap: 12 }}>
+            <Text style={{ color: colorAcento, fontSize: 17, fontWeight: '800' }}>{avisoModal.titulo}</Text>
+            <Text style={{ color: c.textMain, fontSize: 14.5, lineHeight: 21 }}>{avisoModal.mensaje}</Text>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 6 }}>
+              {(avisoModal.acciones || []).map((acc, i) => (
+                <Button
+                  key={i}
+                  mode={acc.secundario ? 'outlined' : 'contained'}
+                  onPress={acc.onPress}
+                  buttonColor={acc.secundario ? undefined : colorAcento}
+                  textColor={acc.secundario ? c.textMain : isDark ? '#0F172A' : '#FFFFFF'}
+                  style={{ borderRadius: 12, borderColor: c.border }}
+                >
+                  {acc.texto}
+                </Button>
+              ))}
+            </View>
+          </View>
+        </View>
+      </Modal>
+    );
+  };
+
   /* ═════════ VISTA GUIADA ═════════ */
   if (modoGuiado && totalEjercicios > 0) {
     const ej = ejercicios[indiceActual] || ejercicios[0];
@@ -653,11 +717,9 @@ export default function PautaDetailScreen({ route, navigation }) {
     const sufijoUnidad = esPorTiempo ? 'seg' : 'reps';
     const textoBoton = isDark ? '#0F172A' : '#FFFFFF';
 
-    // Escala tipográfica accesible (Adulto Mayor)
-   const escala = prefs.fontScale || 1;
-const sizeTituloPaso = Math.round((textoGrande ? 16.5 : 14.5) * escala);
-const sizeTextoPaso = Math.round((textoGrande ? 17.5 : 15) * escala);
-const lineTextoPaso = Math.round((textoGrande ? 26 : 22.5) * escala);
+    const sizeTituloPaso = textoGrande ? 16.5 : 14.5;
+    const sizeTextoPaso = textoGrande ? 17.5 : 15;
+    const lineTextoPaso = textoGrande ? 26 : 22.5;
 
     return (
       <View style={[styles.screen, { backgroundColor: c.bg }]}>
@@ -1048,6 +1110,8 @@ const lineTextoPaso = Math.round((textoGrande ? 26 : 22.5) * escala);
           modoEmergencia={detencionPorDolor}
           ejercicioActual={ej.nombre}
         />
+
+        {renderAvisoModal()}
       </View>
     );
   }
@@ -1249,6 +1313,8 @@ const lineTextoPaso = Math.round((textoGrande ? 26 : 22.5) * escala);
         sending={sending}
         modoEmergencia={detencionPorDolor}
       />
+
+      {renderAvisoModal()}
     </View>
   );
 }

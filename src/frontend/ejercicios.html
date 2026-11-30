@@ -23,7 +23,8 @@
         }
     </style>
     <link rel="stylesheet" href="public/css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet"
+        integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
         .seccion-header-acordeon {
             display: flex;
@@ -38,13 +39,16 @@
             border: 1px solid var(--gris-200);
             transition: background 0.15s ease, border-color 0.15s ease;
         }
+
         .seccion-header-acordeon:hover {
             border-color: #0284c7;
         }
+
         [data-theme="dark"] .seccion-header-acordeon {
             background: #0f1929;
             border-color: #24344d;
         }
+
         .letra-pill-btn {
             min-width: 30px;
             height: 28px;
@@ -58,32 +62,38 @@
             cursor: pointer;
             transition: all 0.14s ease;
         }
+
         .letra-pill-btn:hover,
         .letra-pill-btn.activa {
             background: #0284c7;
             border-color: #0284c7;
             color: #ffffff;
         }
+
         [data-theme="dark"] .letra-pill-btn {
             background: #162236;
             border-color: #24344d;
             color: #f8fafc;
         }
+
         [data-theme="dark"] .letra-pill-btn.activa {
             background: #0284c7;
             border-color: #0284c7;
             color: #ffffff;
         }
+
         .btn-prescribir-card {
             background: #e0f2fe !important;
             border: 1px solid #7dd3fc !important;
             color: #0369a1 !important;
             font-weight: 700 !important;
         }
+
         .btn-prescribir-card:hover {
             background: #bae6fd !important;
             color: #0c4a6e !important;
         }
+
         [data-theme="dark"] .btn-prescribir-card {
             background: rgba(14, 165, 233, 0.16) !important;
             border-color: rgba(56, 189, 248, 0.4) !important;
@@ -107,11 +117,14 @@
                     </a>
                 </div>
 
-                <div class="card" style="margin-bottom: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="card"
+                    style="margin-bottom: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
 
-                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
                         <div style="position: relative; flex: 1 1 320px; min-width: 240px;">
-                            <i class='bx bx-search' style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gris-400); font-size: 1.05rem; pointer-events: none;"></i>
+                            <i class='bx bx-search'
+                                style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gris-400); font-size: 1.05rem; pointer-events: none;"></i>
                             <input type="text" id="input-buscar-catalogo"
                                 aria-label="Buscar ejercicio por nombre, zona o condición"
                                 placeholder="Buscar ejercicio por nombre, zona o condición..."
@@ -123,8 +136,7 @@
                                 <i class='bx bx-video'></i> Solo con video
                             </button>
 
-                            <select id="select-orden-catalogo"
-                                aria-label="Modo de visualización"
+                            <select id="select-orden-catalogo" aria-label="Modo de visualización"
                                 title="Modo de visualización"
                                 style="padding: 7px 12px; border-radius: 8px; border: 1px solid var(--gris-200); font-size: 0.83rem; font-weight: 600; color: var(--azul-900); background: #fff; cursor: pointer;">
                                 <option value="zona">Agrupado por Zona</option>
@@ -132,59 +144,80 @@
                                 <option value="video">Con Video primero</option>
                             </select>
 
-                            <button type="button" id="btn-limpiar-filtros" class="btn btn-secondary btn-sm" style="display: none;">
+                            <button type="button" id="btn-limpiar-filtros" class="btn btn-secondary btn-sm"
+                                style="display: none;">
                                 <i class='bx bx-reset'></i> Limpiar
                             </button>
                         </div>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
-                        <span style="font-size: 0.83rem; font-weight: 700; color: var(--azul-900); margin-right: 4px; white-space: nowrap;">
+                    <div
+                        style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
+                        <span
+                            style="font-size: 0.83rem; font-weight: 700; color: var(--azul-900); margin-right: 4px; white-space: nowrap;">
                             <i class='bx bx-body'></i> Zona:
                         </span>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="filtros-zonas-container">
-                            <button type="button" class="filtro-biomecanico-pill activo-todos" data-zona="todos">Todas</button>
+                            <button type="button" class="filtro-biomecanico-pill activo-todos"
+                                data-zona="todos">Todas</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="cuello">Cuello</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="hombro">Hombro</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-zona="brazos">Brazos / Muñeca</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="brazos">Brazos /
+                                Muñeca</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="pecho">Pecho</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="espalda">Espalda</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="core">Core</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-zona="cadera">Cadera / Glúteos</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="cadera">Cadera /
+                                Glúteos</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="piernas">Piernas</button>
                             <button type="button" class="filtro-biomecanico-pill" data-zona="rodilla">Rodilla</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-zona="tobillo">Tobillo / Pie</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-zona="tobillo">Tobillo /
+                                Pie</button>
                         </div>
                     </div>
 
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
-                        <span style="font-size: 0.83rem; font-weight: 700; color: #0369a1; margin-right: 4px; white-space: nowrap;">
+                    <div
+                        style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
+                        <span
+                            style="font-size: 0.83rem; font-weight: 700; color: #0369a1; margin-right: 4px; white-space: nowrap;">
                             <i class='bx bx-plus-medical'></i> Área Clínica:
                         </span>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="filtros-clinicos-container">
-                            <button type="button" class="filtro-biomecanico-pill activo-todos" data-area="todos">Todas</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="general">Rehabilitación General</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="traumatologia">Traumatología</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="neurologia">Neurorehabilitación</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="post operatorio">Post-Operatorio</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="cardiorrespiratorio">Cardiorrespiratorio</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="geriatria">Adulto Mayor</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-area="inmunologia">Inmunología / VIH-SIDA</button>
+                            <button type="button" class="filtro-biomecanico-pill activo-todos"
+                                data-area="todos">Todas</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="general">Rehabilitación
+                                General</button>
+                            <button type="button" class="filtro-biomecanico-pill"
+                                data-area="traumatologia">Traumatología</button>
+                            <button type="button" class="filtro-biomecanico-pill"
+                                data-area="neurologia">Neurorehabilitación</button>
+                            <button type="button" class="filtro-biomecanico-pill"
+                                data-area="post operatorio">Post-Operatorio</button>
+                            <button type="button" class="filtro-biomecanico-pill"
+                                data-area="cardiorrespiratorio">Cardiorrespiratorio</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="geriatria">Adulto
+                                Mayor</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-area="inmunologia">Inmunología /
+                                VIH-SIDA</button>
                         </div>
                     </div>
 
-                    <div id="barra-filtro-letras" style="display: none; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
+                    <div id="barra-filtro-letras"
+                        style="display: none; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--gris-100);">
                         <span style="font-size: 0.82rem; font-weight: 700; color: var(--azul-900); margin-right: 4px;">
                             <i class='bx bx-sort-a-z'></i> Letra:
                         </span>
                         <div id="contenedor-pills-letras" style="display: flex; gap: 5px; flex-wrap: wrap;"></div>
                     </div>
 
-                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 10px; border-top: 1px solid var(--gris-100);">
-                        <span id="contador-resultados-catalogo" style="font-size: 0.83rem; font-weight: 600; color: var(--gris-600);">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 10px; border-top: 1px solid var(--gris-100);">
+                        <span id="contador-resultados-catalogo"
+                            style="font-size: 0.83rem; font-weight: 600; color: var(--gris-600);">
                             Cargando ejercicios...
                         </span>
-                        <button type="button" id="btn-toggle-secciones" class="btn btn-secondary btn-sm" style="display: none; font-size: 0.78rem; padding: 4px 10px;">
+                        <button type="button" id="btn-toggle-secciones" class="btn btn-secondary btn-sm"
+                            style="display: none; font-size: 0.78rem; padding: 4px 10px;">
                             <i class='bx bx-collapse-vertical'></i> Contraer secciones
                         </button>
                     </div>
@@ -217,12 +250,14 @@
         style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
         <div class="card" style="width: 100%; max-width: 720px; padding: 20px; position: relative;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
-                <h3 id="modal-video-titulo" style="margin: 0; color: var(--azul-900); font-size: 1.1rem;">Demostración</h3>
+                <h3 id="modal-video-titulo" style="margin: 0; color: var(--azul-900); font-size: 1.1rem;">Demostración
+                </h3>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalVideo()">
                     <i class='bx bx-x'></i> Cerrar
                 </button>
             </div>
-            <video id="reproductor-ejercicio" controls playsinline style="width: 100%; max-height: 70vh; border-radius: 8px; background: #000;">
+            <video id="reproductor-ejercicio" controls muted playsinline
+                style="width: 100%; max-height: 70vh; border-radius: 8px; background: #000;">
                 Tu navegador no soporta la reproducción de video MP4.
             </video>
         </div>
@@ -230,10 +265,13 @@
 
     <div id="modal-info-ejercicio" role="dialog" aria-modal="true" aria-labelledby="modal-info-titulo"
         style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
-        <div class="card" style="width: 100%; max-width: 560px; padding: 24px; position: relative; max-height: 85vh; overflow-y: auto;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--gris-100);">
+        <div class="card"
+            style="width: 100%; max-width: 560px; padding: 24px; position: relative; max-height: 85vh; overflow-y: auto;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--gris-100);">
                 <div>
-                    <h3 id="modal-info-titulo" style="margin: 0 0 8px 0; color: var(--azul-900); font-size: 1.15rem;">Información del Ejercicio</h3>
+                    <h3 id="modal-info-titulo" style="margin: 0 0 8px 0; color: var(--azul-900); font-size: 1.15rem;">
+                        Información del Ejercicio</h3>
                     <div id="modal-info-badges" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
                 </div>
                 <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalInfo()">
@@ -393,10 +431,11 @@
             document.getElementById('modal-video-titulo').textContent = titulo || 'Demostración';
 
             videoEl.pause();
+            videoEl.muted = true;
             videoEl.src = url;
             videoEl.load();
             modal.style.display = 'flex';
-            videoEl.play().catch(() => {});
+            videoEl.play().catch(() => { });
         }
 
         function cerrarModalVideo() {
@@ -647,6 +686,19 @@
             contenedor.appendChild(fragment);
         }
 
+        const ALIAS_FILTRO_ZONA = {
+            cuello: ['cuello', 'cervical'],
+            hombro: ['hombro', 'escapul'],
+            brazos: ['brazo', 'muneca', 'mano', 'antebrazo', 'biceps'],
+            pecho: ['pecho', 'pectoral', 'torax', 'costal'],
+            espalda: ['espalda', 'dorsal', 'toracic'],
+            core: ['core', 'lumbar', 'abdomen', 'pelv'],
+            cadera: ['cadera', 'gluteo'],
+            piernas: ['pierna', 'cuadriceps', 'isquio', 'muslo', 'rodilla'],
+            rodilla: ['rodilla', 'cuadriceps'],
+            tobillo: ['tobillo', 'pie', 'pantorrilla', 'gemelo'],
+        };
+
         function aplicarFiltros() {
             const termino = normalizarTexto(document.getElementById('input-buscar-catalogo')?.value || '');
             const hayFiltros = state.zona !== 'todos' || state.area !== 'todos' || state.letra !== 'todas' || state.soloVideo || Boolean(termino);
@@ -662,9 +714,8 @@
                 const patron = normalizarTexto(item.patron_movimiento || item.patron);
                 const listaAreasNorm = obtenerAreasEjercicio(item).map(normalizarTexto);
 
-                const coincideZona = state.zona === 'todos' || (state.zona === 'cadera'
-                    ? grupo.includes('cadera') || grupo.includes('gluteo')
-                    : grupo.includes(zonaClave));
+                const clavesZona = ALIAS_FILTRO_ZONA[state.zona] || [zonaClave];
+                const coincideZona = state.zona === 'todos' || clavesZona.some((c) => grupo.includes(c));
                 const coincideArea = state.area === 'todos' || listaAreasNorm.some((a) => a.includes(areaClave));
                 const coincideVideo = !state.soloVideo || Boolean(resolverUrlVideo(item));
                 const coincideTexto = !termino || nombre.includes(termino) || grupo.includes(termino) || patron.includes(termino) || listaAreasNorm.some((a) => a.includes(termino));

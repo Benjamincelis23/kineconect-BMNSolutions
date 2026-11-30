@@ -7,11 +7,21 @@ import { Button, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmptyState from '../components/EmptyState';
 import Skeleton from '../components/Skeleton';
+import { useAccessibility } from '../context/AccessibilityContext';
 import api from '../services/api';
 import { cacheGet, cacheSet, contarPendientesCola, vaciarCola } from '../services/offline';
 
 const CACHE_KEY_VISTAS = 'respuestas_kine_vistas_v1';
 const CACHE_KEY_OCULTAS = 'respuestas_kine_ocultas_v1';
+
+const MENSAJES_MOTIVACIONALES = [
+  { texto: '¡Cada repetición cuenta en tu recuperación!', emoji: '💪' },
+  { texto: 'Un día más de progreso para sentirte mejor.', emoji: '🚀' },
+  { texto: 'La constancia es la clave de tu bienestar.', emoji: '✨' },
+  { texto: 'Tu cuerpo te va a agradecer este esfuerzo.', emoji: '🙌' },
+  { texto: 'Paso a paso vuelves a tu mejor versión.', emoji: '🔥' },
+  { texto: 'Hoy es un gran día para avanzar en tu pauta.', emoji: '🏃‍♂️' },
+];
 
 function obtenerClaveRespuesta(item, idx = 0) {
   const idBase = item?.id != null ? String(item.id) : `idx_${idx}`;
@@ -51,10 +61,7 @@ function obtenerPautaIdRespuesta(item) {
   if (item.pauta && typeof item.pauta === 'object' && item.pauta.id != null) {
     return item.pauta.id;
   }
-  if (item.pauta_id != null) {
-    return item.pauta_id;
-  }
-  return null;
+  return item.pauta_id ?? null;
 }
 
 function ordenarRespuestasRecientes(items = []) {
@@ -91,21 +98,6 @@ function combinarRespuestasKine(listaFeedback = [], listaPautas = []) {
             nivel_dolor: ult.nivel_dolor_reportado ?? 0,
             respuesta_kinesiologo: ult.respuesta,
             fecha_respuesta: ult.fecha_respuesta,
-          });
-        }
-      }
-      if (p?.notas && String(p.notas).trim().length > 0) {
-        const keyNota = `nota_${p.id}_${p.actualizado_en || p.creado_en || ''}`;
-        if (!mapa.has(keyNota)) {
-          mapa.set(keyNota, {
-            id: keyNota,
-            pauta: p.id,
-            pauta_titulo: p.titulo,
-            kinesiologo_nombre: p.kinesiologo_nombre,
-            nivel_dolor: 0,
-            respuesta_kinesiologo: String(p.notas).trim(),
-            fecha_respuesta: p.actualizado_en || p.creado_en || '',
-            esIndicacionPauta: true,
           });
         }
       }
@@ -148,6 +140,7 @@ export default function HomeScreen({ navigation }) {
   const theme = useTheme();
   const isDark = theme.dark;
   const { openPanel } = useAccessibility();
+
   const [me, setMe] = useState(null);
   const [pautas, setPautas] = useState(null);
   const [respuestasKine, setRespuestasKine] = useState([]);
@@ -245,25 +238,16 @@ export default function HomeScreen({ navigation }) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const nuevasOcultas = { ...respuestasOcultas };
     listaConClave.forEach(({ clave }) => {
-      if (respuestasVistas[clave]) {
-        nuevasOcultas[clave] = true;
-      }
+      if (respuestasVistas[clave]) nuevasOcultas[clave] = true;
     });
     setRespuestasOcultas(nuevasOcultas);
     await cacheSet(CACHE_KEY_OCULTAS, nuevasOcultas);
   };
 
-  const mensajeMotivacional = useMemo(() => {
-    const mensajes = [
-      { texto: '¡Cada repetición cuenta en tu recuperación!', emoji: '💪' },
-      { texto: 'Un día más de progreso para sentirte mejor.', emoji: '🚀' },
-      { texto: 'La constancia es la clave de tu bienestar.', emoji: '✨' },
-      { texto: 'Tu cuerpo te va a agradecer este esfuerzo.', emoji: '🙌' },
-      { texto: 'Paso a paso vuelves a tu mejor versión.', emoji: '🔥' },
-      { texto: 'Hoy es un gran día para avanzar en tu pauta.', emoji: '🏃‍♂️' },
-    ];
-    return mensajes[Math.floor(Math.random() * mensajes.length)];
-  }, []);
+  const mensajeMotivacional = useMemo(
+    () => MENSAJES_MOTIVACIONALES[new Date().getDate() % MENSAJES_MOTIVACIONALES.length],
+    [],
+  );
 
   if (error) {
     return (
@@ -312,9 +296,9 @@ export default function HomeScreen({ navigation }) {
 
   const sesionesSemana = pautasConConteo.length > 0
     ? pautasConConteo.reduce((acc, p) => {
-        const metaP = Math.max(1, Number(p.frecuencia_semanal || p.meta_semanal || 3));
-        return acc + Math.min(Number(p.sesiones_semana || 0), metaP);
-      }, 0)
+      const metaP = Math.max(1, Number(p.frecuencia_semanal || p.meta_semanal || 3));
+      return acc + Math.min(Number(p.sesiones_semana || 0), metaP);
+    }, 0)
     : Number(me.sesiones_semana || 0);
 
   const progreso = Math.min(1, sesionesSemana / metaSemanal);
@@ -323,40 +307,22 @@ export default function HomeScreen({ navigation }) {
   const esPautaCumplida = (pauta) => {
     if (!pauta) return metaGlobalCumplida;
     const metaP = Math.max(1, Number(pauta.frecuencia_semanal || pauta.meta_semanal || 3));
-    if (pauta.sesiones_semana != null) {
-      return Number(pauta.sesiones_semana) >= metaP;
-    }
-    return metaGlobalCumplida;
+    return pauta.sesiones_semana != null ? Number(pauta.sesiones_semana) >= metaP : metaGlobalCumplida;
   };
 
-  const esPautaBloqueadaHoy = (pauta) => Boolean(pauta?.completada_hoy);
+  const abrirPauta = (pautaOrId) => {
+    const pautaObj = typeof pautaOrId === 'object'
+      ? pautaOrId
+      : pautas.find((p) => Number(p?.id) === Number(pautaOrId)) || null;
+    const targetId = pautaObj?.id ?? pautaOrId;
+    if (!targetId) return;
 
-  const abrirPauta = (pauta) => {
-    if (!pauta?.id) return;
-    const cumplida = esPautaCumplida(pauta);
-    const bloqueadaHoy = esPautaBloqueadaHoy(pauta);
-    navigation.navigate('PautaDetail', {
-      id: pauta.id,
-      pautaInicial: pauta,
-      soloConsulta: cumplida || bloqueadaHoy,
-      bloqueadaHoy,
-    });
-  };
-
-  const abrirPautaDesdeRespuesta = async (item, clave) => {
-    await marcarComoVisto(clave);
-    const pautaId = obtenerPautaIdRespuesta(item);
-    if (!pautaId) return;
-    const encontrada = Array.isArray(pautas)
-      ? pautas.find((p) => Number(p?.id) === Number(pautaId))
-      : null;
-
-    const cumplida = encontrada ? esPautaCumplida(encontrada) : false;
-    const bloqueadaHoy = encontrada ? esPautaBloqueadaHoy(encontrada) : false;
+    const cumplida = pautaObj ? esPautaCumplida(pautaObj) : false;
+    const bloqueadaHoy = Boolean(pautaObj?.completada_hoy);
 
     navigation.navigate('PautaDetail', {
-      id: encontrada?.id ?? pautaId,
-      pautaInicial: encontrada || null,
+      id: targetId,
+      pautaInicial: pautaObj,
       soloConsulta: cumplida || bloqueadaHoy,
       bloqueadaHoy,
     });
@@ -409,12 +375,7 @@ export default function HomeScreen({ navigation }) {
               </View>
 
               {pendientesOffline > 0 && (
-                <View
-                  style={[
-                    styles.kineTag,
-                    { backgroundColor: c.warningBg, borderColor: c.warning },
-                  ]}
-                >
+                <View style={[styles.kineTag, { backgroundColor: c.warningBg, borderColor: c.warning }]}>
                   <MaterialCommunityIcons color={c.warning} name="cloud-upload-outline" size={15} />
                   <Text style={[styles.kineText, { color: c.warning }]}>
                     {pendientesOffline} por enviar
@@ -423,7 +384,8 @@ export default function HomeScreen({ navigation }) {
               )}
             </View>
           </View>
-<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <TouchableOpacity
               activeOpacity={0.8}
               onPress={openPanel}
@@ -448,7 +410,7 @@ export default function HomeScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Tarjeta de Adherencia Semanal (solo si tiene pautas activas) */}
+        {/* Tarjeta de Adherencia Semanal */}
         {pautas.length > 0 && (
           <View style={[styles.heroCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={styles.statsHeader}>
@@ -574,7 +536,7 @@ export default function HomeScreen({ navigation }) {
           pautas.map((p) => {
             const totalEj = p.total_ejercicios ?? p.ejercicios_detalle?.length ?? 0;
             const pautaCumplida = esPautaCumplida(p);
-            const pautaBloqueadaHoy = esPautaBloqueadaHoy(p);
+            const pautaBloqueadaHoy = Boolean(p?.completada_hoy);
             const soloLectura = pautaCumplida || pautaBloqueadaHoy;
             const metaP = Math.max(1, Number(p.frecuencia_semanal || p.meta_semanal || 3));
             const hechasP = p.sesiones_semana != null ? Math.min(Number(p.sesiones_semana), metaP) : null;
@@ -601,8 +563,8 @@ export default function HomeScreen({ navigation }) {
                         backgroundColor: pautaCumplida
                           ? c.successBg
                           : pautaBloqueadaHoy
-                          ? c.warningBg
-                          : c.accentBg,
+                            ? c.warningBg
+                            : c.accentBg,
                       },
                     ]}
                   >
@@ -612,8 +574,8 @@ export default function HomeScreen({ navigation }) {
                         pautaCumplida
                           ? 'check-decagram-outline'
                           : pautaBloqueadaHoy
-                          ? 'calendar-check-outline'
-                          : 'dumbbell'
+                            ? 'calendar-check-outline'
+                            : 'dumbbell'
                       }
                       size={24}
                     />
@@ -628,10 +590,10 @@ export default function HomeScreen({ navigation }) {
                       {pautaCumplida
                         ? `Meta semanal cumplida (${metaP}/${metaP})`
                         : pautaBloqueadaHoy
-                        ? `Sesión de hoy completada (${hechasP ?? 1}/${metaP})`
-                        : hechasP != null
-                        ? `${hechasP}/${metaP} sesiones esta semana`
-                        : `Frecuencia: ${metaP}x/semana`}
+                          ? `Sesión de hoy completada (${hechasP ?? 1}/${metaP})`
+                          : hechasP != null
+                            ? `${hechasP}/${metaP} sesiones esta semana`
+                            : `Frecuencia: ${metaP}x/semana`}
                     </Text>
                   </View>
 
@@ -666,10 +628,10 @@ export default function HomeScreen({ navigation }) {
           })
         )}
 
-        {/* Indicaciones y Respuestas del Kinesiólogo */}
+        {/* Respuestas del Kinesiólogo */}
         <View style={[styles.sectionHeader, { marginTop: 14, justifyContent: 'space-between' }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Text style={[styles.sectionTitle, { color: c.textMain }]}>Indicaciones del kinesiólogo</Text>
+            <Text style={[styles.sectionTitle, { color: c.textMain }]}>Respuestas del kinesiólogo</Text>
             {respuestasVisibles.length > 0 && (
               <View
                 style={[
@@ -692,13 +654,8 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           {hayLeidasVisibles && (
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => limpiarRespuestasLeidas(respuestasVisibles)}
-            >
-              <Text style={{ color: c.textSub, fontSize: 12.5, fontWeight: '700' }}>
-                Limpiar leídas
-              </Text>
+            <TouchableOpacity activeOpacity={0.75} onPress={() => limpiarRespuestasLeidas(respuestasVisibles)}>
+              <Text style={{ color: c.textSub, fontSize: 12.5, fontWeight: '700' }}>Limpiar leídas</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -707,7 +664,7 @@ export default function HomeScreen({ navigation }) {
           <View style={[styles.respuestaEmptyCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <MaterialCommunityIcons name="message-text-outline" size={20} color={c.textSub} />
             <Text style={{ flex: 1, color: c.textSub, fontSize: 13.5, lineHeight: 19 }}>
-              No tienes indicaciones nuevas de tu kinesiólogo.
+              No tienes mensajes nuevos de tu kinesiólogo.
             </Text>
           </View>
         ) : (
@@ -716,20 +673,11 @@ export default function HomeScreen({ navigation }) {
             const tituloPauta = item.pauta_titulo || item.titulo_pauta || '';
             const autorKine = capitalizarNombre(item.kinesiologo_nombre || infoKine.nombre || 'Tu Kinesiólogo');
             const pautaId = obtenerPautaIdRespuesta(item);
-            const yaVisto = Boolean(respuestasVistas[clave]);
-            const esNueva = !yaVisto;
+            const esNueva = !respuestasVistas[clave];
 
             return (
-              <TouchableOpacity
-                activeOpacity={0.85}
+              <View
                 key={clave}
-                onPress={() => {
-                  if (pautaId != null) {
-                    void abrirPautaDesdeRespuesta(item, clave);
-                  } else if (esNueva) {
-                    void marcarComoVisto(clave);
-                  }
-                }}
                 style={[
                   styles.respuestaCard,
                   {
@@ -760,15 +708,19 @@ export default function HomeScreen({ navigation }) {
                   </View>
 
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    {esNueva ? (
-                      <View style={[styles.nuevaPill, { backgroundColor: c.accentBg, borderColor: c.primary }]}>
-                        <Text style={[styles.nuevaText, { color: c.accentText }]}>Nueva</Text>
-                      </View>
-                    ) : (
-                      <View style={[styles.nuevaPill, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}>
-                        <Text style={[styles.nuevaText, { color: c.textSub }]}>✓ Leída</Text>
-                      </View>
-                    )}
+                    <View
+                      style={[
+                        styles.nuevaPill,
+                        {
+                          backgroundColor: esNueva ? c.accentBg : c.surfaceSoft,
+                          borderColor: esNueva ? c.primary : c.border,
+                        },
+                      ]}
+                    >
+                      <Text style={[styles.nuevaText, { color: esNueva ? c.accentText : c.textSub }]}>
+                        {esNueva ? 'Nueva' : '✓ Leída'}
+                      </Text>
+                    </View>
 
                     {!!fechaTexto && (
                       <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>
@@ -806,9 +758,7 @@ export default function HomeScreen({ navigation }) {
                         style={[styles.vistoBtn, { backgroundColor: c.accentBg, borderColor: c.primary }]}
                       >
                         <MaterialCommunityIcons name="check" size={14} color={c.primary} />
-                        <Text style={[styles.verPautaLink, { color: c.primary }]}>
-                          Marcar como leída
-                        </Text>
+                        <Text style={[styles.verPautaLink, { color: c.primary }]}>Marcar como leída</Text>
                       </TouchableOpacity>
                     ) : (
                       <View style={{ flex: 1 }} />
@@ -817,18 +767,19 @@ export default function HomeScreen({ navigation }) {
                     {pautaId != null && (
                       <TouchableOpacity
                         activeOpacity={0.75}
-                        onPress={() => abrirPautaDesdeRespuesta(item, clave)}
+                        onPress={async () => {
+                          await marcarComoVisto(clave);
+                          abrirPauta(pautaId);
+                        }}
                         style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
                       >
-                        <Text style={[styles.verPautaLink, { color: c.primary }]}>
-                          Ir a la pauta
-                        </Text>
+                        <Text style={[styles.verPautaLink, { color: c.primary }]}>Ir a la pauta</Text>
                         <MaterialCommunityIcons name="arrow-right" size={14} color={c.primary} />
                       </TouchableOpacity>
                     )}
                   </View>
                 )}
-              </TouchableOpacity>
+              </View>
             );
           })
         )}

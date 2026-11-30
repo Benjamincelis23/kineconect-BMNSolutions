@@ -1,16 +1,30 @@
-
+# Variables de entorno y secretos
 .env
 *.env
+
+# Python / Django
 __pycache__/
 *.py[cod]
 venv/
+.venv/
+db.sqlite3
+
+# Node / Frontend / Expo Mobile
+node_modules/
+.expo/
+dist/
+build/
+web-build/
 
 # H-15: volcados de datos locales (pueden contener datos personales y hashes)
 respaldo*.json
 
-# H-11 / H-12: artefactos de Python, entornos y configuración de editores
-.venv/
+# Multimedia local subida en pruebas
+backend/src/static/media/
+src/backend/src/static/media/
+
+# H-11 / H-12: configuración de editores y sistema
 .idea/
 *.iml
 .vscode/
-backend/src/static/media/
+.DS_Store
