@@ -187,9 +187,9 @@ function actualizarPanelInfoAnatomico(zonaEl = null) {
     const target = zonaEl || (state.zonaActual ? document.querySelector(`.anatomia-zona[data-zona="${state.zonaActual}"]`) : null);
     if (!target) {
         panel.innerHTML = `
-            <span style="font-size: 0.78rem; font-weight: 700; color: var(--azul-900);">Explorador Anatómico</span>
-            <span style="font-size: 0.74rem; color: var(--gris-600); margin-top: 2px;">
-                Pasa el cursor o haz clic sobre una región muscular para filtrar ejercicios.
+            <span style="font-size: 0.78rem; font-weight: 700; color: var(--azul-900);">Explorador Anatómico Inclusivo</span>
+            <span style="font-size: 0.72rem; color: var(--gris-600); margin-top: 2px; line-height: 1.35;">
+                La vista anatómica es solo una referencia visual para ubicar zonas musculares; todos los ejercicios están disponibles sin distinción de género.
             </span>
         `;
         return;
@@ -204,7 +204,7 @@ function actualizarPanelInfoAnatomico(zonaEl = null) {
             <strong style="font-size: 0.82rem; color: var(--azul-900);">${esc(titulo)}</strong>
             ${enfoque ? `<span class="badge badge-neutro" style="font-size: 0.64rem; text-transform: none;">${esc(enfoque)}</span>` : ''}
         </div>
-        ${detalle ? `<span style="font-size: 0.75rem; color: var(--gris-600); margin-top: 3px; line-height: 1.35;">${esc(detalle)}</span>` : ''}
+        ${detalle ? `<span style="font-size: 0.74rem; color: var(--gris-600); margin-top: 3px; line-height: 1.35;">${esc(detalle)}</span>` : ''}
     `;
 }
 

@@ -84,6 +84,34 @@
             color: #fbbf24;
             border-color: rgba(245, 158, 11, 0.35);
         }
+
+        .form-bloque-titulo {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #0284c7;
+            padding-bottom: 6px;
+            margin-top: 4px;
+            border-bottom: 1px solid var(--gris-200);
+        }
+
+        [data-theme="dark"] .form-bloque-titulo {
+            color: #38bdf8;
+            border-bottom-color: #24344d;
+        }
+
+        .genero-helper-text {
+            display: block;
+            font-size: 0.74rem;
+            color: var(--gris-500);
+            margin-top: 4px;
+            line-height: 1.35;
+        }
     </style>
 </head>
 
@@ -106,9 +134,8 @@
                     style="display: none; margin-bottom: 24px;">
                     <div class="registro-card-header">
                         <h3 class="titulo-nuevo-paciente">Registrar Nuevo Paciente</h3>
-                        <p class="subtitulo-nuevo-paciente">Ingresa los datos personales y diagnóstico inicial. Al
-                            guardar se mostrará en pantalla el usuario y clave temporal para copiarlos (y se enviarán
-                            por correo si lo indicas).</p>
+                        <p class="subtitulo-nuevo-paciente">Ingresa los datos de identificación y perfil clínico inicial.
+                            Al guardar se mostrará en pantalla el usuario y clave temporal para compartirlos.</p>
                     </div>
 
                     <ul class="messages is-hidden" id="registro-messages">
@@ -117,6 +144,10 @@
 
                     <form id="form-registrar-paciente" autocomplete="off">
                         <div class="form-paciente-grid">
+                            <div class="form-bloque-titulo">
+                                <i class='bx bx-id-card'></i> 1. Identificación y Acceso
+                            </div>
+
                             <div class="field">
                                 <label for="first_name">Nombre *</label>
                                 <input type="text" id="first_name" required placeholder="ej: Juan" autocomplete="off">
@@ -143,8 +174,23 @@
                                     (ej: 11.700.900-K)</span>
                             </div>
 
+                            <div class="field" style="grid-column: 1 / -1;">
+                                <label for="email">Correo Electrónico</label>
+                                <input type="email" id="email" placeholder="paciente@correo.cl" autocomplete="off">
+                            </div>
+
+                            <div class="form-bloque-titulo">
+                                <i class='bx bx-heart-circle'></i> 2. Perfil Clínico e Inclusivo
+                            </div>
+
                             <div class="field">
-                                <label for="genero">Género</label>
+                                <label for="edad">Edad (años — opcional)</label>
+                                <input type="number" id="edad" min="0" max="120" step="1"
+                                    placeholder="ej: 34 (dejar vacío si no informa)" autocomplete="off">
+                            </div>
+
+                            <div class="field">
+                                <label for="genero">Género (opcional)</label>
                                 <select id="genero">
                                     <option value="PREFIERO_NO_DECIR" selected>Prefiero no decir</option>
                                     <option value="FEMENINO">Femenino</option>
@@ -152,21 +198,16 @@
                                     <option value="NO_BINARIO">No binario</option>
                                     <option value="OTRO">Otro</option>
                                 </select>
-                            </div>
-                            <div class="field">
-                                <label for="edad">Edad (años — ingreso manual opcional)</label>
-                                <input type="number" id="edad" min="0" max="120" step="1"
-                                    placeholder="ej: 34 (dejar vacío si no informa)" autocomplete="off">
-                            </div>
-                            <div class="field">
-                                <label for="email">Correo Electrónico</label>
-                                <input type="email" id="email" placeholder="paciente@correo.cl" autocomplete="off">
+                                <span class="genero-helper-text">
+                                    <i class='bx bx-shield-quarter'></i> Dato opcional protegido bajo Ley N° 19.628; se
+                                    utiliza únicamente para personalizar la atención y evitar sesgos clínicos.
+                                </span>
                             </div>
 
-                            <div class="field">
+                            <div class="field" style="grid-column: 1 / -1;">
                                 <label for="diagnostico_inicial">Diagnóstico / Lesión Principal</label>
                                 <input type="text" id="diagnostico_inicial"
-                                    placeholder="ej: Lumbago mecánico, Tendinopatía..." autocomplete="off">
+                                    placeholder="ej: Lumbago mecánico, Tendinopatía supraespinoso..." autocomplete="off">
                             </div>
 
                             <div class="form-actions-full">
@@ -259,7 +300,11 @@
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                     <div class="field">
-                        <label for="edit-genero">Género</label>
+                        <label for="edit-edad">Edad (años)</label>
+                        <input type="number" id="edit-edad" min="0" max="120" step="1" placeholder="Sin registrar">
+                    </div>
+                    <div class="field">
+                        <label for="edit-genero">Género (opcional)</label>
                         <select id="edit-genero">
                             <option value="PREFIERO_NO_DECIR">Prefiero no decir</option>
                             <option value="FEMENINO">Femenino</option>
@@ -267,10 +312,6 @@
                             <option value="NO_BINARIO">No binario</option>
                             <option value="OTRO">Otro</option>
                         </select>
-                    </div>
-                    <div class="field">
-                        <label for="edit-edad">Edad (años)</label>
-                        <input type="number" id="edit-edad" min="0" max="120" step="1" placeholder="Sin registrar">
                     </div>
                 </div>
 
@@ -430,7 +471,6 @@
             return api.formatearRut(raw, '');
         }
 
-        // Validación estándar chilena Módulo 11
         function validarRutModulo11(rutRaw) {
             const limpio = limpiarRut(rutRaw);
             if (limpio.length < 7 || limpio.length > 9) return false;
@@ -829,12 +869,12 @@
                         </div>
 
                         <h4 style="margin: 0 0 8px; font-size: 0.95rem; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">
-1. Pautas Terapéuticas Prescritas
+                            1. Pautas Terapéuticas Prescritas
                         </h4>
                         <div style="margin-bottom: 18px;">${pautasHtml}</div>
 
                         <h4 style="margin: 0 0 8px; font-size: 0.95rem; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;">
-2. Registro Cronológico de Ejecución y Dolor
+                            2. Registro Cronológico de Ejecución y Dolor
                         </h4>
                         <table style="width: 100%; border-collapse: collapse; margin-bottom: 28px;">
                             <thead>

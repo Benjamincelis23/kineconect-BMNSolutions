@@ -112,51 +112,134 @@
             min-width: 0;
         }
 
-        .silueta-selector-row {
+        .silueta-selector-box {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .silueta-selector-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px;
-            margin-bottom: 8px;
-            font-size: 0.74rem;
-            color: var(--gris-600);
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--gris-500);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
         }
 
-        .silueta-selector-row select {
-            padding: 3px 8px;
-            border-radius: 6px;
-            font-size: 0.75rem;
+        .silueta-pills-group {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            background: #f1f5f9;
+            padding: 3px;
+            border-radius: 8px;
             border: 1px solid var(--gris-200);
+        }
+
+        [data-theme="dark"] .silueta-pills-group {
+            background: #0f1929;
+            border-color: #24344d;
+        }
+
+        .btn-silueta-pill {
+            border: none;
+            background: transparent;
+            color: var(--gris-600);
+            font-size: 0.69rem;
+            font-weight: 700;
+            padding: 5px 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.18s ease;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .btn-silueta-pill:hover {
+            color: var(--azul-900);
+        }
+
+        .btn-silueta-pill.activo {
+            background: #0284c7;
+            color: #ffffff;
+            box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
         }
 
         #svg-anatomia .anatomia-zona {
             transform-box: fill-box;
             transform-origin: center;
-            transition: transform 0.25s ease;
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        #svg-anatomia[data-silueta="femenina"] #zona-hombros,
-        #svg-anatomia[data-silueta="femenina"] #zona-hombros-d,
-        #svg-anatomia[data-silueta="femenina"] #zona-pecho,
-        #svg-anatomia[data-silueta="femenina"] #zona-espalda {
-            transform: scaleX(0.91);
+        /* Vista Masculino: cintura escapular más amplia, torso recto */
+        #svg-anatomia[data-silueta="masculino"] #zona-hombros,
+        #svg-anatomia[data-silueta="masculino"] #zona-hombros-d,
+        #svg-anatomia[data-silueta="masculino"] #zona-pecho,
+        #svg-anatomia[data-silueta="masculino"] #zona-espalda {
+            transform: scaleX(1.06);
         }
 
-        #svg-anatomia[data-silueta="femenina"] #zona-core,
-        #svg-anatomia[data-silueta="femenina"] #zona-lumbar {
-            transform: scaleX(0.87);
+        #svg-anatomia[data-silueta="masculino"] #zona-cadera,
+        #svg-anatomia[data-silueta="masculino"] #zona-gluteos {
+            transform: scaleX(0.95);
         }
 
-        #svg-anatomia[data-silueta="femenina"] #zona-cadera,
-        #svg-anatomia[data-silueta="femenina"] #zona-gluteos {
-            transform: scaleX(1.09);
+        /* Vista Femenino: hombros más estrechos, cintura entallada y pelvis/cadera más amplia */
+        #svg-anatomia[data-silueta="femenino"] #zona-hombros,
+        #svg-anatomia[data-silueta="femenino"] #zona-hombros-d,
+        #svg-anatomia[data-silueta="femenino"] #zona-pecho,
+        #svg-anatomia[data-silueta="femenino"] #zona-espalda {
+            transform: scaleX(0.86);
         }
 
-        #svg-anatomia[data-silueta="neutra"] #zona-hombros,
-        #svg-anatomia[data-silueta="neutra"] #zona-hombros-d,
-        #svg-anatomia[data-silueta="neutra"] #zona-cadera,
-        #svg-anatomia[data-silueta="neutra"] #zona-gluteos {
-            transform: scaleX(0.98);
+        #svg-anatomia[data-silueta="femenino"] #zona-core,
+        #svg-anatomia[data-silueta="femenino"] #zona-lumbar {
+            transform: scaleX(0.81);
+        }
+
+        #svg-anatomia[data-silueta="femenino"] #zona-cadera,
+        #svg-anatomia[data-silueta="femenino"] #zona-gluteos {
+            transform: scaleX(1.16);
+        }
+
+        #svg-anatomia[data-silueta="femenino"] #zona-cuadriceps,
+        #svg-anatomia[data-silueta="femenino"] #zona-isquiotibiales {
+            transform: scaleX(1.05);
+        }
+
+        /* Vista Neutro: proporciones equilibradas y simétricas */
+        #svg-anatomia[data-silueta="neutro"] #zona-hombros,
+        #svg-anatomia[data-silueta="neutro"] #zona-hombros-d,
+        #svg-anatomia[data-silueta="neutro"] #zona-pecho,
+        #svg-anatomia[data-silueta="neutro"] #zona-espalda {
+            transform: scaleX(0.96);
+        }
+
+        #svg-anatomia[data-silueta="neutro"] #zona-core,
+        #svg-anatomia[data-silueta="neutro"] #zona-lumbar {
+            transform: scaleX(0.95);
+        }
+
+        /* Vista No binario: contorno estilizado intermedio */
+        #svg-anatomia[data-silueta="no-binario"] #zona-hombros,
+        #svg-anatomia[data-silueta="no-binario"] #zona-hombros-d,
+        #svg-anatomia[data-silueta="no-binario"] #zona-pecho,
+        #svg-anatomia[data-silueta="no-binario"] #zona-espalda {
+            transform: scaleX(0.92);
+        }
+
+        #svg-anatomia[data-silueta="no-binario"] #zona-core,
+        #svg-anatomia[data-silueta="no-binario"] #zona-lumbar {
+            transform: scaleX(0.90);
+        }
+
+        #svg-anatomia[data-silueta="no-binario"] #zona-cadera,
+        #svg-anatomia[data-silueta="no-binario"] #zona-gluteos {
+            transform: scaleX(1.06);
         }
     </style>
 </head>
@@ -220,14 +303,22 @@
                 <div class="pauta-builder-grid">
 
                     <div class="card mapa-card" style="padding: 16px;">
-                        <div class="silueta-selector-row">
-                            <span><i class='bx bx-body'></i> Silueta anatómica:</span>
-                            <select id="select-silueta-anatomica" aria-label="Seleccionar silueta anatómica"
-                                onchange="cambiarSiluetaAnatomica(this.value)">
-                                <option value="estandar" selected>Estándar</option>
-                                <option value="femenina">Femenina</option>
-                                <option value="neutra">Neutra / No binaria</option>
-                            </select>
+                        <div class="silueta-selector-box">
+                            <div class="silueta-selector-header">
+                                <span><i class='bx bx-body'></i> Vista anatómica</span>
+                                <span id="badge-silueta-activa"
+                                    style="color: #0284c7; font-size: 0.7rem;">Neutro</span>
+                            </div>
+                            <div class="silueta-pills-group" role="group" aria-label="Seleccionar vista anatómica">
+                                <button type="button" class="btn-silueta-pill" data-silueta="masculino"
+                                    onclick="cambiarSiluetaAnatomica('masculino')">Masculino</button>
+                                <button type="button" class="btn-silueta-pill" data-silueta="femenino"
+                                    onclick="cambiarSiluetaAnatomica('femenino')">Femenino</button>
+                                <button type="button" class="btn-silueta-pill activo" data-silueta="neutro"
+                                    onclick="cambiarSiluetaAnatomica('neutro')">Neutro</button>
+                                <button type="button" class="btn-silueta-pill" data-silueta="no-binario"
+                                    onclick="cambiarSiluetaAnatomica('no-binario')">No binario</button>
+                            </div>
                         </div>
 
                         <div class="vista-segmented-control">
@@ -254,7 +345,7 @@
 
                         <div class="mapa-svg-container" id="svg-map-wrapper"
                             style="min-height: 360px; padding: 10px 8px;">
-                            <svg viewBox="0 0 220 380" id="svg-anatomia"
+                            <svg viewBox="0 0 220 380" id="svg-anatomia" data-silueta="neutro"
                                 style="width: 100%; max-height: 355px; display: block;">
 
                                 <g id="grupo-frontal">
@@ -371,12 +462,12 @@
                         </div>
 
                         <div class="anatomia-info-panel" id="panel-info-anatomico"
-                            style="margin-top: 10px; padding: 8px 10px; min-height: 54px;">
+                            style="margin-top: 10px; padding: 8px 10px; min-height: 58px;">
                             <span style="font-size: 0.78rem; font-weight: 700; color: var(--azul-900);">Explorador
                                 Anatómico Inclusivo</span>
-                            <span style="font-size: 0.73rem; color: var(--gris-600); margin-top: 2px;">
-                                Haz clic en una región para filtrar. La prescripción clínica es universal y sin
-                                discriminación por género o condición.
+                            <span style="font-size: 0.72rem; color: var(--gris-600); margin-top: 2px; line-height: 1.35;">
+                                La vista anatómica es solo una referencia visual para ubicar zonas musculares; todos los
+                                ejercicios están disponibles sin distinción de género.
                             </span>
                         </div>
                     </div>
@@ -499,12 +590,24 @@
     <script src="js/layout.js"></script>
     <script src="js/crear_pautas.js"></script>
     <script>
+        const SILUETA_LABELS = {
+            masculino: 'Masculino',
+            femenino: 'Femenino',
+            neutro: 'Neutro',
+            'no-binario': 'No binario',
+        };
+
         function cambiarSiluetaAnatomica(tipo) {
             const svg = document.getElementById('svg-anatomia');
-            const sel = document.getElementById('select-silueta-anatomica');
-            const valor = ['estandar', 'femenina', 'neutra'].includes(tipo) ? tipo : 'estandar';
+            const badge = document.getElementById('badge-silueta-activa');
+            const valor = Object.prototype.hasOwnProperty.call(SILUETA_LABELS, tipo) ? tipo : 'neutro';
+
             if (svg) svg.setAttribute('data-silueta', valor);
-            if (sel && sel.value !== valor) sel.value = valor;
+            if (badge) badge.textContent = SILUETA_LABELS[valor];
+
+            document.querySelectorAll('.btn-silueta-pill').forEach((btn) => {
+                btn.classList.toggle('activo', btn.dataset.silueta === valor);
+            });
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -523,9 +626,10 @@
                     } catch { mapaGeneroPacientes = {}; }
                 }
                 const gen = mapaGeneroPacientes?.[String(uid)];
-                if (gen === 'FEMENINO') cambiarSiluetaAnatomica('femenina');
-                else if (gen === 'MASCULINO') cambiarSiluetaAnatomica('estandar');
-                else if (gen) cambiarSiluetaAnatomica('neutra');
+                if (gen === 'FEMENINO') cambiarSiluetaAnatomica('femenino');
+                else if (gen === 'MASCULINO') cambiarSiluetaAnatomica('masculino');
+                else if (gen === 'NO_BINARIO') cambiarSiluetaAnatomica('no-binario');
+                else if (gen) cambiarSiluetaAnatomica('neutro');
             });
         });
     </script>
