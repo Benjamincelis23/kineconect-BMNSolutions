@@ -305,7 +305,6 @@ async function inicializarCatalogo() {
         let siguienteUrl = resp?.next;
         let guard = 0;
 
-        // Recorre paginación DRF si el catálogo excede una página
         while (siguienteUrl && guard < 10 && typeof api.request === 'function') {
             guard++;
             try {
@@ -891,42 +890,6 @@ window.confirmarGuardadoFinal = async function () {
     }
 };
 
-try {
-    if (state.pautaEditandoId) {
-        payload.ejercicios = payload.ejercicios_detalle;
-        if (typeof api.actualizarPauta === 'function') {
-            await api.actualizarPauta(state.pautaEditandoId, payload);
-        } else {
-            await api.request(`/pautas/${state.pautaEditandoId}/`, { method: 'PATCH', body: JSON.stringify(payload) });
-        }
-    } else {
-        await api.crearPauta(payload);
-    }
-
-    cerrarModalDosificacion();
-    mostrarToast(
-        state.pautaEditandoId
-            ? '¡Pauta clínica actualizada con éxito!'
-            : esSoloPlantilla
-                ? '¡Protocolo maestro guardado con éxito!'
-                : '¡Pauta clínica creada y asignada con éxito!',
-        'success',
-        1600
-    );
-    setTimeout(() => { window.location.href = 'pautas.html'; }, 900);
-} catch (error) {
-    console.error('Error al guardar pauta:', error);
-    mostrarToast(`Error al guardar: ${error.message || 'Comprueba los datos ingresados.'}`, 'error', 4500);
-    if (btnFinal) {
-        btnFinal.disabled = false;
-        btnFinal.innerHTML = state.pautaEditandoId
-            ? "<i class='bx bx-check-circle'></i> Confirmar Cambios de Pauta"
-            : esSoloPlantilla
-                ? "<i class='bx bx-bookmark-alt'></i> Confirmar y Guardar Plantilla"
-                : "<i class='bx bx-check-circle'></i> Confirmar y Asignar Pauta";
-    }
-}
-
 function aplicarPautaAlFormulario(pauta) {
     const inputNombre = document.getElementById('pauta-nombre');
     if (inputNombre) inputNombre.value = (pauta.titulo || '').replace(/\[Protocolo\]\s*/i, '').trim();
@@ -1022,7 +985,6 @@ async function cargarSelectorPlantillas() {
         console.error('Error al cargar selector de plantillas:', error);
     }
 }
-
 
 async function cargarSelectorPacientes() {
     const select = document.getElementById('select-paciente-pauta');
