@@ -32,6 +32,14 @@ Notifications.setNotificationHandler({
 const REMINDER_KEY = '@kineconnect_recordatorio';
 const HORARIOS_SUGERIDOS = ['09:00', '12:30', '18:30', '20:30'];
 
+const GENERO_LABELS = {
+  femenino: 'Femenino',
+  masculino: 'Masculino',
+  no_binario: 'No binario',
+  otro: 'Otro',
+  prefiero_no_decir: 'Prefiero no decir',
+};
+
 function formatearRutChileno(rutRaw) {
   if (!rutRaw) return '';
   const limpio = String(rutRaw).replace(/[^0-9kK]/g, '').toUpperCase();
@@ -53,6 +61,14 @@ function capitalizarTexto(texto) {
     .split(/\s+/)
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
     .join(' ');
+}
+
+function resolverGenero(me) {
+  if (!me) return '';
+  if (me.genero_display) return String(me.genero_display).trim();
+  if (me.genero && GENERO_LABELS[me.genero]) return GENERO_LABELS[me.genero];
+  if (me.genero) return capitalizarTexto(String(me.genero).replace(/_/g, ' '));
+  return '';
 }
 
 function resolverKinesiologo(me, pautas = []) {
@@ -273,6 +289,8 @@ export default function ProfileScreen() {
     accentText: isDark ? '#38BDF8' : '#0369A1',
     primary: isDark ? '#38BDF8' : '#0284C7',
     success: '#10B981',
+    successBg: isDark ? '#064E3B' : '#ECFDF5',
+    successText: isDark ? '#6EE7B7' : '#047857',
     warning: '#F59E0B',
     danger: isDark ? '#FCA5A5' : '#DC2626',
     logoutBg: isDark ? '#450A0A' : '#FEF2F2',
@@ -284,6 +302,7 @@ export default function ProfileScreen() {
     ? capitalizarTexto(`${me.nombre || ''} ${me.apellido || ''}`) || 'Paciente'
     : 'Cargando...';
   const rutFormateado = formatearRutChileno(me?.rut);
+  const generoTexto = resolverGenero(me);
   const iniciales = nombreCompleto
     .split(' ')
     .slice(0, 2)
@@ -330,6 +349,14 @@ export default function ProfileScreen() {
               <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
                 <MaterialCommunityIcons name="email-outline" size={14} color={c.textSub} />
                 <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>{me.email}</Text>
+              </View>
+            )}
+            {!!generoTexto && (
+              <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
+                <MaterialCommunityIcons name="account-heart-outline" size={14} color={c.primary} />
+                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>
+                  Género: {generoTexto}
+                </Text>
               </View>
             )}
           </View>
@@ -580,6 +607,57 @@ export default function ProfileScreen() {
               >
                 Actualizar Contraseña
               </Button>
+            </View>
+          )}
+        </View>
+
+        {/* Tarjeta 4: Privacidad y Protección de Datos Clínicos */}
+        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() => toggleSeccion('privacidad')}
+            style={styles.cardHeader}
+          >
+            <View style={[styles.iconBadge, { backgroundColor: c.successBg }]}>
+              <MaterialCommunityIcons name="shield-check-outline" size={18} color={c.success} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.cardTitle, { color: c.textMain }]}>Privacidad y Datos Clínicos</Text>
+              <Text style={[styles.cardSubtitle, { color: c.textSub }]}>
+                Resguardo legal y confidencialidad médica
+              </Text>
+            </View>
+            <MaterialCommunityIcons
+              name={seccionAbierta === 'privacidad' ? 'chevron-up' : 'chevron-down'}
+              size={22}
+              color={c.textSub}
+            />
+          </TouchableOpacity>
+
+          {seccionAbierta === 'privacidad' && (
+            <View style={[styles.accordionBody, { borderTopColor: c.border, gap: 10 }]}>
+              <View style={[styles.privacyBox, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}>
+                <Text style={{ color: c.textMain, fontSize: 12.5, fontWeight: '700', marginBottom: 4 }}>
+                  Protección de Datos Personales y Sensibles
+                </Text>
+                <Text style={{ color: c.textSub, fontSize: 12, lineHeight: 18 }}>
+                  Tus datos personales, identidad de género y registros clínicos (dolor EVA, esfuerzo Borg y adherencia) están protegidos bajo la Ley N° 19.628 sobre Protección de la Vida Privada y la Ley N° 21.719 de Protección de Datos Personales.
+                </Text>
+              </View>
+
+              <View style={styles.privacyBulletRow}>
+                <MaterialCommunityIcons name="account-lock-outline" size={16} color={c.primary} />
+                <Text style={{ color: c.textSub, fontSize: 12, flex: 1, lineHeight: 17 }}>
+                  Acceso segmentado: únicamente tu kinesiólogo asignado puede revisar tus pautas y reportes.
+                </Text>
+              </View>
+
+              <View style={styles.privacyBulletRow}>
+                <MaterialCommunityIcons name="heart-pulse" size={16} color={c.success} />
+                <Text style={{ color: c.textSub, fontSize: 12, flex: 1, lineHeight: 17 }}>
+                  Atención inclusiva y equitativa: tu identidad de género se respeta sin condicionar ni restringir tus tratamientos kinésicos.
+                </Text>
+              </View>
             </View>
           )}
         </View>
@@ -855,6 +933,17 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1,
+  },
+  privacyBox: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  privacyBulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 2,
   },
   supportCard: {
     flexDirection: 'row',
