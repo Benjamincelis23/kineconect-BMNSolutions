@@ -153,7 +153,11 @@
                                     <option value="OTRO">Otro</option>
                                 </select>
                             </div>
-
+                            <div class="field">
+                                <label for="edad">Edad (años — ingreso manual opcional)</label>
+                                <input type="number" id="edad" min="0" max="120" step="1"
+                                    placeholder="ej: 34 (dejar vacío si no informa)" autocomplete="off">
+                            </div>
                             <div class="field">
                                 <label for="email">Correo Electrónico</label>
                                 <input type="email" id="email" placeholder="paciente@correo.cl" autocomplete="off">
@@ -253,15 +257,21 @@
                     </div>
                 </div>
 
-                <div class="field">
-                    <label for="edit-genero">Género</label>
-                    <select id="edit-genero">
-                        <option value="PREFIERO_NO_DECIR">Prefiero no decir</option>
-                        <option value="FEMENINO">Femenino</option>
-                        <option value="MASCULINO">Masculino</option>
-                        <option value="NO_BINARIO">No binario</option>
-                        <option value="OTRO">Otro</option>
-                    </select>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="field">
+                        <label for="edit-genero">Género</label>
+                        <select id="edit-genero">
+                            <option value="PREFIERO_NO_DECIR">Prefiero no decir</option>
+                            <option value="FEMENINO">Femenino</option>
+                            <option value="MASCULINO">Masculino</option>
+                            <option value="NO_BINARIO">No binario</option>
+                            <option value="OTRO">Otro</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="edit-edad">Edad (años)</label>
+                        <input type="number" id="edit-edad" min="0" max="120" step="1" placeholder="Sin registrar">
+                    </div>
                 </div>
 
                 <div class="field">
@@ -572,6 +582,7 @@
             document.getElementById('edit-first-name').value = pac.first_name || u.first_name || partes[0] || '';
             document.getElementById('edit-last-name').value = pac.last_name || u.last_name || partes.slice(1).join(' ') || '';
             document.getElementById('edit-genero').value = pac.genero || 'PREFIERO_NO_DECIR';
+            document.getElementById('edit-edad').value = (pac.edad !== null && pac.edad !== undefined) ? pac.edad : '';
             document.getElementById('edit-email').value = (pac.email || u.email || '').toLowerCase();
             document.getElementById('edit-diagnostico').value = pac.diagnostico || mapDiag[String(userId)] || mapDiag[limpiarRut(pac.rut)] || '';
             document.getElementById('edit-pac-feedback').style.display = 'none';
@@ -677,6 +688,9 @@
             const emailRaw = (pac?.email || (pac?.user && typeof pac.user === 'object' ? pac.user.email : '') || '').trim().toLowerCase();
             const emailMostrar = emailRaw || 'No registrado';
             const generoMostrar = (pac?.genero_display || GENERO_LABELS[pac?.genero] || '').trim();
+            const edadMostrar = (pac?.edad !== null && pac?.edad !== undefined && pac?.edad !== '')
+                ? `${pac.edad} años`
+                : '';
             const mapDiag = obtenerMapaDiagnosticos();
             const diagMostrar = (pac?.diagnostico || mapDiag[String(userId)] || mapDiag[limpiarRut(pac?.rut)] || '').trim();
 
@@ -791,6 +805,7 @@
                             <div><strong>Identificación:</strong> ${escaparHtml(idMostrar)}</div>
                             <div style="white-space: nowrap;"><strong>Contacto:</strong> ${escaparHtml(emailMostrar)}</div>
                             ${generoMostrar ? `<div><strong>Género:</strong> ${escaparHtml(generoMostrar)}</div>` : ''}
+                            ${edadMostrar ? `<div><strong>Edad:</strong> ${escaparHtml(edadMostrar)}</div>` : ''}
                             ${diagMostrar ? `<div><strong>Diagnóstico:</strong> ${escaparHtml(diagMostrar)}</div>` : ''}
                         </div>
 
@@ -1106,6 +1121,15 @@
                 const fbEl = document.getElementById('edit-pac-feedback');
                 const btn = document.getElementById('btn-guardar-edicion-pac');
 
+                const edadRaw = document.getElementById('edit-edad')?.value.trim() ?? '';
+                const edad = edadRaw === '' ? null : Number.parseInt(edadRaw, 10);
+                if (edad !== null && (Number.isNaN(edad) || edad < 0 || edad > 120)) {
+                    fbEl.style.color = '#ef4444';
+                    fbEl.textContent = 'La edad debe ser un número entero entre 0 y 120 años.';
+                    fbEl.style.display = 'block';
+                    return;
+                }
+
                 btn.disabled = true;
                 btn.innerHTML = "<i class='bx bx-loader-alt bx-spin'></i> Guardando...";
 
@@ -1119,7 +1143,7 @@
                     if (perfilId && typeof api.fetchConSesion === 'function') {
                         const respEdit = await api.fetchConSesion(`/api/v1/perfiles/${perfilId}/editar-paciente/`, {
                             method: 'PATCH',
-                            body: JSON.stringify({ first_name: firstName, last_name: lastName, email, genero }),
+                            body: JSON.stringify({ first_name: firstName, last_name: lastName, email, genero, edad }),
                         });
                         if (respEdit && !respEdit.ok) {
                             const errData = await respEdit.json().catch(() => ({}));
@@ -1129,6 +1153,7 @@
                             const actualizado = await respEdit.json();
                             pac.genero = actualizado.genero;
                             pac.genero_display = actualizado.genero_display;
+                            pac.edad = actualizado.edad;
                         }
                     }
 
@@ -1136,6 +1161,7 @@
                         pac.nombre_completo = `${firstName} ${lastName}`.trim();
                         pac.email = email;
                         pac.diagnostico = diagnostico;
+                        pac.edad = edad;
                         if (!pac.genero) pac.genero = genero;
                         if (!pac.genero_display) pac.genero_display = GENERO_LABELS[genero] || '';
                     }
@@ -1194,6 +1220,14 @@
                 const firstName = api.capitalizar(document.getElementById('first_name').value);
                 const lastName = api.capitalizar(document.getElementById('last_name').value);
                 const genero = document.getElementById('genero')?.value || 'PREFIERO_NO_DECIR';
+                const edadRaw = document.getElementById('edad')?.value.trim() ?? '';
+                const edad = edadRaw === '' ? null : Number.parseInt(edadRaw, 10);
+                if (edad !== null && (Number.isNaN(edad) || edad < 0 || edad > 120)) {
+                    msgBox.className = 'messages is-error';
+                    msgItem.textContent = 'La edad debe ser un número entero entre 0 y 120 años.';
+                    msgBox.classList.remove('is-hidden');
+                    return;
+                }
                 const correo = document.getElementById('email').value.trim().toLowerCase();
                 const diagnostico = document.getElementById('diagnostico_inicial').value.trim();
 
@@ -1208,6 +1242,7 @@
                         rut: rutApi,
                         tipo_documento: tipoDoc,
                         genero,
+                        edad,
                         email: correo,
                     });
                     if (diagnostico) {

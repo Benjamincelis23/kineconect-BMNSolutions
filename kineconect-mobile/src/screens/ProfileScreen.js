@@ -303,6 +303,10 @@ export default function ProfileScreen() {
     : 'Cargando...';
   const rutFormateado = formatearRutChileno(me?.rut);
   const generoTexto = resolverGenero(me);
+  const edadTexto =
+    me?.edad !== null && me?.edad !== undefined && me?.edad !== ''
+      ? `${me.edad} años`
+      : '';
   const iniciales = nombreCompleto
     .split(' ')
     .slice(0, 2)
@@ -359,8 +363,15 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             )}
+            {!!edadTexto && (
+              <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
+                <MaterialCommunityIcons name="calendar-account-outline" size={14} color={c.primary} />
+                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>
+                  Edad: {edadTexto}
+                </Text>
+              </View>
+            )}
           </View>
-
           <View
             style={[
               styles.kineBanner,

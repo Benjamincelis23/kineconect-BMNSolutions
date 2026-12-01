@@ -320,13 +320,13 @@ class MeView(APIView):
             'rut': getattr(perfil, 'rut', u.username),
             'genero': getattr(perfil, 'genero', 'PREFIERO_NO_DECIR'),
             'genero_display': perfil.get_genero_display() if perfil else 'Prefiero no decir',
+            'edad': getattr(perfil, 'edad', None),
             'email': u.email,
             'rol': rol_actual,
             'kinesiologo': kine,
             'sesiones_semana': semana,
             'meta_semanal': meta_total or 3,
         })
-
 
 class PautaListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]

@@ -92,10 +92,23 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
         required=False,
         default='PREFIERO_NO_DECIR',
     )
+    edad = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=0,
+        max_value=120,
+    )
 
     class Meta:
         model = User
-        fields = ('id', 'first_name', 'last_name', 'email', 'rut', 'genero')
+        fields = ('id', 'first_name', 'last_name', 'email', 'rut', 'genero', 'edad')
+
+    def to_internal_value(self, data):
+        if hasattr(data, 'copy'):
+            data = data.copy()
+        if data.get('edad') == '':
+            data['edad'] = None
+        return super().to_internal_value(data)
 
     def validate_rut(self, value):
         rut_valido = validar_rut_chileno(value)
@@ -109,6 +122,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         rut = validated_data.pop('rut')
         genero = validated_data.pop('genero', 'PREFIERO_NO_DECIR')
+        edad = validated_data.pop('edad', None)
         kinesiologo = self.context['request'].user
 
         username = rut.replace('-', '').replace('.', '').upper()
@@ -130,6 +144,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
                     'rut': rut,
                     'rol': 'PACIENTE',
                     'genero': genero,
+                    'edad': edad,
                     'kinesiologo_asignado': kinesiologo,
                 },
             )
@@ -141,8 +156,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
             )
 
         return user
-
-
+        
 class PerfilSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     nombre_completo = serializers.CharField(source='user.get_full_name', read_only=True)
@@ -154,7 +168,7 @@ class PerfilSerializer(serializers.ModelSerializer):
         model = Perfil
         fields = (
             'id', 'user_id', 'user', 'rut', 'rol', 'genero', 'genero_display',
-            'nombre_completo', 'email', 'kinesiologo_asignado',
+            'edad', 'nombre_completo', 'email', 'kinesiologo_asignado',
         )
         read_only_fields = ('rut', 'rol', 'kinesiologo_asignado')
 
