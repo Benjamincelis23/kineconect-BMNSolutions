@@ -608,6 +608,12 @@ class PerfilViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         return Perfil.objects.filter(user=self.request.user)
 
+    @action(detail=False, methods=['get'], url_path='mis-pacientes', permission_classes=[EsKinesiologo])
+    def mis_pacientes(self, request):
+        pacientes = _pacientes_visibles(request.user).select_related('user')
+        serializer = self.get_serializer(pacientes, many=True)
+        return Response(serializer.data)
+
     @action(detail=False, methods=['post'], url_path='registrar-paciente', permission_classes=[EsKinesiologo])
     def registrar_paciente(self, request):
         serializer = PacienteRegistroSerializer(data=request.data, context={'request': request})
