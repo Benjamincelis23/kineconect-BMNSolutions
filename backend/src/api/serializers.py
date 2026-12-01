@@ -87,10 +87,15 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(max_length=150, required=True)
     email = serializers.EmailField(required=False, allow_blank=True)
     rut = serializers.CharField(max_length=12, required=True)
+    genero = serializers.ChoiceField(
+        choices=Perfil.GENERO_CHOICES,
+        required=False,
+        default='PREFIERO_NO_DECIR',
+    )
 
     class Meta:
         model = User
-        fields = ('id', 'first_name', 'last_name', 'email', 'rut')
+        fields = ('id', 'first_name', 'last_name', 'email', 'rut', 'genero')
 
     def validate_rut(self, value):
         rut_valido = validar_rut_chileno(value)
@@ -103,6 +108,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         rut = validated_data.pop('rut')
+        genero = validated_data.pop('genero', 'PREFIERO_NO_DECIR')
         kinesiologo = self.context['request'].user
 
         username = rut.replace('-', '').replace('.', '').upper()
@@ -123,6 +129,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
                 defaults={
                     'rut': rut,
                     'rol': 'PACIENTE',
+                    'genero': genero,
                     'kinesiologo_asignado': kinesiologo,
                 },
             )
@@ -141,10 +148,14 @@ class PerfilSerializer(serializers.ModelSerializer):
     nombre_completo = serializers.CharField(source='user.get_full_name', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
     user_id = serializers.IntegerField(source='user.id', read_only=True)
+    genero_display = serializers.CharField(source='get_genero_display', read_only=True)
 
     class Meta:
         model = Perfil
-        fields = ('id', 'user_id', 'user', 'rut', 'rol', 'nombre_completo', 'email', 'kinesiologo_asignado')
+        fields = (
+            'id', 'user_id', 'user', 'rut', 'rol', 'genero', 'genero_display',
+            'nombre_completo', 'email', 'kinesiologo_asignado',
+        )
         read_only_fields = ('rut', 'rol', 'kinesiologo_asignado')
 
     def get_user(self, obj):
@@ -153,7 +164,6 @@ class PerfilSerializer(serializers.ModelSerializer):
             'last_name': obj.user.last_name,
             'email': obj.user.email,
         }
-
 
 class EjercicioSerializer(serializers.ModelSerializer):
     area_clinica = serializers.SlugRelatedField(

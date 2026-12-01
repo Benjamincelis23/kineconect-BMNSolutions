@@ -318,6 +318,8 @@ class MeView(APIView):
             'apellido': u.last_name,
             'nombre_completo': f'{u.first_name} {u.last_name}'.strip() or u.username,
             'rut': getattr(perfil, 'rut', u.username),
+            'genero': getattr(perfil, 'genero', 'PREFIERO_NO_DECIR'),
+            'genero_display': perfil.get_genero_display() if perfil else 'Prefiero no decir',
             'email': u.email,
             'rol': rol_actual,
             'kinesiologo': kine,
@@ -623,10 +625,30 @@ class PerfilViewSet(viewsets.ReadOnlyModelViewSet):
             "password_temporal": password_temporal,
         }, status=status.HTTP_201_CREATED)
 
-    @action(detail=False, methods=['get'], url_path='mis-pacientes', permission_classes=[EsKinesiologo])
-    def mis_pacientes(self, request):
-        serializer = PerfilSerializer(_pacientes_visibles(request.user), many=True)
-        return Response(serializer.data)
+    @action(detail=True, methods=['patch'], url_path='editar-paciente', permission_classes=[EsKinesiologo])
+    def editar_paciente(self, request, pk=None):
+        perfil = _pacientes_visibles(request.user).filter(pk=pk).first()
+        if not perfil:
+            raise PermissionDenied('No tienes permiso para editar este paciente.')
+
+        genero = request.data.get('genero')
+        if genero is not None:
+            opciones_validas = {clave for clave, _ in Perfil.GENERO_CHOICES}
+            if genero not in opciones_validas:
+                raise DRFValidationError({'genero': 'Opción de género no válida.'})
+            perfil.genero = genero
+            perfil.save(update_fields=['genero'])
+
+        user = perfil.user
+        actualizado_user = False
+        for campo in ('first_name', 'last_name', 'email'):
+            if campo in request.data and request.data[campo] is not None:
+                setattr(user, campo, str(request.data[campo]).strip())
+                actualizado_user = True
+        if actualizado_user:
+            user.save()
+
+        return Response(PerfilSerializer(perfil).data, status=status.HTTP_200_OK)
 
     @action(detail=False, methods=['get'], url_path='alertas-abandono', permission_classes=[EsKinesiologo])
     def alertas_abandono(self, request):
@@ -701,6 +723,7 @@ class PautaViewSet(viewsets.ModelViewSet):
         instance = serializer.save()
 
         return Response(PautaDetailSerializer(instance, context={'request': request}).data)
+
     def perform_destroy(self, instance):
         user = self.request.user
         if not _es_admin(user) and instance.kinesiologo_id and instance.kinesiologo_id != user.id:

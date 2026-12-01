@@ -26,9 +26,24 @@ class Perfil(models.Model):
         ('KINE', 'Kinesiólogo'),
         ('PACIENTE', 'Paciente'),
     )
+    GENERO_CHOICES = (
+        ('FEMENINO', 'Femenino'),
+        ('MASCULINO', 'Masculino'),
+        ('NO_BINARIO', 'No binario'),
+        ('OTRO', 'Otro'),
+        ('PREFIERO_NO_DECIR', 'Prefiero no decir'),
+    )
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='perfil')
     rut = models.CharField(max_length=12, unique=True)
     rol = models.CharField(max_length=10, choices=ROL_CHOICES)
+    genero = models.CharField(
+        max_length=25,
+        choices=GENERO_CHOICES,
+        default='PREFIERO_NO_DECIR',
+        blank=True,
+        null=True,
+        verbose_name='Género',
+    )
     kinesiologo_asignado = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name='mis_pacientes'
     )
