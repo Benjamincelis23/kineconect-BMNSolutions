@@ -41,6 +41,33 @@ Notifications.setNotificationHandler({
 const REMINDER_KEY = '@kineconnect_recordatorio';
 const HORARIOS_SUGERIDOS = ['09:00', '12:30', '18:30', '20:30'];
 
+const PASOS_TOUR_PERFIL = [
+  {
+    paso: 1,
+    emoji: '♿',
+    titulo: 'Comodidad y Accesibilidad',
+    texto: 'Aquí puedes agrandar el tamaño de letra, activar alto contraste o botones más grandes para entrenar con total comodidad.',
+    posicion: 'top',
+    flecha: 'down',
+  },
+  {
+    paso: 2,
+    emoji: '⏰',
+    titulo: 'Recordatorio Diario',
+    texto: 'Activa tu alarma diaria y elige la hora exacta en la que prefieres recibir el aviso para hacer tu rutina.',
+    posicion: 'middle',
+    flecha: 'down',
+  },
+  {
+    paso: 3,
+    emoji: '🎨',
+    titulo: 'Tema y Seguridad',
+    texto: 'Cambia entre modo claro u oscuro, actualiza tu contraseña o contáctate con tu equipo kinesiológico si necesitas ayuda.',
+    posicion: 'bottom',
+    flecha: 'up-right',
+  },
+];
+
 function formatearRutChileno(rutRaw) {
   if (!rutRaw) return '';
   const limpio = String(rutRaw).replace(/[^0-9kK]/g, '').toUpperCase();
@@ -224,9 +251,9 @@ export default function ProfileScreen() {
   };
 
   const c = {
-    bg: isDark ? '#0F172A' : '#F8FAFC',
+    bg: isDark ? '#0F172A' : '#F1F5F9',
     surface: isDark ? '#1E293B' : '#FFFFFF',
-    surfaceSoft: isDark ? '#0B1220' : '#F1F5F9',
+    surfaceSoft: isDark ? '#0B1220' : '#F8FAFC',
     border: prefs.highContrast
       ? (isDark ? '#38BDF8' : '#0284C7')
       : (isDark ? '#334155' : '#E2E8F0'),
@@ -259,10 +286,11 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.mainWrapper, { paddingTop: insets.top, backgroundColor: c.bg }]}>
       <OnboardingTourModal
-  autoStart={false}
-  visibleManual={tourManualVisible}
-  onCloseManual={() => setTourManualVisible(false)}
-/>
+        autoStart={false}
+        visibleManual={tourManualVisible}
+        onCloseManual={() => setTourManualVisible(false)}
+        steps={PASOS_TOUR_PERFIL}
+      />
 
       <ScrollView
         contentContainerStyle={[
@@ -271,19 +299,19 @@ export default function ProfileScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Barra superior unificada: Guía rápida + Accesibilidad */}
+        {/* Barra superior unificada: 💡 Tips + ♿ Accesibilidad */}
         <View style={styles.topUtilityBar}>
           <TouchableOpacity
             activeOpacity={0.8}
             onPress={() => setTourManualVisible(true)}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Abrir guía rápida de uso"
+            accessibilityLabel="Mostrar consejos rápidos de Mi Perfil"
             style={[styles.utilityBtn, { backgroundColor: c.surface, borderColor: c.border }]}
           >
-            <MaterialCommunityIcons name="help-circle-outline" size={18} color={c.primary} />
+            <Text style={{ fontSize: 15 }}>💡</Text>
             <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
-              Guía rápida
+              Tips
             </Text>
           </TouchableOpacity>
 
@@ -295,7 +323,7 @@ export default function ProfileScreen() {
             accessibilityLabel="Abrir opciones de accesibilidad"
             style={[styles.utilityBtn, { backgroundColor: c.surface, borderColor: c.border }]}
           >
-            <MaterialCommunityIcons name="wheelchair-accessibility" size={18} color={c.primary} />
+            <Text style={{ fontSize: 15 }}>♿</Text>
             <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
               Accesibilidad
             </Text>
