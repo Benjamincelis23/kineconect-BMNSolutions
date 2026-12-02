@@ -9,6 +9,7 @@
         botonesGrandes: false,
         reducirMovimiento: false,
         guiaMultimedia: true,
+        lecturaVoz: false,
     };
 
     const cargarPrefs = () => {
@@ -25,6 +26,59 @@
         catch {}
     };
 
+    function detenerVozWeb() {
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        } catch {}
+    }
+
+    function hablarTextoWeb(texto) {
+        if (!('speechSynthesis' in window)) return;
+        const limpio = String(texto ?? '')
+            .replace(/\s+/g, ' ')
+            .replace(/≥/g, ' mayor o igual a ')
+            .replace(/≤/g, ' menor o igual a ')
+            .trim();
+        if (!limpio) return;
+
+        try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(limpio.slice(0, 1200));
+            const voces = window.speechSynthesis.getVoices?.() || [];
+            const vozEs = voces.find((v) => /es(-|_)?(CL|MX|AR|ES|US)?/i.test(v.lang));
+            if (vozEs) utter.voice = vozEs;
+            utter.lang = vozEs?.lang || 'es-CL';
+            utter.rate = 0.96;
+            utter.pitch = 1;
+            window.speechSynthesis.speak(utter);
+        } catch {}
+    }
+
+    function leerResumenPantallaWeb() {
+        const titulo = document.querySelector('h1, .topbar-title')?.textContent?.trim() || document.title || 'Pantalla actual';
+        const alertas = Array.from(document.querySelectorAll('.alert, .badge-danger, [class*="alerta"]'))
+            .map((el) => el.textContent?.trim())
+            .filter(Boolean)
+            .slice(0, 2)
+            .join('. ');
+        const mainText = document.querySelector('.content, main')?.innerText || '';
+        const extracto = mainText
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 420);
+
+        const mensaje = alertas
+            ? `${titulo}. Atención: ${alertas}. ${extracto}`
+            : `${titulo}. ${extracto}`;
+
+        hablarTextoWeb(mensaje);
+    }
+
+    window.kcLeerPantallaWeb = leerResumenPantallaWeb;
+    window.kcDetenerVozWeb = detenerVozWeb;
+
     function aplicarPrefsAlDocumento(prefs) {
         const root = document.documentElement;
         root.setAttribute('data-a11y-text', prefs.tamanoTexto || 'normal');
@@ -32,6 +86,11 @@
         root.setAttribute('data-a11y-targets', prefs.botonesGrandes ? 'true' : 'false');
         root.setAttribute('data-a11y-motion', prefs.reducirMovimiento ? 'true' : 'false');
         root.setAttribute('data-a11y-captions', prefs.guiaMultimedia ? 'true' : 'false');
+        root.setAttribute('data-a11y-voice', prefs.lecturaVoz ? 'true' : 'false');
+
+        if (!prefs.lecturaVoz) {
+            detenerVozWeb();
+        }
     }
 
     function inyectarEstilosSwitches() {
@@ -94,6 +153,17 @@
                 }
             });
         });
+
+        document.addEventListener('focusin', (e) => {
+            const prefs = cargarPrefs();
+            if (!prefs.lecturaVoz) return;
+            const el = e.target;
+            if (!el || el.closest('#modal-accesibilidad-kc')) return;
+            const etiqueta = el.getAttribute('aria-label') || el.innerText?.trim() || el.getAttribute('title') || '';
+            if (etiqueta && etiqueta.length <= 160) {
+                hablarTextoWeb(etiqueta);
+            }
+        });
     }
 
     function crearModalAccesibilidad() {
@@ -118,7 +188,7 @@
                             Comodidad Visual y Accesibilidad Clínica
                         </h3>
                         <p style="margin: 3px 0 0; font-size: 0.82rem; color: var(--gris-600);">
-                            Ajusta el tamaño de lectura, contraste y controles para jornadas clínicas prolongadas.
+                            Ajusta lectura por voz, tamaño de texto, contraste y controles táctiles o de teclado.
                         </p>
                     </div>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-cerrar-a11y" aria-label="Cerrar panel de accesibilidad">
@@ -146,6 +216,11 @@
                             <i class='bx bx-pointer' style="font-size: 1.1rem; color: #10b981;"></i>
                             <span>Botones Grandes</span>
                         </button>
+                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="voz_baja_vision"
+                            style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
+                            <i class='bx bx-volume-full' style="font-size: 1.1rem; color: #38bdf8;"></i>
+                            <span>Voz y Baja Visión</span>
+                        </button>
                     </div>
                 </div>
 
@@ -163,7 +238,23 @@
                     </div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
+                <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200);">
+                        <div style="flex: 1;">
+                            <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Lectura por Voz (TTS)</strong>
+                            <span style="font-size: 0.77rem; color: var(--gris-600);">Lee el resumen de la pantalla y elementos enfocados</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button type="button" class="btn btn-secondary btn-sm" id="btn-leer-pantalla-a11y" aria-label="Leer contenido de la pantalla en voz alta">
+                                <i class='bx bx-volume-high'></i> Leer ahora
+                            </button>
+                            <span class="kc-switch">
+                                <input type="checkbox" id="chk-a11y-voz">
+                                <span class="kc-switch-slider"></span>
+                            </span>
+                        </div>
+                    </div>
+
                     <label style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200); cursor: pointer;">
                         <div>
                             <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Alto Contraste y Foco Nítido</strong>
@@ -213,9 +304,10 @@
 
         const sincronizarUI = () => {
             const prefs = cargarPrefs();
-            document.getElementById('chk-a11y-contraste').checked = prefs.altoContraste;
-            document.getElementById('chk-a11y-targets').checked = prefs.botonesGrandes;
-            document.getElementById('chk-a11y-motion').checked = prefs.reducirMovimiento;
+            document.getElementById('chk-a11y-voz').checked = Boolean(prefs.lecturaVoz);
+            document.getElementById('chk-a11y-contraste').checked = Boolean(prefs.altoContraste);
+            document.getElementById('chk-a11y-targets').checked = Boolean(prefs.botonesGrandes);
+            document.getElementById('chk-a11y-motion').checked = Boolean(prefs.reducirMovimiento);
 
             document.querySelectorAll('#grupo-tamano-texto-a11y button').forEach((btn) => {
                 btn.className = btn.dataset.size === prefs.tamanoTexto ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
@@ -227,6 +319,9 @@
             guardarPrefs(nuevas);
             aplicarPrefsAlDocumento(nuevas);
             sincronizarUI();
+            if (parcial.lecturaVoz) {
+                leerResumenPantallaWeb();
+            }
         };
 
         document.getElementById('grupo-tamano-texto-a11y')?.addEventListener('click', (e) => {
@@ -234,23 +329,37 @@
             if (btn) actualizar({ tamanoTexto: btn.dataset.size });
         });
 
+        document.getElementById('chk-a11y-voz').addEventListener('change', (e) => actualizar({ lecturaVoz: e.target.checked }));
+        document.getElementById('btn-leer-pantalla-a11y').addEventListener('click', () => leerResumenPantallaWeb());
         document.getElementById('chk-a11y-contraste').addEventListener('change', (e) => actualizar({ altoContraste: e.target.checked }));
         document.getElementById('chk-a11y-targets').addEventListener('change', (e) => actualizar({ botonesGrandes: e.target.checked }));
         document.getElementById('chk-a11y-motion').addEventListener('change', (e) => actualizar({ reducirMovimiento: e.target.checked }));
 
         modal.addEventListener('click', (e) => {
-            if (e.target === modal) { modal.style.display = 'none'; return; }
+            if (e.target === modal) {
+                modal.style.display = 'none';
+                return;
+            }
             const presetBtn = e.target.closest('[data-preset]');
             if (!presetBtn) return;
             const mapPresets = {
                 texto_grande: { tamanoTexto: 'grande' },
                 alto_contraste: { altoContraste: true },
                 botones_grandes: { botonesGrandes: true },
+                voz_baja_vision: {
+                    tamanoTexto: 'xl',
+                    altoContraste: true,
+                    botonesGrandes: true,
+                    lecturaVoz: true,
+                },
             };
-            if (mapPresets[presetBtn.dataset.preset]) actualizar(mapPresets[presetBtn.dataset.preset]);
+            if (mapPresets[presetBtn.dataset.preset]) {
+                actualizar(mapPresets[presetBtn.dataset.preset]);
+            }
         });
 
         document.getElementById('btn-reset-a11y').addEventListener('click', () => {
+            detenerVozWeb();
             guardarPrefs(DEFAULTS);
             aplicarPrefsAlDocumento(DEFAULTS);
             sincronizarUI();
@@ -263,6 +372,9 @@
         window.abrirCentroAccesibilidad = () => {
             sincronizarUI();
             modal.style.display = 'flex';
+            if (cargarPrefs().lecturaVoz) {
+                hablarTextoWeb('Panel de comodidad visual y accesibilidad clínica abierto.');
+            }
         };
     }
 
@@ -283,7 +395,6 @@
         crearModalAccesibilidad();
         vincularBotonTopbar();
         mejorarSemanticaDOM();
-        // Espera breve por si layout.js inyecta la topbar de forma asíncrona
         setTimeout(vincularBotonTopbar, 150);
     };
 
