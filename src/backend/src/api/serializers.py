@@ -146,6 +146,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
                     'genero': genero,
                     'edad': edad,
                     'kinesiologo_asignado': kinesiologo,
+                    'debe_cambiar_password': True,
                 },
             )
         user._password_temporal = password_temporal
@@ -685,10 +686,13 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             attrs['username'] = user.username
 
         data = super().validate(attrs)
+        perfil = getattr(self.user, 'perfil', None)
+        debe_cambiar = bool(getattr(perfil, 'debe_cambiar_password', False))
 
         data['token'] = data['access']
         data['access_token'] = data['access']
         data['refresh_token'] = data['refresh']
+        data['debe_cambiar_password'] = debe_cambiar
         data['user'] = {
             'id': self.user.id,
             'username': self.user.username,
@@ -696,6 +700,7 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             'last_name': self.user.last_name,
             'nombre_completo': self.user.get_full_name() or self.user.username,
             'email': self.user.email,
-            'rol': getattr(self.user.perfil, 'rol', 'PACIENTE') if hasattr(self.user, 'perfil') else 'PACIENTE',
+            'rol': getattr(perfil, 'rol', 'PACIENTE') if perfil else 'PACIENTE',
+            'debe_cambiar_password': debe_cambiar,
         }
         return data

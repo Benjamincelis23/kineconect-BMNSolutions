@@ -67,7 +67,16 @@ export default function LoginScreen() {
         password,
       });
 
-      await login(response.data.access, response.data.refresh);
+      const userData = response.data.user
+        ? {
+            ...response.data.user,
+            debe_cambiar_password: Boolean(
+              response.data.user.debe_cambiar_password ?? response.data.debe_cambiar_password
+            ),
+          }
+        : { debe_cambiar_password: Boolean(response.data.debe_cambiar_password) };
+
+      await login(response.data.access, response.data.refresh, userData);
     } catch (error) {
       const status = error?.response?.status;
       if (!error?.response) {
