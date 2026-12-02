@@ -10,6 +10,7 @@
         reducirMovimiento: false,
         guiaMultimedia: true,
         lecturaVoz: false,
+        vozURI: '',
     };
 
     const cargarPrefs = () => {
@@ -23,19 +24,50 @@
 
     const guardarPrefs = (prefs) => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs)); }
-        catch {}
+        catch { }
     };
+
+    function obtenerVocesDisponibles() {
+        if (!('speechSynthesis' in window)) return [];
+        const todas = window.speechSynthesis.getVoices?.() || [];
+        const enEspanol = todas.filter((v) => /^es(-|_)?/i.test(v.lang));
+        const lista = enEspanol.length > 0 ? enEspanol : todas;
+
+        return [...lista].sort((a, b) => {
+            const score = (v) => {
+                let s = 0;
+                if (/es-CL/i.test(v.lang)) s += 4;
+                else if (/es-(MX|AR|ES|US|419)/i.test(v.lang)) s += 3;
+                if (/Natural|Online|Neural|Google|Microsoft/i.test(v.name)) s += 2;
+                return s;
+            };
+            return score(b) - score(a);
+        });
+    }
+
+    function actualizarEstadoBotonLeer(hablando) {
+        const btn = document.getElementById('btn-leer-pantalla-a11y');
+        if (!btn) return;
+        btn.dataset.speaking = hablando ? 'true' : 'false';
+        btn.innerHTML = hablando
+            ? `<i class='bx bx-stop-circle'></i> Detener`
+            : `<i class='bx bx-volume-full'></i> Leer ahora`;
+    }
 
     function detenerVozWeb() {
         try {
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
             }
-        } catch {}
+        } catch { }
+        actualizarEstadoBotonLeer(false);
     }
 
     function hablarTextoWeb(texto) {
-        if (!('speechSynthesis' in window)) return;
+        if (!('speechSynthesis' in window)) {
+            alert('Tu navegador no soporta lectura por voz (Web Speech API).');
+            return;
+        }
         const limpio = String(texto ?? '')
             .replace(/\s+/g, ' ')
             .replace(/≥/g, ' mayor o igual a ')
@@ -43,17 +75,61 @@
             .trim();
         if (!limpio) return;
 
-        try {
-            window.speechSynthesis.cancel();
-            const utter = new SpeechSynthesisUtterance(limpio.slice(0, 1200));
-            const voces = window.speechSynthesis.getVoices?.() || [];
-            const vozEs = voces.find((v) => /es(-|_)?(CL|MX|AR|ES|US)?/i.test(v.lang));
-            if (vozEs) utter.voice = vozEs;
-            utter.lang = vozEs?.lang || 'es-CL';
-            utter.rate = 0.96;
-            utter.pitch = 1;
-            window.speechSynthesis.speak(utter);
-        } catch {}
+        const ejecutarLocucion = () => {
+            try {
+                const synth = window.speechSynthesis;
+                synth.cancel();
+                if (synth.paused) synth.resume();
+
+                const prefs = cargarPrefs();
+                const voces = obtenerVocesDisponibles();
+                const vozElegida =
+                    voces.find((v) => v.voiceURI === prefs.vozURI) ||
+                    voces.find((v) => /es(-|_)?(CL|MX|AR|ES|US)?/i.test(v.lang)) ||
+                    voces[0] ||
+                    null;
+
+                const utter = new SpeechSynthesisUtterance(limpio.slice(0, 1400));
+                if (vozElegida) {
+                    utter.voice = vozElegida;
+                    utter.lang = vozElegida.lang || 'es-CL';
+                } else {
+                    utter.lang = 'es-CL';
+                }
+                utter.rate = 0.96;
+                utter.pitch = 1;
+                utter.volume = 1;
+
+                utter.onstart = () => actualizarEstadoBotonLeer(true);
+                utter.onend = () => actualizarEstadoBotonLeer(false);
+                utter.onerror = () => actualizarEstadoBotonLeer(false);
+
+                setTimeout(() => {
+                    try {
+                        if (synth.paused) synth.resume();
+                        synth.speak(utter);
+                    } catch {
+                        actualizarEstadoBotonLeer(false);
+                    }
+                }, 60);
+            } catch {
+                actualizarEstadoBotonLeer(false);
+            }
+        };
+
+        const vocesActuales = window.speechSynthesis.getVoices?.() || [];
+        if (vocesActuales.length === 0) {
+            let lanzado = false;
+            const onReady = () => {
+                if (lanzado) return;
+                lanzado = true;
+                ejecutarLocucion();
+            };
+            window.speechSynthesis.onvoiceschanged = onReady;
+            setTimeout(onReady, 250);
+        } else {
+            ejecutarLocucion();
+        }
     }
 
     function leerResumenPantallaWeb() {
@@ -63,15 +139,20 @@
             .filter(Boolean)
             .slice(0, 2)
             .join('. ');
-        const mainText = document.querySelector('.content, main')?.innerText || '';
+        const mainEl = document.querySelector('.content, main');
+        const clone = mainEl ? mainEl.cloneNode(true) : null;
+        if (clone) {
+            clone.querySelectorAll('#modal-accesibilidad-kc, script, style, svg').forEach((n) => n.remove());
+        }
+        const mainText = clone?.innerText || document.body?.innerText || '';
         const extracto = mainText
             .replace(/\s+/g, ' ')
             .trim()
-            .slice(0, 420);
+            .slice(0, 480);
 
         const mensaje = alertas
             ? `${titulo}. Atención: ${alertas}. ${extracto}`
-            : `${titulo}. ${extracto}`;
+            : `${titulo}. ${extracto || 'Panel clínico de KineConnect listo.'}`;
 
         hablarTextoWeb(mensaje);
     }
@@ -100,7 +181,7 @@
         style.textContent = `
             .kc-switch { position: relative; display: inline-flex; align-items: center; width: 46px; height: 26px; flex-shrink: 0; cursor: pointer; }
             .kc-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-            .kc-switch-slider { position: absolute; inset: 0; border-radius: 999px; background: #64748b; border: 2px solid #94a3b8; transition: background-color 0.2s ease, border-color 0.2s ease; }
+            .kc-switch-slider { position: absolute; inset: 0; border-radius: 999px; background: #64748b; border: 2px solid #94a3b8; pointer-events: none; transition: background-color 0.2s ease, border-color 0.2s ease; }
             [data-theme="dark"] .kc-switch-slider { background: #1e293b; border-color: #475569; }
             .kc-switch-slider::before { content: ""; position: absolute; height: 18px; width: 18px; left: 2px; top: 2px; border-radius: 50%; background: #f8fafc; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: transform 0.2s ease; }
             .kc-switch input:checked + .kc-switch-slider { background: #0284c7; border-color: #38bdf8; }
@@ -166,6 +247,35 @@
         });
     }
 
+    function poblarSelectorVoces() {
+        const select = document.getElementById('sel-voz-a11y');
+        if (!select) return;
+        const prefs = cargarPrefs();
+        const voces = obtenerVocesDisponibles();
+
+        if (!voces.length) {
+            select.innerHTML = `<option value="">Voz predeterminada del sistema</option>`;
+            return;
+        }
+
+        select.innerHTML = voces
+            .map((v) => {
+                const nombreLimpio = v.name
+                    .replace(/^Microsoft\s+/i, '')
+                    .replace(/^Google\s+/i, '')
+                    .replace(/\s+Online\s+\(Natural\)/i, ' (Natural)')
+                    .trim();
+                return `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${nombreLimpio} [${v.lang}]</option>`;
+            })
+            .join('');
+
+        if (prefs.vozURI && voces.some((v) => v.voiceURI === prefs.vozURI)) {
+            select.value = prefs.vozURI;
+        } else {
+            select.selectedIndex = 0;
+        }
+    }
+
     function crearModalAccesibilidad() {
         if (document.getElementById('modal-accesibilidad-kc')) return;
         inyectarEstilosSwitches();
@@ -180,7 +290,7 @@
         modal.style.zIndex = '9999';
 
         modal.innerHTML = `
-            <div class="modal-card" style="max-width: 560px; width: 94%; padding: 22px 24px;">
+            <div class="modal-card" style="max-width: 570px; width: 94%; padding: 22px 24px;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--gris-200);">
                     <div>
                         <h3 id="titulo-modal-a11y" style="margin: 0; font-size: 1.15rem; color: var(--azul-900); display: flex; align-items: center; gap: 8px;">
@@ -216,10 +326,15 @@
                             <i class='bx bx-pointer' style="font-size: 1.1rem; color: #10b981;"></i>
                             <span>Botones Grandes</span>
                         </button>
-                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="voz_baja_vision"
+                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="baja_vision"
+                            style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
+                            <i class='bx bx-low-vision' style="font-size: 1.1rem; color: #a855f7;"></i>
+                            <span>Baja Visión</span>
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm a11y-preset-btn" data-preset="solo_voz"
                             style="justify-content: flex-start; padding: 9px 11px; text-align: left;">
                             <i class='bx bx-volume-full' style="font-size: 1.1rem; color: #38bdf8;"></i>
-                            <span>Voz y Baja Visión</span>
+                            <span>Lectura por Voz</span>
                         </button>
                     </div>
                 </div>
@@ -239,19 +354,30 @@
                 </div>
 
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200);">
-                        <div style="flex: 1;">
-                            <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Lectura por Voz (TTS)</strong>
-                            <span style="font-size: 0.77rem; color: var(--gris-600);">Lee el resumen de la pantalla y elementos enfocados</span>
+                    <div style="display: flex; flex-direction: column; gap: 10px; padding: 11px 14px; border-radius: 11px; border: 1px solid var(--gris-200);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                            <div style="flex: 1;">
+                                <strong style="display: block; font-size: 0.88rem; color: var(--azul-900);">Lectura por Voz (TTS)</strong>
+                                <span style="font-size: 0.77rem; color: var(--gris-600);">Lee el resumen de la pantalla y elementos enfocados</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <button type="button" class="btn btn-secondary btn-sm" id="btn-leer-pantalla-a11y" data-speaking="false" aria-label="Leer contenido de la pantalla en voz alta">
+                                    <i class='bx bx-volume-full'></i> Leer ahora
+                                </button>
+                                <label class="kc-switch" aria-label="Activar o desactivar lectura por voz">
+                                    <input type="checkbox" id="chk-a11y-voz">
+                                    <span class="kc-switch-slider"></span>
+                                </label>
+                            </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <button type="button" class="btn btn-secondary btn-sm" id="btn-leer-pantalla-a11y" aria-label="Leer contenido de la pantalla en voz alta">
-                                <i class='bx bx-volume-high'></i> Leer ahora
-                            </button>
-                            <span class="kc-switch">
-                                <input type="checkbox" id="chk-a11y-voz">
-                                <span class="kc-switch-slider"></span>
-                            </span>
+
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px dashed var(--gris-200);">
+                            <label for="sel-voz-a11y" style="font-size: 0.78rem; font-weight: 600; color: var(--gris-600); white-space: nowrap;">
+                                Tipo de voz:
+                            </label>
+                            <select id="sel-voz-a11y" class="form-control" style="max-width: 310px; padding: 5px 10px; font-size: 0.8rem; border-radius: 8px;">
+                                <option value="">Cargando voces disponibles...</option>
+                            </select>
                         </div>
                     </div>
 
@@ -301,6 +427,10 @@
         `;
 
         document.body.appendChild(modal);
+        poblarSelectorVoces();
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.addEventListener?.('voiceschanged', poblarSelectorVoces);
+        }
 
         const sincronizarUI = () => {
             const prefs = cargarPrefs();
@@ -308,6 +438,7 @@
             document.getElementById('chk-a11y-contraste').checked = Boolean(prefs.altoContraste);
             document.getElementById('chk-a11y-targets').checked = Boolean(prefs.botonesGrandes);
             document.getElementById('chk-a11y-motion').checked = Boolean(prefs.reducirMovimiento);
+            poblarSelectorVoces();
 
             document.querySelectorAll('#grupo-tamano-texto-a11y button').forEach((btn) => {
                 btn.className = btn.dataset.size === prefs.tamanoTexto ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
@@ -330,7 +461,30 @@
         });
 
         document.getElementById('chk-a11y-voz').addEventListener('change', (e) => actualizar({ lecturaVoz: e.target.checked }));
-        document.getElementById('btn-leer-pantalla-a11y').addEventListener('click', () => leerResumenPantallaWeb());
+
+        document.getElementById('btn-leer-pantalla-a11y').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            if (btn.dataset.speaking === 'true') {
+                detenerVozWeb();
+                return;
+            }
+            const prefs = cargarPrefs();
+            if (!prefs.lecturaVoz) {
+                const nuevas = { ...prefs, lecturaVoz: true };
+                guardarPrefs(nuevas);
+                aplicarPrefsAlDocumento(nuevas);
+                sincronizarUI();
+            }
+            leerResumenPantallaWeb();
+        });
+
+        document.getElementById('sel-voz-a11y').addEventListener('change', (e) => {
+            const vozURI = e.target.value;
+            const nuevas = { ...cargarPrefs(), vozURI };
+            guardarPrefs(nuevas);
+            hablarTextoWeb('Voz de lectura actualizada en KineConnect.');
+        });
+
         document.getElementById('chk-a11y-contraste').addEventListener('change', (e) => actualizar({ altoContraste: e.target.checked }));
         document.getElementById('chk-a11y-targets').addEventListener('change', (e) => actualizar({ botonesGrandes: e.target.checked }));
         document.getElementById('chk-a11y-motion').addEventListener('change', (e) => actualizar({ reducirMovimiento: e.target.checked }));
@@ -346,10 +500,12 @@
                 texto_grande: { tamanoTexto: 'grande' },
                 alto_contraste: { altoContraste: true },
                 botones_grandes: { botonesGrandes: true },
-                voz_baja_vision: {
+                baja_vision: {
                     tamanoTexto: 'xl',
                     altoContraste: true,
                     botonesGrandes: true,
+                },
+                solo_voz: {
                     lecturaVoz: true,
                 },
             };
