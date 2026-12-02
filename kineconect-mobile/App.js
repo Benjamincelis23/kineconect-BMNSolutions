@@ -13,14 +13,13 @@ import AccessibilityModal from './src/components/AccessibilityModal';
 
 // Pantallas y navegadores
 import MainTabNavigator from './src/navigation/MainTabNavigator';
-import ForzarCambioPasswordScreen from './src/screens/ForzarCambioPasswordScreen';
 import LoginScreen from './src/screens/LoginScreen';
 
 const Stack = createNativeStackNavigator();
 
 // RootNavigator: Decide qué mostrar dependiendo de si el usuario está logueado
 function RootNavigator() {
-  const { userToken, user, isLoading } = useContext(AuthContext);
+  const { userToken, isLoading } = useContext(AuthContext);
 
   if (isLoading) {
     return (
@@ -32,12 +31,10 @@ function RootNavigator() {
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {!userToken ? (
-        <Stack.Screen name="Login" component={LoginScreen} />
-      ) : user?.debe_cambiar_password ? (
-        <Stack.Screen name="ForzarCambioPassword" component={ForzarCambioPasswordScreen} />
-      ) : (
+      {userToken ? (
         <Stack.Screen name="Main" component={MainTabNavigator} />
+      ) : (
+        <Stack.Screen name="Login" component={LoginScreen} />
       )}
     </Stack.Navigator>
   );

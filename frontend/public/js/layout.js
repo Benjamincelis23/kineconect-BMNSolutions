@@ -18,98 +18,128 @@ const RUTAS_MENU = [
 const TOURS_POR_PAGINA = {
     inicio: [
         {
+            selector: '#card-kpi-alertas, .kpi-grid .card:nth-child(2)',
+            emoji: '🚨',
+            titulo: '1. Prioriza alertas clínicas (EVA ≥ 6)',
+            texto: 'Revisa primero si algún paciente reportó dolor elevado tras entrenar en la app móvil para ajustar su pauta a tiempo.',
+        },
+        {
+            selector: '#chart-eva, .chart-container, .content .grid-2 .card:first-child',
+            emoji: '📈',
+            titulo: '2. Evalúa la evolución del dolor',
+            texto: 'Compara los últimos reportes EVA para verificar si el dolor disminuye entre sesiones antes de aumentar cargas.',
+        },
+        {
+            selector: '#lista-pacientes-recientes, .content .grid-2:last-of-type .card:last-child',
+            emoji: '👥',
+            titulo: '3. Detecta pacientes inactivos (+3 días)',
+            texto: 'Filtra con un clic a quienes llevan más de 3 días sin entrenar y toca Prescribir para asignarles una rutina.',
+        },
+        {
             selector: '#btn-toggle-accesibilidad',
             emoji: '♿',
-            titulo: 'Accesibilidad y comodidad visual',
-            texto: 'Aquí puedes aumentar el tamaño de letra, activar alto contraste o ajustar la lectura para mayor comodidad.',
-        },
-        {
-            selector: '#card-kpi-alertas',
-            emoji: '🚨',
-            titulo: 'Alertas clínicas EVA ≥ 6',
-            texto: 'Aquí ves al instante si algún paciente reportó dolor elevado para intervenir antes de su próxima sesión.',
-        },
-        {
-            selector: '#lista-pacientes-recientes',
-            emoji: '👥',
-            titulo: 'Seguimiento rápido de pacientes',
-            texto: 'Revisa quién lleva más de 3 días sin entrenar y toca Prescribir para crearle una rutina en segundos.',
+            titulo: '4. Accesibilidad visual inmediata',
+            texto: 'Amplía el tamaño de texto o activa alto contraste en cualquier pantalla desde este panel.',
         },
     ],
     crear_pauta: [
         {
+            selector: '#select-paciente, #select-plantilla, .prescribir-top-bar',
+            emoji: '👤',
+            titulo: '1. Elige paciente o Plantilla Maestra',
+            texto: 'Selecciona al paciente destinatario o carga una plantilla guardada para precargar ejercicios en segundos.',
+        },
+        {
             selector: '#svg-map-wrapper',
             emoji: '🧍',
-            titulo: 'Mapa anatómico interactivo',
-            texto: 'Haz clic o presiona Enter sobre cualquier músculo (frontal o posterior) para filtrar ejercicios al instante.',
+            titulo: '2. Explora el mapa anatómico inclusivo',
+            texto: 'Cambia entre silueta Masculina, Femenina, Neutra o No binaria, alterna vista Frontal/Posterior y toca una zona muscular.',
         },
         {
             selector: '#input-buscar-ejercicio',
             emoji: '🔍',
-            titulo: 'Catálogo de 104 ejercicios',
-            texto: 'Filtra por área clínica o busca por nombre y pulsa + Añadir para sumar ejercicios a la pauta.',
+            titulo: '3. Filtra entre 104 ejercicios clínicos',
+            texto: 'Combina zona corporal, área clínica o búsqueda por nombre y pulsa + Añadir para sumar ejercicios a la pauta.',
         },
         {
             selector: '#panel-resumen-pauta',
             emoji: '📋',
-            titulo: 'Dosifica y asigna o guarda plantilla',
-            texto: 'Elige al paciente, define la frecuencia semanal y confirma las series, repeticiones y descansos.',
+            titulo: '4. Dosifica y guarda como pauta o plantilla',
+            texto: 'Ajusta series, repeticiones o segundos de sostén, descanso e indicaciones, y asigna directo al móvil del paciente.',
         },
     ],
     ejercicios: [
         {
             selector: '.content input[type="text"], #buscar-ejercicio, .toolbar-pills-scroll',
-            emoji: '🏋️‍♂️',
-            titulo: 'Explora los 104 ejercicios clínicos',
-            texto: 'Filtra por zona corporal, dificultad o área clínica para revisar instrucciones posturales y videos.',
+            emoji: '🔎',
+            titulo: '1. Filtra la biblioteca de 104 ejercicios',
+            texto: 'Busca por nombre o filtra por zona anatómica y área clínica (Traumatología, Neurorehab, Adulto Mayor, VIH/SIDA, etc.).',
         },
         {
             selector: '.content .card',
             emoji: '🎥',
-            titulo: 'Demostración y guía postural',
-            texto: 'Cada ficha incluye posición inicial, ejecución, respiración y precaución postural lista para el paciente.',
+            titulo: '2. Ficha técnica y demostración visual',
+            texto: 'Revisa los videos demostrativos y las 4 fases posturales que el paciente verá adaptadas en lenguaje claro en su celular.',
+        },
+        {
+            selector: 'a[href*="crear_pauta"], .content .card button',
+            emoji: '➕',
+            titulo: '3. Prescribe directo desde el catálogo',
+            texto: 'Envía cualquier ejercicio directamente al constructor de pautas sin perder tus filtros.',
         },
     ],
     mensajes: [
         {
-            selector: '.content .card',
-            emoji: '📩',
-            titulo: 'Bandeja priorizada por dolor',
-            texto: 'Los reportes con dolor elevado (EVA ≥ 6) aparecen primero para que puedas responder o ajustar la pauta a tiempo.',
+            selector: '.content .kpi-grid, .content .stats-row, .content .card:first-of-type',
+            emoji: '🚨',
+            titulo: '1. Triage clínico por nivel de dolor',
+            texto: 'Identifica al instante los reportes pendientes y las alertas con dolor EVA ≥ 6 o detenciones por dolor agudo.',
         },
         {
-            selector: '#btn-toggle-accesibilidad',
-            emoji: '♿',
-            titulo: 'Vista adaptable',
-            texto: 'Usa el panel de Accesibilidad en cualquier pantalla para ampliar el texto o mejorar el contraste.',
+            selector: '.filter-tabs, .toolbar-pills-scroll, .content select',
+            emoji: '🗂️',
+            titulo: '2. Filtra por paciente o estado',
+            texto: 'Alterna entre Sin Revisar, Alertas EVA ≥ 6 y Revisados para enfocarte primero en los casos críticos.',
+        },
+        {
+            selector: '#lista-reportes .card, .feed-reportes .card, .content .card:nth-of-type(2)',
+            emoji: '💬',
+            titulo: '3. Analiza EVA + Borg y responde al móvil',
+            texto: 'Evalúa dolor (EVA), esfuerzo (Borg) y series completadas; tu respuesta llega directo como notificación a la app del paciente.',
         },
     ],
     pautas: [
         {
-            selector: '.content .card',
-            emoji: '🗂️',
-            titulo: 'Pautas activas y Plantillas Maestras',
-            texto: 'Revisa el avance semanal de cada pauta o reutiliza tus plantillas guardadas con distintos pacientes.',
+            selector: '.tab-btn, .toolbar-pills-scroll, .content .card:first-of-type',
+            emoji: '📋',
+            titulo: '1. Pautas Activas vs. Plantillas Maestras',
+            texto: 'Supervisa las pautas asignadas a cada paciente o administra tus protocolos base reutilizables.',
         },
         {
             selector: 'a[href*="crear_pauta"]',
             emoji: '➕',
-            titulo: 'Crear nueva prescripción',
-            texto: 'Pulsa aquí cuando necesites armar una pauta nueva desde el mapa anatómico.',
+            titulo: '2. Crea una nueva prescripción',
+            texto: 'Abre el mapa anatómico para diseñar una rutina desde cero o a partir de una plantilla existente.',
         },
     ],
     pacientes: [
         {
-            selector: '.content button.btn-primary, .content .card',
+            selector: '#btn-nuevo-paciente, .content button.btn-primary',
             emoji: '🧑‍⚕️',
-            titulo: 'Registro y ficha de pacientes',
-            texto: 'Registra nuevos pacientes con su RUT y revisa su adherencia semanal o inactividad mayor a 3 días.',
+            titulo: '1. Alta rápida con credenciales automáticas',
+            texto: 'Registra pacientes con RUT o Pasaporte y género inclusivo; el sistema genera su usuario y clave temporal al instante.',
         },
         {
-            selector: 'a[href*="crear_pauta"]',
-            emoji: '📋',
-            titulo: 'Prescripción directa',
-            texto: 'Desde cada paciente puedes ir directo a asignarle una pauta personalizada.',
+            selector: '#buscar-paciente, .content input[type="text"]',
+            emoji: '🔍',
+            titulo: '2. Busca por nombre, RUT o diagnóstico',
+            texto: 'Localiza rápidamente cualquier ficha clínica dentro de tu cartera asignada.',
+        },
+        {
+            selector: 'table, .table-responsive, .content .card',
+            emoji: '📄',
+            titulo: '3. Seguimiento clínico e Informe PDF',
+            texto: 'Monitorea alertas EVA e inactividad (+3 días), prescribe pautas o descarga el Informe PDF listo para ficha médica.',
         },
     ],
 };
@@ -152,6 +182,21 @@ function obtenerPaginaActualId() {
     return ruta ? ruta.id : 'inicio';
 }
 
+function resolverElementoVisible(selectorLista) {
+    if (!selectorLista) return null;
+    const partes = selectorLista.split(',').map((s) => s.trim()).filter(Boolean);
+    for (const sel of partes) {
+        try {
+            const candidatos = document.querySelectorAll(sel);
+            for (const el of candidatos) {
+                const rect = el.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) return el;
+            }
+        } catch {}
+    }
+    return null;
+}
+
 function asegurarEstilosYBurbujaTourWeb() {
     if (!document.getElementById('kc-tour-coachmark-styles')) {
         const style = document.createElement('style');
@@ -160,7 +205,7 @@ function asegurarEstilosYBurbujaTourWeb() {
             .kc-tour-backdrop {
                 position: fixed;
                 inset: 0;
-                background: rgba(2, 6, 23, 0.62);
+                background: rgba(2, 6, 23, 0.65);
                 z-index: 9998;
                 display: none;
             }
@@ -173,19 +218,19 @@ function asegurarEstilosYBurbujaTourWeb() {
                 outline: 3px solid #38bdf8 !important;
                 outline-offset: 4px !important;
                 border-radius: 12px;
-                box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.22) !important;
+                box-shadow: 0 0 0 8px rgba(56, 189, 248, 0.24) !important;
                 transition: outline 0.2s ease, box-shadow 0.2s ease;
             }
             .kc-coachmark-bubble {
                 position: fixed;
                 z-index: 10000;
-                width: min(370px, calc(100vw - 24px));
+                width: min(380px, calc(100vw - 24px));
                 background: #0f172a;
                 color: #f8fafc;
                 border: 2px solid #38bdf8;
                 border-radius: 16px;
                 padding: 16px 18px;
-                box-shadow: 0 20px 45px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.25);
+                box-shadow: 0 20px 45px rgba(2, 6, 23, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.25);
                 display: none;
             }
             .kc-coachmark-bubble.is-open {
@@ -256,6 +301,103 @@ function asegurarEstilosYBurbujaTourWeb() {
                 font-size: 0.8rem;
                 white-space: nowrap;
             }
+
+            /* ─── Responsive Móvil Global (≤ 768px) ─── */
+            @media (max-width: 768px) {
+                html, body {
+                    overflow-x: hidden !important;
+                    max-width: 100vw !important;
+                }
+                .app-shell, .main {
+                    width: 100% !important;
+                    max-width: 100vw !important;
+                    margin-left: 0 !important;
+                    overflow-x: hidden !important;
+                }
+                .topbar {
+                    display: flex !important;
+                    flex-wrap: wrap !important;
+                    align-items: center !important;
+                    justify-content: space-between !important;
+                    gap: 8px !important;
+                    height: auto !important;
+                    min-height: 0 !important;
+                    padding: 10px 12px !important;
+                    position: sticky !important;
+                    top: 0 !important;
+                    z-index: 900 !important;
+                }
+                .topbar-left {
+                    width: 100% !important;
+                    flex: 1 1 100% !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    gap: 10px !important;
+                    min-width: 0 !important;
+                }
+                .topbar-title {
+                    font-size: 1.08rem !important;
+                    line-height: 1.25 !important;
+                    white-space: nowrap !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                    flex: 1 !important;
+                }
+                .topbar-right {
+                    width: 100% !important;
+                    flex: 1 1 100% !important;
+                    display: flex !important;
+                    align-items: center !important;
+                    justify-content: flex-start !important;
+                    gap: 6px !important;
+                    position: static !important;
+                    transform: none !important;
+                    overflow-x: auto !important;
+                    padding-top: 2px !important;
+                    scrollbar-width: none;
+                }
+                .topbar-right::-webkit-scrollbar {
+                    display: none;
+                }
+                .topbar-right .btn-topbar-labeled {
+                    padding: 6px 10px !important;
+                    font-size: 0.76rem !important;
+                    flex-shrink: 0 !important;
+                }
+                .topbar-right #btn-toggle-theme {
+                    padding: 6px 9px !important;
+                    flex-shrink: 0 !important;
+                }
+                .topbar-right .user-tag {
+                    margin-left: auto !important;
+                    max-width: 135px !important;
+                    overflow: hidden !important;
+                    text-overflow: ellipsis !important;
+                    white-space: nowrap !important;
+                    font-size: 0.76rem !important;
+                    flex-shrink: 0 !important;
+                }
+                .content {
+                    padding: 14px 12px 32px !important;
+                    max-width: 100vw !important;
+                }
+                .sidebar {
+                    height: 100dvh !important;
+                    max-height: 100dvh !important;
+                    z-index: 1500 !important;
+                }
+                .kc-coachmark-bubble {
+                    left: 12px !important;
+                    right: 12px !important;
+                    bottom: 14px !important;
+                    top: auto !important;
+                    width: auto !important;
+                    max-width: calc(100vw - 24px) !important;
+                }
+                .kc-coachmark-arrow {
+                    display: none !important;
+                }
+            }
         `;
         document.head.appendChild(style);
     }
@@ -323,9 +465,15 @@ function posicionarBurbujaSobreElemento(elTarget) {
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+
+    if (vw <= 768) {
+        bubble.setAttribute('data-pos', 'center');
+        return;
+    }
+
     const rectBubble = bubble.getBoundingClientRect();
-    const bWidth = rectBubble.width || Math.min(370, vw - 24);
-    const bHeight = rectBubble.height || 200;
+    const bWidth = rectBubble.width || Math.min(380, vw - 24);
+    const bHeight = rectBubble.height || 205;
 
     if (!elTarget) {
         bubble.setAttribute('data-pos', 'center');
@@ -369,7 +517,7 @@ function renderizarPasoTourWeb(indice) {
 
     limpiarResaltadoTourWeb();
 
-    const target = pasoObj.selector ? document.querySelector(pasoObj.selector) : null;
+    const target = resolverElementoVisible(pasoObj.selector);
     if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         target.classList.add('kc-tour-highlight');
@@ -383,7 +531,7 @@ function renderizarPasoTourWeb(indice) {
     const btnAnterior = document.getElementById('kc-tour-btn-anterior');
     const btnSiguiente = document.getElementById('kc-tour-btn-siguiente');
 
-    if (badge) badge.textContent = `${pasoObj.emoji || '💡'} Tip ${indiceTourWeb + 1} de ${pasosTourWebActivos.length}`;
+    if (badge) badge.textContent = `${pasoObj.emoji || '💡'} Paso ${indiceTourWeb + 1} de ${pasosTourWebActivos.length}`;
     if (titulo) titulo.textContent = pasoObj.titulo;
     if (texto) texto.textContent = pasoObj.texto;
 
@@ -409,8 +557,8 @@ function cerrarTourWeb(marcarComoVisto = true) {
     const pageId = obtenerPaginaActualId();
     if (marcarComoVisto) {
         try {
-            localStorage.setItem(`kc_tour_visto_${pageId}`, '1');
-            localStorage.setItem('kc_tour_visto', '1');
+            localStorage.setItem(`kc_tour_v2_${pageId}`, '1');
+            localStorage.setItem('kc_tour_v2', '1');
         } catch {}
     }
     limpiarResaltadoTourWeb();
@@ -548,8 +696,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     try {
-        if (!localStorage.getItem(`kc_tour_visto_${pageId}`)) {
-            setTimeout(() => window.abrirGuiaRapidaWeb(0), 450);
+        if (!localStorage.getItem(`kc_tour_v2_${pageId}`)) {
+            setTimeout(() => window.abrirGuiaRapidaWeb(0), 500);
         }
     } catch {}
 

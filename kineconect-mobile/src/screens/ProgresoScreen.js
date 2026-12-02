@@ -1,12 +1,21 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Text, useTheme } from 'react-native-paper';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Button, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import EmptyState from '../components/EmptyState';
+import OnboardingTourModal from '../components/OnboardingTourModal';
 import Skeleton from '../components/Skeleton';
+import { useAccessibility } from '../context/AccessibilityContext';
 import api from '../services/api';
 import { cacheGet, cacheSet } from '../services/offline';
 
@@ -15,6 +24,33 @@ const SLOTS = 7;
 const ALTO_BARRA = 92;
 const ALTO_FECHA = 24;
 const ALTO_VALOR = 22;
+
+const PASOS_TOUR_PROGRESO = [
+  {
+    paso: 1,
+    emoji: '🩺',
+    titulo: 'Tu resumen de dolor (EVA)',
+    texto: 'Aquí ves el promedio de molestia de tus sesiones (0 es sin dolor y 10 es máximo). Verde indica buena tolerancia.',
+    posicion: 'top',
+    flecha: 'down',
+  },
+  {
+    paso: 2,
+    emoji: '📊',
+    titulo: 'Gráfico barra por barra',
+    texto: 'Toca cualquier barra de color para ver cómo te sentiste ese día, cuántas series lograste y tus observaciones.',
+    posicion: 'middle',
+    flecha: 'down',
+  },
+  {
+    paso: 3,
+    emoji: '💬',
+    titulo: 'Indicaciones de tu kinesiólogo',
+    texto: 'En el historial inferior aparecen las recomendaciones escritas que te envía tu kinesiólogo tras revisar cada sesión.',
+    posicion: 'bottom',
+    flecha: 'down',
+  },
+];
 
 function formatearFechaHora(isoStr) {
   if (!isoStr) return 'Reciente';
@@ -45,13 +81,13 @@ function evaDe(item) {
 
 function estadoPorEva(eva) {
   const val = Number(eva ?? 0);
-  if (val >= 6) {
+  if (val >= 7) {
     return {
       color: '#EF4444',
       bgDark: 'rgba(239, 68, 68, 0.14)',
       bgLight: '#FEE2E2',
       icono: 'alert-circle-outline',
-      etiqueta: val >= 7 ? 'Dolor intenso' : 'Dolor fuerte · Alerta',
+      etiqueta: 'Dolor intenso',
       mensaje: 'Tu kinesiólogo revisará estos reportes y ajustará tu plan.',
     };
   }
@@ -77,36 +113,25 @@ function estadoPorEva(eva) {
 
 function parsearComentarioClinico(raw) {
   if (!raw) return { chips: [], notaPaciente: '' };
-  let textoLimpio = String(raw).trim();
-  const chips = [];
-
-  // Extrae prefijo de detención por dolor agudo si existe
-  const matchDetencion = textoLimpio.match(/^\[(DETENCIÓN POR DOLOR AGUDO[^\]]*)\]\s*/i);
-  if (matchDetencion) {
-    chips.push({ icon: 'alert-octagon-outline', text: matchDetencion[1].trim(), alerta: true });
-    textoLimpio = textoLimpio.slice(matchDetencion[0].length).trim();
-  }
-
-  const partes = textoLimpio
-    .split(/[|•]/)
+  const partes = String(raw)
+    .split(/\s*[|•]\s*/)
     .map((p) => p.trim())
     .filter(Boolean);
 
+  const chips = [];
   const notas = [];
 
   partes.forEach((p) => {
     if (p.startsWith('Esfuerzo Borg:')) {
       const limpio = p
         .replace('Esfuerzo Borg:', '')
-        .replace(/\b\d{1,2}\/10\b/, '')
+        .replace(/\d+\/10\s*/, '')
         .replace(/[()]/g, '')
         .trim();
       if (limpio) chips.push({ icon: 'lightning-bolt-outline', text: limpio });
     } else if (p.startsWith('Series:')) {
-      const partesSeries = p.slice(7).split('/').map((s) => s.trim());
-      if (partesSeries.length === 2 && /^\d+$/.test(partesSeries[0]) && /^\d+$/.test(partesSeries[1])) {
-        chips.push({ icon: 'check-all', text: `${partesSeries[0]} de ${partesSeries[1]} series` });
-      }
+      const m = p.match(/(\d+)\s*\/\s*(\d+)/);
+      if (m) chips.push({ icon: 'check-all', text: `${m[1]} de ${m[2]} series` });
     } else if (p.startsWith('[') && p.endsWith(']')) {
       p.slice(1, -1)
         .split(',')
@@ -127,23 +152,7 @@ async function fetchHistorial() {
       const res = await api.get(ruta);
       const data = res?.data;
       if (Array.isArray(data)) return data;
-      if (data && Array.isArray(data.results)) {
-        const acumulados = [...data.results];
-        let nextUrl = data.next;
-        let guard = 0;
-        while (nextUrl && guard < 5) {
-          guard++;
-          const segura = nextUrl.replace(/^http:\/\//i, 'https://');
-          const pag = await api.get(segura);
-          if (pag?.data && Array.isArray(pag.data.results)) {
-            acumulados.push(...pag.data.results);
-            nextUrl = pag.data.next;
-          } else {
-            break;
-          }
-        }
-        return acumulados;
-      }
+      if (data && Array.isArray(data.results)) return data.results;
     } catch {
       // Intenta siguiente ruta
     }
@@ -183,32 +192,36 @@ function BarraProgreso({ pct, color, track }) {
 }
 
 export default function ProgresoScreen() {
+  const navigation = useNavigation();
   const theme = useTheme();
   const isDark = theme.dark;
   const insets = useSafeAreaInsets();
+  const { fs, prefs, openPanel } = useAccessibility();
 
   const [historial, setHistorial] = useState(null);
   const [pautas, setPautas] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [selIdx, setSelIdx] = useState(null);
+  const [tourProgresoVisible, setTourProgresoVisible] = useState(false);
 
   const fade = useRef(new Animated.Value(0)).current;
 
   const c = {
-    bg: isDark ? '#0F172A' : '#F8FAFC',
+    bg: isDark ? '#0F172A' : '#F1F5F9',
     surface: isDark ? '#172033' : '#FFFFFF',
-    surfaceSoft: isDark ? '#0B1220' : '#F1F5F9',
-    border: isDark ? '#2A3A52' : '#E2E8F0',
+    surfaceSoft: isDark ? '#0B1220' : '#F8FAFC',
+    border: prefs.highContrast
+      ? (isDark ? '#38BDF8' : '#0284C7')
+      : (isDark ? '#334155' : '#E2E8F0'),
     textMain: isDark ? '#F8FAFC' : '#0F172A',
     textSub: isDark ? '#94A3B8' : '#64748B',
     accentBg: isDark ? 'rgba(56, 189, 248, 0.12)' : '#E0F2FE',
     accentText: isDark ? '#BAE6FD' : '#0369A1',
     primary: isDark ? '#38BDF8' : '#0284C7',
     success: '#10B981',
-    danger: isDark ? '#FCA5A5' : '#DC2626',
-    dangerBg: isDark ? 'rgba(239, 68, 68, 0.16)' : '#FEE2E2',
-    dangerBorder: isDark ? 'rgba(239, 68, 68, 0.45)' : '#FCA5A5',
   };
+
+  const bWidth = prefs.highContrast ? 2 : 1;
 
   const sombra = {
     shadowColor: '#000',
@@ -222,20 +235,13 @@ export default function ProgresoScreen() {
     try {
       const [listaHist, resPautas] = await Promise.all([
         fetchHistorial(),
-        api.get('/api/pautas/').catch(() => null),
+        api.get('/api/pautas/').catch(() => ({ data: [] })),
       ]);
 
-      const pautasArr = resPautas?.data?.results ?? resPautas?.data;
+      const pautasArr = resPautas?.data?.results ?? resPautas?.data ?? [];
       if (Array.isArray(pautasArr)) {
         setPautas(pautasArr);
         await cacheSet('progreso_pautas', pautasArr);
-      } else {
-        const [cachedPautas, homeCache] = await Promise.all([
-          cacheGet('progreso_pautas'),
-          cacheGet('home'),
-        ]);
-        const respaldoPautas = cachedPautas || homeCache?.pautas;
-        if (Array.isArray(respaldoPautas)) setPautas(respaldoPautas);
       }
 
       if (Array.isArray(listaHist)) {
@@ -245,21 +251,18 @@ export default function ProgresoScreen() {
           return tB - tA;
         });
         setHistorial(ordenados);
-        setSelIdx(null);
         await cacheSet('perfil_historial_eva', ordenados);
       } else {
         const cached = await cacheGet('perfil_historial_eva');
         setHistorial(Array.isArray(cached) ? cached : []);
       }
     } catch {
-      const [cachedHist, cachedPautas, homeCache] = await Promise.all([
+      const [cachedHist, cachedPautas] = await Promise.all([
         cacheGet('perfil_historial_eva'),
         cacheGet('progreso_pautas'),
-        cacheGet('home'),
       ]);
       setHistorial(Array.isArray(cachedHist) ? cachedHist : []);
-      const respaldoPautas = cachedPautas || homeCache?.pautas;
-      if (Array.isArray(respaldoPautas)) setPautas(respaldoPautas);
+      if (Array.isArray(cachedPautas)) setPautas(cachedPautas);
     }
   }, []);
 
@@ -273,45 +276,18 @@ export default function ProgresoScreen() {
     if (historial !== null) {
       Animated.timing(fade, {
         toValue: 1,
-        duration: 350,
+        duration: prefs.reduceMotion ? 0 : 350,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start();
     }
-  }, [historial, fade]);
+  }, [historial, fade, prefs.reduceMotion]);
 
   const onRefresh = async () => {
     setRefreshing(true);
     await cargar();
     setRefreshing(false);
   };
-
-  const resumen = useMemo(() => {
-    const lista = historial || [];
-    const totalReportes = lista.length;
-    const completas = lista.filter((h) => Boolean(h.completado)).length;
-    const promedioNum =
-      totalReportes > 0 ? lista.reduce((acc, h) => acc + evaDe(h), 0) / totalReportes : null;
-    const infoPromedio = promedioNum !== null ? estadoPorEva(promedioNum) : null;
-
-    const ultimos7 = lista.slice(0, SLOTS).reverse();
-    const n = ultimos7.length;
-    const slots = Array.from({ length: SLOTS }, (_, i) => ultimos7[i - (SLOTS - n)] ?? null);
-
-    let tendencia = null;
-    if (lista.length >= 2) {
-      const delta = evaDe(lista[0]) - evaDe(lista[1]);
-      if (delta < 0) {
-        tendencia = { icon: 'trending-down', color: '#10B981', texto: `${Math.abs(delta)} pt menos que la sesión anterior` };
-      } else if (delta > 0) {
-        tendencia = { icon: 'trending-up', color: '#EF4444', texto: `${delta} pt más que la sesión anterior` };
-      } else {
-        tendencia = { icon: 'trending-neutral', color: '#94A3B8', texto: 'Igual que la sesión anterior' };
-      }
-    }
-
-    return { totalReportes, completas, promedioNum, infoPromedio, ultimos7, n, slots, tendencia };
-  }, [historial]);
 
   if (historial === null) {
     return (
@@ -326,48 +302,143 @@ export default function ProgresoScreen() {
     );
   }
 
-  const { totalReportes, completas, promedioNum, infoPromedio, ultimos7, n, slots, tendencia } = resumen;
+  const totalReportes = historial.length;
+  const completas = historial.filter((h) => Boolean(h.completado)).length;
+  const promedioNum =
+    totalReportes > 0 ? historial.reduce((acc, h) => acc + evaDe(h), 0) / totalReportes : null;
+
+  const infoPromedio = promedioNum !== null ? estadoPorEva(promedioNum) : null;
+  const ultimos7 = historial.slice(0, SLOTS).reverse();
+  const n = ultimos7.length;
+  const slots = Array.from({ length: SLOTS }, (_, i) => ultimos7[i - (SLOTS - n)] ?? null);
+
   const idxSel = n > 0 ? Math.min(selIdx ?? n - 1, n - 1) : -1;
   const itemSel = idxSel >= 0 ? ultimos7[idxSel] : null;
   const estSel = itemSel ? estadoPorEva(evaDe(itemSel)) : null;
+  const parsedSel = itemSel ? parsearComentarioClinico(itemSel.comentario) : { chips: [], notaPaciente: '' };
+
+  let tendencia = null;
+  if (historial.length >= 2) {
+    const delta = evaDe(historial[0]) - evaDe(historial[1]);
+    if (delta < 0) {
+      tendencia = { icon: 'trending-down', color: c.success, texto: `${Math.abs(delta)} pt menos que la sesión anterior` };
+    } else if (delta > 0) {
+      tendencia = { icon: 'trending-up', color: '#EF4444', texto: `${delta} pt más que la sesión anterior` };
+    } else {
+      tendencia = { icon: 'trending-neutral', color: c.textSub, texto: 'Igual que la sesión anterior' };
+    }
+  }
+
   const alturaContenedor = ALTO_VALOR + ALTO_BARRA + ALTO_FECHA;
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
+      <OnboardingTourModal
+        autoStart={false}
+        visibleManual={tourProgresoVisible}
+        onCloseManual={() => setTourProgresoVisible(false)}
+        steps={PASOS_TOUR_PROGRESO}
+      />
+
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: Math.max(40, insets.bottom + 24), gap: 16 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: Math.max(96, insets.bottom + 72), gap: 16 }}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.primary} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={c.primary}
+            colors={['#38BDF8']}
+            progressBackgroundColor={isDark ? '#1E293B' : '#FFFFFF'}
+          />
+        }
       >
         <Animated.View style={{ opacity: fade, gap: 16 }}>
-          <View>
-            <Text style={{ color: c.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>
-              SEGUIMIENTO CLÍNICO
-            </Text>
-            <Text style={{ color: c.textMain, fontSize: 24, fontWeight: '800', marginTop: 2 }}>
-              Mi Evolución
-            </Text>
+          {/* Cabecera con 💡 Tips + ♿ Accesibilidad */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.primary, fontSize: fs(11), fontWeight: '800', letterSpacing: 0.8 }}>
+                📈 SEGUIMIENTO CLÍNICO
+              </Text>
+              <Text style={{ color: c.textMain, fontSize: fs(24), fontWeight: '800', marginTop: 2 }}>
+                Mi Evolución
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setTourProgresoVisible(true)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Mostrar consejos rápidos de Mi Evolución"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                  borderWidth: bWidth,
+                  borderRadius: 13,
+                  paddingHorizontal: 10,
+                  height: 42,
+                }}
+              >
+                <Text style={{ fontSize: 15 }}>💡</Text>
+                <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>Tips</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={openPanel}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Abrir opciones de accesibilidad"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                  borderWidth: bWidth,
+                  borderRadius: 13,
+                  paddingHorizontal: 10,
+                  height: 42,
+                }}
+              >
+                <Text style={{ fontSize: 15 }}>♿</Text>
+                <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
+                  Accesibilidad
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Resumen */}
-          <View style={[styles.card, sombra, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <View
+            style={[
+              styles.card,
+              sombra,
+              { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth },
+            ]}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Text style={{ color: c.textMain, fontSize: 14, fontWeight: '700' }}>Dolor promedio</Text>
-              <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>Escala EVA</Text>
+              <Text style={{ color: c.textMain, fontSize: fs(14), fontWeight: '700' }}>Dolor promedio</Text>
+              <Text style={{ color: c.textSub, fontSize: fs(11.5), fontWeight: '600' }}>Escala EVA</Text>
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4, marginTop: 6 }}>
               <Text
                 style={{
                   color: infoPromedio?.color ?? c.textMain,
-                  fontSize: 44,
+                  fontSize: fs(44),
                   fontWeight: '900',
                   letterSpacing: -1,
                 }}
               >
                 {promedioNum !== null ? promedioNum.toFixed(1) : '—'}
               </Text>
-              <Text style={{ color: c.textSub, fontSize: 15, fontWeight: '700' }}>/ 10</Text>
+              <Text style={{ color: c.textSub, fontSize: fs(15), fontWeight: '700' }}>/ 10</Text>
             </View>
 
             <View style={{ marginTop: 6 }}>
@@ -386,17 +457,19 @@ export default function ProgresoScreen() {
                     { backgroundColor: isDark ? infoPromedio.bgDark : infoPromedio.bgLight },
                   ]}
                 >
-                  <MaterialCommunityIcons name={infoPromedio.icono} size={16} color={infoPromedio.color} />
-                  <Text style={{ color: infoPromedio.color, fontSize: 12.5, fontWeight: '700' }}>
+                  <MaterialCommunityIcons name={infoPromedio.icono} size={fs(16)} color={infoPromedio.color} />
+                  <Text style={{ color: infoPromedio.color, fontSize: fs(12.5), fontWeight: '700' }}>
                     {infoPromedio.etiqueta}
                   </Text>
                 </View>
-                <Text style={{ color: c.textSub, fontSize: 12.5, lineHeight: 18 }}>{infoPromedio.mensaje}</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(12.5), lineHeight: fs(18) }}>
+                  {infoPromedio.mensaje}
+                </Text>
 
                 {tendencia && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <MaterialCommunityIcons name={tendencia.icon} size={16} color={tendencia.color} />
-                    <Text style={{ color: tendencia.color, fontSize: 12, fontWeight: '700' }}>
+                    <MaterialCommunityIcons name={tendencia.icon} size={fs(16)} color={tendencia.color} />
+                    <Text style={{ color: tendencia.color, fontSize: fs(12), fontWeight: '700' }}>
                       {tendencia.texto}
                     </Text>
                   </View>
@@ -404,43 +477,60 @@ export default function ProgresoScreen() {
               </View>
             )}
 
-            <View style={[styles.kpiStrip, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}>
+            <View
+              style={[
+                styles.kpiStrip,
+                { backgroundColor: c.surfaceSoft, borderColor: c.border, borderWidth: bWidth },
+              ]}
+            >
               <View style={styles.kpiCol}>
-                <MaterialCommunityIcons name="calendar-check-outline" size={16} color={c.primary} />
-                <Text style={{ color: c.textMain, fontSize: 18, fontWeight: '800', marginTop: 2 }}>
+                <MaterialCommunityIcons name="calendar-check-outline" size={fs(16)} color={c.primary} />
+                <Text style={{ color: c.textMain, fontSize: fs(18), fontWeight: '800', marginTop: 2 }}>
                   {totalReportes}
                 </Text>
-                <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>Sesiones</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(11.5), fontWeight: '600' }}>
+                  {totalReportes === 1 ? 'Sesión' : 'Sesiones'}
+                </Text>
               </View>
               <View style={[styles.kpiDivider, { backgroundColor: c.border }]} />
               <View style={styles.kpiCol}>
-                <MaterialCommunityIcons name="check-decagram-outline" size={16} color={c.success} />
-                <Text style={{ color: c.textMain, fontSize: 18, fontWeight: '800', marginTop: 2 }}>
+                <MaterialCommunityIcons name="check-decagram-outline" size={fs(16)} color={c.success} />
+                <Text style={{ color: c.textMain, fontSize: fs(18), fontWeight: '800', marginTop: 2 }}>
                   {completas}
                 </Text>
-                <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>Completadas</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(11.5), fontWeight: '600' }}>
+                  {completas === 1 ? 'Completada' : 'Completadas'}
+                </Text>
               </View>
               <View style={[styles.kpiDivider, { backgroundColor: c.border }]} />
               <View style={styles.kpiCol}>
-                <MaterialCommunityIcons name="clipboard-list-outline" size={16} color={c.textSub} />
-                <Text style={{ color: c.textMain, fontSize: 18, fontWeight: '800', marginTop: 2 }}>
+                <MaterialCommunityIcons name="clipboard-list-outline" size={fs(16)} color={c.textSub} />
+                <Text style={{ color: c.textMain, fontSize: fs(18), fontWeight: '800', marginTop: 2 }}>
                   {pautas.length}
                 </Text>
-                <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>Pautas</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(11.5), fontWeight: '600' }}>
+                  {pautas.length === 1 ? 'Pauta' : 'Pautas'}
+                </Text>
               </View>
             </View>
           </View>
 
-          {/* Gráfico limpio sin líneas superpuestas */}
+          {/* Gráfico de dolor por sesión */}
           {n > 0 && (
-            <View style={[styles.card, sombra, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View
+              style={[
+                styles.card,
+                sombra,
+                { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth },
+              ]}
+            >
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <Text style={{ color: c.textMain, fontSize: 15.5, fontWeight: '800' }}>
+                <Text style={{ color: c.textMain, fontSize: fs(15.5), fontWeight: '800' }}>
                   Dolor por sesión
                 </Text>
-                <Text style={{ color: c.textSub, fontSize: 11.5, fontWeight: '600' }}>Escala 0–10</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(11.5), fontWeight: '600' }}>Escala 0–10</Text>
               </View>
-              <Text style={{ color: c.textSub, fontSize: 12, marginTop: 2, marginBottom: 14 }}>
+              <Text style={{ color: c.textSub, fontSize: fs(12), marginTop: 2, marginBottom: 14 }}>
                 {n === 1
                   ? 'Completa más sesiones para ver tu curva de evolución'
                   : `Últimas ${n} sesiones · toca una barra para ver el detalle`}
@@ -460,7 +550,7 @@ export default function ProgresoScreen() {
                             ]}
                           />
                           <View style={styles.fechaBox}>
-                            <Text style={{ color: c.textSub, fontSize: 11, opacity: 0.4 }}>·</Text>
+                            <Text style={{ color: c.textSub, fontSize: fs(11), opacity: 0.4 }}>·</Text>
                           </View>
                         </View>
                       );
@@ -470,16 +560,20 @@ export default function ProgresoScreen() {
                     const eva = evaDe(item);
                     const est = estadoPorEva(eva);
                     const activa = realIdx === idxSel;
+                    const diaLabel = formatearDiaCorto(item.fecha_ejecucion, `#${realIdx + 1}`);
 
                     return (
                       <Pressable
                         key={item.id ?? `b${i}`}
                         style={styles.barItem}
                         onPress={() => setSelIdx(realIdx)}
+                        accessible={true}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Sesión del ${diaLabel}, dolor ${eva} de 10, ${est.etiqueta}`}
                         hitSlop={6}
                       >
                         <View style={{ height: ALTO_VALOR, justifyContent: 'flex-end' }}>
-                          <Text style={{ color: est.color, fontSize: 12.5, fontWeight: '800', marginBottom: 4 }}>
+                          <Text style={{ color: est.color, fontSize: fs(12.5), fontWeight: '800', marginBottom: 4 }}>
                             {eva}
                           </Text>
                         </View>
@@ -490,11 +584,11 @@ export default function ProgresoScreen() {
                           <Text
                             style={{
                               color: activa ? c.textMain : c.textSub,
-                              fontSize: 10.5,
+                              fontSize: fs(10.5),
                               fontWeight: activa ? '800' : '600',
                             }}
                           >
-                            {formatearDiaCorto(item.fecha_ejecucion, `#${realIdx + 1}`)}
+                            {diaLabel}
                           </Text>
                         </View>
                       </Pressable>
@@ -503,18 +597,23 @@ export default function ProgresoScreen() {
                 </View>
               </View>
 
-              {itemSel && estSel && (
-                <View style={[styles.detalleBarra, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}>
+              {n > 1 && itemSel && estSel && (
+                <View
+                  style={[
+                    styles.detalleBarra,
+                    { backgroundColor: c.surfaceSoft, borderColor: c.border, borderWidth: bWidth },
+                  ]}
+                >
                   <View style={[styles.puntoEstado, { backgroundColor: estSel.color }]} />
                   <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ color: c.textMain, fontSize: 13, fontWeight: '700' }}>
-                      {itemSel.pauta_titulo || 'Sesión de rehabilitación'}
+                    <Text numberOfLines={1} style={{ color: c.textMain, fontSize: fs(13), fontWeight: '700' }}>
+                      {parsedSel.chips.map((ch) => ch.text).join(' · ') || estSel.etiqueta}
                     </Text>
-                    <Text style={{ color: c.textSub, fontSize: 11.5, marginTop: 1 }}>
-                      {formatearFechaHora(itemSel.fecha_ejecucion)}
+                    <Text numberOfLines={1} style={{ color: c.textSub, fontSize: fs(11.5), marginTop: 1 }}>
+                      {parsedSel.notaPaciente ? `“${parsedSel.notaPaciente}”` : formatearFechaHora(itemSel.fecha_ejecucion)}
                     </Text>
                   </View>
-                  <Text style={{ color: estSel.color, fontSize: 13, fontWeight: '800' }}>
+                  <Text style={{ color: estSel.color, fontSize: fs(13), fontWeight: '800' }}>
                     EVA {evaDe(itemSel)}
                   </Text>
                 </View>
@@ -524,21 +623,51 @@ export default function ProgresoScreen() {
 
           {/* Historial */}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Text style={{ color: c.textMain, fontSize: 17, fontWeight: '800' }}>Historial de sesiones</Text>
+            <Text style={{ color: c.textMain, fontSize: fs(17), fontWeight: '800' }}>Historial de sesiones</Text>
             {totalReportes > 0 && (
-              <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>
+              <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>
                 {totalReportes} {totalReportes === 1 ? 'sesión' : 'sesiones'}
               </Text>
             )}
           </View>
 
           {historial.length === 0 ? (
-            <EmptyState
-              icon="clipboard-pulse-outline"
-              title="Aún no hay sesiones registradas"
-              subtitle="Cuando termines tu primera rutina verás aquí tu evolución y las indicaciones de tu kinesiólogo."
-              onRetry={cargar}
-            />
+            <View
+              style={[
+                styles.emptyDarkCard,
+                { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth },
+              ]}
+            >
+              <View style={[styles.emptyIconCircle, { backgroundColor: c.accentBg }]}>
+                <MaterialCommunityIcons name="clipboard-pulse-outline" size={32} color={c.primary} />
+              </View>
+              <Text style={{ color: c.textMain, fontSize: fs(17), fontWeight: '800', textAlign: 'center' }}>
+                Aún no hay sesiones registradas
+              </Text>
+              <Text
+                style={{
+                  color: c.textSub,
+                  fontSize: fs(13.5),
+                  lineHeight: fs(20),
+                  textAlign: 'center',
+                }}
+              >
+                Cuando termines tu primera rutina verás aquí tu evolución y las indicaciones de tu kinesiólogo.
+              </Text>
+              <Button
+                mode="contained"
+                icon="dumbbell"
+                onPress={() => navigation.navigate('Inicio')}
+                accessibilityLabel="Ir a mi primera rutina"
+                buttonColor={c.primary}
+                textColor={isDark ? '#0F172A' : '#FFFFFF'}
+                style={{ borderRadius: 12, marginTop: 4 }}
+                contentStyle={{ paddingHorizontal: 12, paddingVertical: 4 }}
+                labelStyle={{ fontWeight: '800', fontSize: fs(13.5) }}
+              >
+                Ir a mi primera rutina
+              </Button>
+            </View>
           ) : (
             historial.map((item, idx) => {
               const eva = evaDe(item);
@@ -551,29 +680,33 @@ export default function ProgresoScreen() {
               return (
                 <View
                   key={item.id ?? idx}
-                  style={[styles.historyCard, sombra, { backgroundColor: c.surface, borderColor: c.border }]}
+                  style={[
+                    styles.historyCard,
+                    sombra,
+                    { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth },
+                  ]}
                 >
                   <View style={[styles.franja, { backgroundColor: est.color }]} />
 
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                     <View style={{ flex: 1 }}>
-                      <Text numberOfLines={1} style={{ color: c.textMain, fontSize: 15, fontWeight: '700' }}>
+                      <Text numberOfLines={1} style={{ color: c.textMain, fontSize: fs(15), fontWeight: '700' }}>
                         {tituloPauta}
                       </Text>
                       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 }}>
                         <MaterialCommunityIcons
                           name={completada ? 'check-circle' : 'pause-circle'}
-                          size={13}
+                          size={fs(13)}
                           color={completada ? c.success : c.textSub}
                         />
-                        <Text style={{ color: c.textSub, fontSize: 12 }}>
+                        <Text style={{ color: c.textSub, fontSize: fs(12) }}>
                           {formatearFechaHora(item.fecha_ejecucion)} · {completada ? 'Completada' : 'Detenida'}
                         </Text>
                       </View>
                     </View>
 
                     <View style={[styles.evaBadge, { backgroundColor: isDark ? est.bgDark : est.bgLight }]}>
-                      <Text style={{ color: est.color, fontSize: 12, fontWeight: '800' }}>EVA {eva}/10</Text>
+                      <Text style={{ color: est.color, fontSize: fs(12), fontWeight: '800' }}>EVA {eva}/10</Text>
                     </View>
                   </View>
 
@@ -584,45 +717,30 @@ export default function ProgresoScreen() {
                           key={cIdx}
                           style={[
                             styles.detailChip,
-                            {
-                              backgroundColor: ch.alerta ? c.dangerBg : c.surfaceSoft,
-                              borderColor: ch.alerta ? c.dangerBorder : c.border,
-                            },
+                            { backgroundColor: c.surfaceSoft, borderColor: c.border, borderWidth: bWidth },
                           ]}
                         >
-                          <MaterialCommunityIcons
-                            name={ch.icon}
-                            size={13}
-                            color={ch.alerta ? c.danger : c.textSub}
-                          />
-                          <Text
-                            style={{
-                              color: ch.alerta ? c.danger : c.textSub,
-                              fontSize: 11.5,
-                              fontWeight: ch.alerta ? '700' : '600',
-                            }}
-                          >
-                            {ch.text}
-                          </Text>
+                          <MaterialCommunityIcons name={ch.icon} size={fs(13)} color={c.textSub} />
+                          <Text style={{ color: c.textSub, fontSize: fs(11.5), fontWeight: '600' }}>{ch.text}</Text>
                         </View>
                       ))}
                     </View>
                   )}
 
                   {!!notaPaciente && (
-                    <Text style={{ color: c.textMain, fontSize: 13, lineHeight: 19, fontStyle: 'italic' }}>
+                    <Text style={{ color: c.textMain, fontSize: fs(13), lineHeight: fs(19), fontStyle: 'italic' }}>
                       “{notaPaciente}”
                     </Text>
                   )}
 
                   {!!respuesta && (
                     <View style={[styles.kineNote, { backgroundColor: c.accentBg, borderColor: c.primary }]}>
-                      <MaterialCommunityIcons name="stethoscope" size={18} color={c.primary} />
+                      <MaterialCommunityIcons name="stethoscope" size={fs(18)} color={c.primary} />
                       <View style={{ flex: 1 }}>
                         <Text
                           style={{
                             color: c.primary,
-                            fontSize: 10.5,
+                            fontSize: fs(10.5),
                             fontWeight: '800',
                             letterSpacing: 0.6,
                             marginBottom: 2,
@@ -630,7 +748,7 @@ export default function ProgresoScreen() {
                         >
                           INDICACIÓN DE TU KINESIÓLOGO
                         </Text>
-                        <Text style={{ color: c.accentText, fontSize: 13, lineHeight: 18, fontWeight: '600' }}>
+                        <Text style={{ color: c.accentText, fontSize: fs(13), lineHeight: fs(18), fontWeight: '600' }}>
                           {respuesta}
                         </Text>
                       </View>
@@ -706,6 +824,20 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  emptyDarkCard: {
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    gap: 10,
+  },
+  emptyIconCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
   },
   historyCard: {
     borderRadius: 16,

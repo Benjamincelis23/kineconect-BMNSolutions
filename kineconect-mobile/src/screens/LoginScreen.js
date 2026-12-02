@@ -1,6 +1,6 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -22,13 +22,11 @@ export default function LoginScreen() {
   const isDark = theme.dark;
   const insets = useSafeAreaInsets();
   const { login } = useAuth();
-  const passwordRef = useRef(null);
 
   const [rut, setRut] = useState('');
   const [password, setPassword] = useState('');
   const [mostrarClave, setMostrarClave] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
 
   const c = {
     bg: isDark ? '#070F1C' : '#F8FAFC',
@@ -46,15 +44,11 @@ export default function LoginScreen() {
     accent: isDark ? '#38BDF8' : '#0284C7',
     buttonBg: '#0284C7',
     buttonText: '#FFFFFF',
-    errorBg: isDark ? 'rgba(239, 68, 68, 0.14)' : '#FEF2F2',
-    errorBorder: isDark ? 'rgba(239, 68, 68, 0.45)' : '#FECACA',
-    errorText: isDark ? '#FCA5A5' : '#DC2626',
   };
 
   const iniciarSesion = async () => {
-    setErrorMsg('');
     if (!rut.trim() || !password) {
-      setErrorMsg('Por favor ingresa tu RUT y contraseña.');
+      Alert.alert('Campos incompletos', 'Por favor ingresa tu RUT y contraseña.');
       return;
     }
 
@@ -64,28 +58,13 @@ export default function LoginScreen() {
 
       const response = await api.post('/api/v1/auth/login/', {
         username: cleanRut,
-        password,
+        password: password,
       });
 
-      const userData = response.data.user
-        ? {
-            ...response.data.user,
-            debe_cambiar_password: Boolean(
-              response.data.user.debe_cambiar_password ?? response.data.debe_cambiar_password
-            ),
-          }
-        : { debe_cambiar_password: Boolean(response.data.debe_cambiar_password) };
-
-      await login(response.data.access, response.data.refresh, userData);
+      await login(response.data.access, response.data.refresh);
     } catch (error) {
-      const status = error?.response?.status;
-      if (!error?.response) {
-        setErrorMsg('No pudimos conectar con el servidor. Revisa tu conexión e inténtalo nuevamente.');
-      } else if (status === 401 || status === 400) {
-        setErrorMsg('El RUT o la contraseña son incorrectos.');
-      } else {
-        setErrorMsg('Ocurrió un problema al iniciar sesión. Inténtalo en unos segundos.');
-      }
+      console.error(error);
+      Alert.alert('Acceso denegado', 'El RUT o la clave son incorrectos.');
     } finally {
       setLoading(false);
     }
@@ -132,13 +111,6 @@ export default function LoginScreen() {
             Accede a tus pautas y ejercicios asignados.
           </Text>
 
-          {!!errorMsg && (
-            <View style={[styles.errorBox, { backgroundColor: c.errorBg, borderColor: c.errorBorder }]}>
-              <MaterialCommunityIcons name="alert-circle-outline" size={18} color={c.errorText} />
-              <Text style={[styles.errorText, { color: c.errorText }]}>{errorMsg}</Text>
-            </View>
-          )}
-
           <Text style={[styles.label, { color: c.label }]}>Usuario / RUT</Text>
           <TextInput
             style={[
@@ -152,14 +124,9 @@ export default function LoginScreen() {
             placeholder="Ej: 12345678-9"
             placeholderTextColor={c.placeholder}
             value={rut}
-            onChangeText={(txt) => {
-              setRut(txt);
-              if (errorMsg) setErrorMsg('');
-            }}
+            onChangeText={setRut}
             autoCapitalize="none"
             autoCorrect={false}
-            returnKeyType="next"
-            onSubmitEditing={() => passwordRef.current?.focus()}
           />
 
           <Text style={[styles.label, { color: c.label }]}>Contraseña</Text>
@@ -170,20 +137,14 @@ export default function LoginScreen() {
             ]}
           >
             <TextInput
-              ref={passwordRef}
               style={[styles.passwordInput, { color: c.inputText }]}
               placeholder="Ingresa tu clave"
               placeholderTextColor={c.placeholder}
               value={password}
-              onChangeText={(txt) => {
-                setPassword(txt);
-                if (errorMsg) setErrorMsg('');
-              }}
+              onChangeText={setPassword}
               secureTextEntry={!mostrarClave}
               autoCapitalize="none"
               autoCorrect={false}
-              returnKeyType="go"
-              onSubmitEditing={iniciarSesion}
             />
             <TouchableOpacity
               activeOpacity={0.75}
@@ -258,21 +219,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 20,
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 18,
   },
   label: {
     fontSize: 13,

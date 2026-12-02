@@ -1,8 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as Speech from 'expo-speech';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Button, Modal, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { useAccessibility } from '../context/AccessibilityContext';
 
 const ESCALA_EVA = [
   { valor: 0, titulo: 'Sin dolor', guia: 'Ejecución limpia, sin molestias durante ni después.', color: '#10B981', icono: 'emoticon-happy-outline' },
@@ -17,8 +19,6 @@ const ESCALA_EVA = [
   { valor: 9, titulo: 'Severo', guia: 'Dolor agudo persistente incluso en reposo.', color: '#DC2626', icono: 'emoticon-cry-outline' },
   { valor: 10, titulo: 'Insoportable', guia: 'Máximo dolor posible; requiere revisión kinésica.', color: '#B91C1C', icono: 'alert-circle-outline' },
 ];
-
-const FILAS_EVA = [ESCALA_EVA.slice(1, 6), ESCALA_EVA.slice(6, 11)];
 
 const NIVELES_ESFUERZO = [
   { valor: 2, etiqueta: 'Muy liviano', desc: 'Casi sin esfuerzo, pude hacerlo muy fácil.', icono: 'feather', color: '#10B981' },
@@ -36,15 +36,23 @@ const TAGS_NORMALES = [
   'Mejor que la sesión anterior',
 ];
 
-const TAGS_POSITIVOS = new Set(['Buena tolerancia', 'Mejor que la sesión anterior']);
-
 const TAGS_DOLOR_ALTO = [
   'Dolor punzante / agudo',
-  'Tuve que detener la rutina',
+  'Rigidez / Bloqueo',
   'Molestia articular',
   'Irradiación o hormigueo',
   'Inflamación / Calor local',
 ];
+
+function leerTextoEva(texto) {
+  if (!texto) return;
+  try {
+    Speech.stop();
+    Speech.speak(texto, { language: 'es-CL', rate: 0.96 });
+  } catch {
+    // Ignorar si el sintetizador no está disponible
+  }
+}
 
 export default function EvaModal({
   visible,
@@ -56,8 +64,9 @@ export default function EvaModal({
 }) {
   const theme = useTheme();
   const isDark = theme.dark;
+  const { fs, prefs } = useAccessibility();
 
-  const [stepIdx, setStepIdx] = useState(0);
+  const [paso, setPaso] = useState(1);
   const [dolor, setDolor] = useState(null);
   const [borg, setBorg] = useState(null);
   const [tagsSeleccionados, setTagsSeleccionados] = useState([]);
@@ -66,7 +75,9 @@ export default function EvaModal({
   const c = {
     surface: isDark ? '#1E293B' : '#FFFFFF',
     surfaceSoft: isDark ? '#0F172A' : '#F8FAFC',
-    border: isDark ? '#334155' : '#E2E8F0',
+    border: prefs.highContrast
+      ? (isDark ? '#38BDF8' : '#0284C7')
+      : (isDark ? '#334155' : '#E2E8F0'),
     textMain: isDark ? '#F8FAFC' : '#0F172A',
     textSub: isDark ? '#CBD5E1' : '#475569',
     primary: isDark ? '#38BDF8' : '#0284C7',
@@ -76,29 +87,34 @@ export default function EvaModal({
     dangerText: isDark ? '#FCA5A5' : '#DC2626',
   };
 
-  const pasos = modoEmergencia ? ['dolor', 'resumen'] : ['dolor', 'esfuerzo', 'resumen'];
-  const pasoActual = pasos[stepIdx] || 'dolor';
+  const bWidth = prefs.highContrast ? 2 : 1.5;
 
   const nivelActual = dolor !== null ? ESCALA_EVA[dolor] : null;
   const esfuerzoActual = borg !== null ? NIVELES_ESFUERZO.find((b) => b.valor === borg) : null;
-  const esDolorAlto = dolor !== null && dolor >= 7;
+  const esDolorAlto = dolor !== null && dolor >= 6;
   const esAlertaCritica = modoEmergencia || esDolorAlto;
+  const listaTags = esAlertaCritica ? TAGS_DOLOR_ALTO : TAGS_NORMALES;
 
-  const listaTags = esAlertaCritica
-    ? TAGS_DOLOR_ALTO.filter((t) => modoEmergencia || t !== 'Tuve que detener la rutina')
-    : dolor !== null && dolor >= 6
-      ? TAGS_NORMALES.filter((t) => !TAGS_POSITIVOS.has(t))
-      : TAGS_NORMALES;
+  const totalPasos = modoEmergencia ? 2 : 3;
+  const pasoVisual = modoEmergencia ? (paso === 1 ? 1 : 2) : paso;
 
   const seleccionarDolor = (val) => {
     Haptics.selectionAsync();
     setDolor(val);
-    setTagsSeleccionados(modoEmergencia ? ['Tuve que detener la rutina'] : []);
+    setTagsSeleccionados([]);
+    const item = ESCALA_EVA[val];
+    if (item) {
+      leerTextoEva(`Dolor ${item.valor} de 10, ${item.titulo}. ${item.guia}`);
+    }
   };
 
   const seleccionarEsfuerzo = (val) => {
     Haptics.selectionAsync();
     setBorg(val);
+    const item = NIVELES_ESFUERZO.find((b) => b.valor === val);
+    if (item) {
+      leerTextoEva(`Esfuerzo ${item.etiqueta}. ${item.desc}`);
+    }
   };
 
   const toggleTag = (tag) => {
@@ -109,7 +125,10 @@ export default function EvaModal({
   };
 
   const reiniciarEstado = () => {
-    setStepIdx(0);
+    try {
+      Speech.stop();
+    } catch {}
+    setPaso(1);
     setDolor(null);
     setBorg(null);
     setTagsSeleccionados([]);
@@ -123,12 +142,20 @@ export default function EvaModal({
 
   const avanzarPaso = () => {
     Haptics.selectionAsync();
-    setStepIdx((prev) => Math.min(pasos.length - 1, prev + 1));
+    if (modoEmergencia && paso === 1) {
+      setPaso(3);
+      return;
+    }
+    setPaso((prev) => Math.min(3, prev + 1));
   };
 
   const retrocederPaso = () => {
     Haptics.selectionAsync();
-    setStepIdx((prev) => Math.max(0, prev - 1));
+    if (modoEmergencia && paso === 3) {
+      setPaso(1);
+      return;
+    }
+    setPaso((prev) => Math.max(1, prev - 1));
   };
 
   const limpiarYEnviar = () => {
@@ -160,19 +187,27 @@ export default function EvaModal({
           {
             backgroundColor: c.surface,
             borderColor: modoEmergencia ? c.dangerBorder : c.border,
+            borderWidth: prefs.highContrast ? 2 : 1,
           },
         ]}
       >
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {modoEmergencia && (
-            <View style={[styles.emergencyBanner, { backgroundColor: c.dangerBg, borderColor: c.dangerBorder }]}>
-              <MaterialCommunityIcons name="alert-octagon" size={20} color={c.dangerText} />
+            <View
+              accessible={true}
+              accessibilityRole="alert"
+              style={[styles.emergencyBanner, { backgroundColor: c.dangerBg, borderColor: c.dangerBorder }]}
+            >
+              <MaterialCommunityIcons name="alert-octagon" size={fs(20)} color={c.dangerText} />
               <View style={{ flex: 1 }}>
-                <Text style={{ color: c.dangerText, fontSize: 12.5, fontWeight: '900', letterSpacing: 0.4 }}>
+                <Text style={{ color: c.dangerText, fontSize: fs(12.5), fontWeight: '900', letterSpacing: 0.4 }}>
                   DETENCIÓN POR DOLOR AGUDO
                 </Text>
                 {!!ejercicioActual && (
-                  <Text numberOfLines={2} style={{ color: c.textMain, fontSize: 12.5, fontWeight: '700', marginTop: 2 }}>
+                  <Text
+                    numberOfLines={2}
+                    style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '700', marginTop: 2 }}
+                  >
                     Ejercicio: {ejercicioActual}
                   </Text>
                 )}
@@ -181,47 +216,58 @@ export default function EvaModal({
           )}
 
           <View style={styles.stepHeader}>
-            <Text style={[styles.stepCounter, { color: modoEmergencia ? c.dangerText : c.primary }]}>
-              PASO {stepIdx + 1} DE {pasos.length}
+            <Text style={[styles.stepCounter, { color: modoEmergencia ? c.dangerText : c.primary, fontSize: fs(11) }]}>
+              PASO {pasoVisual} DE {totalPasos}
             </Text>
-            <View style={styles.stepDotsRow}>
-              {pasos.map((nombrePaso, idx) => (
-                <View
-                  key={nombrePaso}
-                  style={[
-                    styles.stepBar,
-                    {
-                      backgroundColor:
-                        idx <= stepIdx
-                          ? modoEmergencia
-                            ? '#EF4444'
-                            : c.primary
-                          : c.border,
-                    },
-                  ]}
-                />
-              ))}
+            <View style={styles.stepDotsRow} accessible={false}>
+              {Array.from({ length: totalPasos }).map((_, idx) => {
+                const num = idx + 1;
+                return (
+                  <View
+                    key={num}
+                    style={[
+                      styles.stepBar,
+                      {
+                        backgroundColor:
+                          num <= pasoVisual
+                            ? modoEmergencia
+                              ? '#EF4444'
+                              : c.primary
+                            : c.border,
+                      },
+                    ]}
+                  />
+                );
+              })}
             </View>
           </View>
 
-          {/* ================= PASO: DOLOR (EVA) ================= */}
-          {pasoActual === 'dolor' && (
+          {/* ================= PASO 1: DOLOR (EVA) ================= */}
+          {paso === 1 && (
             <View>
-              <Text style={[styles.title, { color: c.textMain }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: c.textMain, fontSize: fs(20) }]}>
                 {modoEmergencia ? '¿Qué intensidad de dolor sientes?' : '¿Sentiste dolor físico?'}
               </Text>
-              <Text style={[styles.subtitle, { color: c.textSub }]}>
+              <Text style={[styles.subtitle, { color: c.textSub, fontSize: fs(13.5), lineHeight: fs(19) }]}>
                 {modoEmergencia
                   ? 'La sesión se pausará y enviaremos alerta prioritaria a tu kinesiólogo'
                   : 'Selecciona un número del 0 al 10 para continuar'}
               </Text>
 
               <View
+                accessible={true}
+                accessibilityLiveRegion="polite"
+                accessibilityLabel={
+                  nivelActual
+                    ? `Seleccionado dolor ${nivelActual.valor} de 10, ${nivelActual.titulo}. ${nivelActual.guia}`
+                    : 'Ningún nivel de dolor seleccionado todavía'
+                }
                 style={[
                   styles.heroCard,
                   {
                     backgroundColor: c.surfaceSoft,
                     borderColor: nivelActual ? nivelActual.color : c.border,
+                    borderWidth: bWidth,
                   },
                 ]}
               >
@@ -229,29 +275,30 @@ export default function EvaModal({
                   <>
                     <View style={styles.heroTopRow}>
                       <View style={[styles.scoreBadge, { backgroundColor: nivelActual.color }]}>
-                        <Text style={styles.scoreNumber}>{nivelActual.valor}</Text>
-                        <Text style={styles.scoreMax}>/10</Text>
+                        <Text style={[styles.scoreNumber, { fontSize: fs(25) }]}>{nivelActual.valor}</Text>
+                        <Text style={[styles.scoreMax, { fontSize: fs(12) }]}>/10</Text>
                       </View>
 
                       <View style={{ flex: 1 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                           <MaterialCommunityIcons
                             name={nivelActual.icono}
-                            size={20}
+                            size={fs(20)}
                             color={nivelActual.color}
                           />
-                          <Text style={{ color: nivelActual.color, fontWeight: '800', fontSize: 16.5 }}>
+                          <Text style={{ color: nivelActual.color, fontWeight: '800', fontSize: fs(16.5) }}>
                             {nivelActual.titulo}
                           </Text>
                         </View>
-                        <Text style={{ color: c.textMain, fontSize: 13.5, marginTop: 4, lineHeight: 19 }}>
+                        <Text style={{ color: c.textMain, fontSize: fs(13.5), marginTop: 4, lineHeight: fs(19) }}>
                           {nivelActual.guia}
                         </Text>
                       </View>
                     </View>
 
-                    <View style={styles.trackBar}>
-                      {ESCALA_EVA.map((item) => (
+                    {/* 10 segmentos exactos: 0 encendidos en 0/10, 1 encendido en 1/10 */}
+                    <View style={styles.trackBar} accessible={false}>
+                      {ESCALA_EVA.slice(1).map((item) => (
                         <View
                           key={item.valor}
                           style={[
@@ -264,7 +311,7 @@ export default function EvaModal({
                   </>
                 ) : (
                   <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-                    <Text style={{ color: c.textSub, fontSize: 14, fontWeight: '600' }}>
+                    <Text style={{ color: c.textSub, fontSize: fs(14), fontWeight: '600' }}>
                       Toca una opción abajo para evaluar tu dolor
                     </Text>
                   </View>
@@ -275,61 +322,127 @@ export default function EvaModal({
                 <TouchableOpacity
                   activeOpacity={0.75}
                   onPress={() => seleccionarDolor(0)}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: dolor === 0 }}
+                  accessibilityLabel="Dolor 0 de 10, sin dolor. Ejecución limpia, sin molestias durante ni después."
                   style={[
                     styles.zeroBtn,
                     {
                       backgroundColor: dolor === 0 ? '#10B981' : c.surfaceSoft,
                       borderColor: dolor === 0 ? '#10B981' : c.border,
+                      borderWidth: bWidth,
+                      paddingVertical: prefs.largeTargets ? 15 : 11,
                     },
                   ]}
                 >
-                  <Text style={{ color: dolor === 0 ? '#FFFFFF' : c.textMain, fontWeight: '800', fontSize: 14.5 }}>
+                  <Text
+                    style={{
+                      color: dolor === 0 ? '#FFFFFF' : c.textMain,
+                      fontWeight: '800',
+                      fontSize: fs(14.5),
+                    }}
+                  >
                     0 • Sin dolor
                   </Text>
                 </TouchableOpacity>
               )}
 
-              {FILAS_EVA.map((fila, filaIdx) => (
-                <View key={filaIdx} style={[styles.gridRow5, filaIdx > 0 && { marginTop: 8 }]}>
-                  {fila.map((item) => {
-                    const activo = dolor === item.valor;
-                    return (
-                      <TouchableOpacity
-                        key={item.valor}
-                        activeOpacity={0.75}
-                        onPress={() => seleccionarDolor(item.valor)}
-                        style={[
-                          styles.numBtn5,
-                          {
-                            backgroundColor: activo ? item.color : c.surfaceSoft,
-                            borderColor: activo ? item.color : c.border,
-                          },
-                        ]}
+              <View style={styles.gridRow5}>
+                {ESCALA_EVA.slice(1, 6).map((item) => {
+                  const activo = dolor === item.valor;
+                  return (
+                    <TouchableOpacity
+                      key={item.valor}
+                      activeOpacity={0.75}
+                      onPress={() => seleccionarDolor(item.valor)}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: activo }}
+                      accessibilityLabel={`Dolor ${item.valor} de 10, ${item.titulo.toLowerCase()}. ${item.guia}`}
+                      style={[
+                        styles.numBtn5,
+                        {
+                          backgroundColor: activo ? item.color : c.surfaceSoft,
+                          borderColor: activo ? item.color : c.border,
+                          borderWidth: bWidth,
+                          paddingVertical: prefs.largeTargets ? 16 : 12,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          color: activo ? '#FFFFFF' : c.textMain,
+                          fontWeight: '800',
+                          fontSize: fs(16),
+                        }}
                       >
-                        <Text style={{ color: activo ? '#FFFFFF' : c.textMain, fontWeight: '800', fontSize: 16 }}>
-                          {item.valor}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              ))}
+                        {item.valor}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={[styles.gridRow5, { marginTop: 8 }]}>
+                {ESCALA_EVA.slice(6, 11).map((item) => {
+                  const activo = dolor === item.valor;
+                  return (
+                    <TouchableOpacity
+                      key={item.valor}
+                      activeOpacity={0.75}
+                      onPress={() => seleccionarDolor(item.valor)}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: activo }}
+                      accessibilityLabel={`Dolor ${item.valor} de 10, ${item.titulo.toLowerCase()}. ${item.guia}`}
+                      style={[
+                        styles.numBtn5,
+                        {
+                          backgroundColor: activo ? item.color : c.surfaceSoft,
+                          borderColor: activo ? item.color : c.border,
+                          borderWidth: bWidth,
+                          paddingVertical: prefs.largeTargets ? 16 : 12,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={{
+                          color: activo ? '#FFFFFF' : c.textMain,
+                          fontWeight: '800',
+                          fontSize: fs(16),
+                        }}
+                      >
+                        {item.valor}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
 
               <View style={styles.extremosRow}>
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>1–3 Leve</Text>
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>4–6 Moderado</Text>
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>7–10 Intenso</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>1–3 Leve</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>4–6 Moderado</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>7–10 Intenso</Text>
               </View>
 
               <View style={styles.actions}>
-                <Button mode="text" onPress={cerrarModal} textColor={c.textSub}>
+                <Button
+                  mode="text"
+                  onPress={cerrarModal}
+                  accessibilityLabel={modoEmergencia ? 'Volver a la rutina sin reportar' : 'Cancelar evaluación'}
+                  textColor={c.textSub}
+                  labelStyle={{ fontSize: fs(14), fontWeight: '700' }}
+                >
                   {modoEmergencia ? 'Volver a rutina' : 'Cancelar'}
                 </Button>
                 <Button
                   mode="contained"
                   icon="arrow-right"
                   disabled={dolor === null}
-                  contentStyle={{ flexDirection: 'row-reverse', paddingVertical: 4 }}
+                  accessibilityLabel="Siguiente paso de evaluación"
+                  contentStyle={{ flexDirection: 'row-reverse', paddingVertical: prefs.largeTargets ? 8 : 4 }}
+                  labelStyle={{ fontSize: fs(14.5), fontWeight: '800' }}
                   onPress={avanzarPaso}
                   buttonColor={modoEmergencia ? '#EF4444' : c.primary}
                   textColor={modoEmergencia ? '#FFFFFF' : isDark ? '#0F172A' : '#FFFFFF'}
@@ -341,13 +454,13 @@ export default function EvaModal({
             </View>
           )}
 
-          {/* ================= PASO: CANSANCIO / ESFUERZO ================= */}
-          {pasoActual === 'esfuerzo' && (
+          {/* ================= PASO 2: CANSANCIO / ESFUERZO (SOLO SESIÓN NORMAL) ================= */}
+          {paso === 2 && !modoEmergencia && (
             <View>
-              <Text style={[styles.title, { color: c.textMain }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: c.textMain, fontSize: fs(20) }]}>
                 ¿Qué tan cansado quedaste?
               </Text>
-              <Text style={[styles.subtitle, { color: c.textSub }]}>
+              <Text style={[styles.subtitle, { color: c.textSub, fontSize: fs(13.5), lineHeight: fs(19) }]}>
                 Elige una opción para continuar
               </Text>
 
@@ -359,12 +472,17 @@ export default function EvaModal({
                       key={item.valor}
                       activeOpacity={0.78}
                       onPress={() => seleccionarEsfuerzo(item.valor)}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: activo }}
+                      accessibilityLabel={`Esfuerzo ${item.etiqueta}. ${item.desc}`}
                       style={[
                         styles.esfuerzoCard,
                         {
                           backgroundColor: activo ? c.surfaceSoft : c.surface,
                           borderColor: activo ? item.color : c.border,
-                          borderWidth: activo ? 2 : 1,
+                          borderWidth: activo || prefs.highContrast ? 2 : 1,
+                          paddingVertical: prefs.largeTargets ? 15 : 11,
                         },
                       ]}
                     >
@@ -376,7 +494,7 @@ export default function EvaModal({
                       >
                         <MaterialCommunityIcons
                           name={item.icono}
-                          size={20}
+                          size={fs(20)}
                           color={activo ? '#FFFFFF' : item.color}
                         />
                       </View>
@@ -386,7 +504,7 @@ export default function EvaModal({
                           style={{
                             color: activo ? item.color : c.textMain,
                             fontWeight: '800',
-                            fontSize: 15,
+                            fontSize: fs(15),
                           }}
                         >
                           {item.etiqueta}
@@ -394,9 +512,9 @@ export default function EvaModal({
                         <Text
                           style={{
                             color: c.textSub,
-                            fontSize: 12.5,
+                            fontSize: fs(12.5),
                             marginTop: 2,
-                            lineHeight: 17,
+                            lineHeight: fs(17),
                           }}
                         >
                           {item.desc}
@@ -405,7 +523,7 @@ export default function EvaModal({
 
                       <MaterialCommunityIcons
                         name={activo ? 'check-circle' : 'radiobox-blank'}
-                        size={22}
+                        size={fs(22)}
                         color={activo ? item.color : c.border}
                       />
                     </TouchableOpacity>
@@ -418,8 +536,11 @@ export default function EvaModal({
                   mode="outlined"
                   icon="arrow-left"
                   onPress={retrocederPaso}
+                  accessibilityLabel="Volver al paso anterior"
                   textColor={c.textMain}
-                  style={{ borderRadius: 12, borderColor: c.border }}
+                  style={{ borderRadius: 12, borderColor: c.border, borderWidth: bWidth }}
+                  contentStyle={{ paddingVertical: prefs.largeTargets ? 6 : 2 }}
+                  labelStyle={{ fontSize: fs(14), fontWeight: '700' }}
                 >
                   Atrás
                 </Button>
@@ -427,7 +548,9 @@ export default function EvaModal({
                   mode="contained"
                   icon="arrow-right"
                   disabled={borg === null}
-                  contentStyle={{ flexDirection: 'row-reverse', paddingVertical: 4 }}
+                  accessibilityLabel="Continuar a comentarios finales"
+                  contentStyle={{ flexDirection: 'row-reverse', paddingVertical: prefs.largeTargets ? 8 : 4 }}
+                  labelStyle={{ fontSize: fs(14.5), fontWeight: '800' }}
                   onPress={avanzarPaso}
                   buttonColor={c.primary}
                   textColor={isDark ? '#0F172A' : '#FFFFFF'}
@@ -439,42 +562,67 @@ export default function EvaModal({
             </View>
           )}
 
-          {/* ================= PASO FINAL: RESUMEN, SÍNTOMAS Y ENVÍO ================= */}
-          {pasoActual === 'resumen' && nivelActual && (modoEmergencia || esfuerzoActual) && (
+          {/* ================= PASO FINAL: SÍNTOMAS, RESGUARDO MÉDICO Y ENVÍO ================= */}
+          {paso === 3 && nivelActual && (modoEmergencia || esfuerzoActual) && (
             <View>
-              <Text style={[styles.title, { color: c.textMain }]}>
+              <Text accessibilityRole="header" style={[styles.title, { color: c.textMain, fontSize: fs(20) }]}>
                 {modoEmergencia ? 'Reportar detención de sesión' : 'Comentarios finales'}
               </Text>
-              <Text style={[styles.subtitle, { color: c.textSub }]}>
+              <Text style={[styles.subtitle, { color: c.textSub, fontSize: fs(13.5), lineHeight: fs(19) }]}>
                 Confirma tu reporte para enviarlo a tu kinesiólogo
               </Text>
 
               {esAlertaCritica && (
-                <View style={[styles.alertSafetyBox, { backgroundColor: c.dangerBg, borderColor: c.dangerBorder }]}>
-                  <MaterialCommunityIcons name="hospital-box-outline" size={22} color={c.dangerText} />
-                  <Text style={{ flex: 1, color: c.dangerText, fontSize: 12.5, fontWeight: '700', lineHeight: 18 }}>
-                    Suspende los ejercicios por hoy. KineConnect realiza seguimiento asincrónico y no reemplaza atención médica de urgencia 24/7. Si el dolor es insoportable o notas pérdida de fuerza, acude a urgencias.
+                <View
+                  accessible={true}
+                  accessibilityRole="alert"
+                  style={[styles.alertSafetyBox, { backgroundColor: c.dangerBg, borderColor: c.dangerBorder }]}
+                >
+                  <MaterialCommunityIcons name="hospital-box-outline" size={fs(22)} color={c.dangerText} />
+                  <Text
+                    style={{
+                      flex: 1,
+                      color: c.dangerText,
+                      fontSize: fs(12.5),
+                      fontWeight: '700',
+                      lineHeight: fs(18),
+                    }}
+                  >
+                    {modoEmergencia
+                      ? 'Suspende los ejercicios por hoy. KineConnect realiza seguimiento asincrónico y no reemplaza atención médica de urgencia 24/7. Si el dolor es insoportable o notas pérdida de fuerza, acude a urgencias.'
+                      : 'Reportaste un nivel de dolor elevado. Evita esfuerzo adicional hoy; tu kinesiólogo revisará la carga de tu pauta. KineConnect no reemplaza atención médica de urgencia 24/7.'}
                   </Text>
                 </View>
               )}
 
-              <View style={[styles.resumenStrip, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}>
+              {/* Resumen simétrico */}
+              <View
+                accessible={true}
+                accessibilityLabel={`Resumen: Dolor ${nivelActual.valor} de 10, ${nivelActual.titulo}. ${modoEmergencia ? 'Sesión detenida por dolor' : `Esfuerzo ${esfuerzoActual.etiqueta}`}`}
+                style={[
+                  styles.resumenStrip,
+                  { backgroundColor: c.surfaceSoft, borderColor: c.border, borderWidth: bWidth },
+                ]}
+              >
                 <View style={styles.resumenItem}>
-                  <Text style={{ color: c.textSub, fontSize: 11, fontWeight: '700' }}>DOLOR (EVA)</Text>
-                  <Text numberOfLines={1} style={{ color: nivelActual.color, fontSize: 14, fontWeight: '800', marginTop: 3 }}>
+                  <Text style={{ color: c.textSub, fontSize: fs(11), fontWeight: '700' }}>DOLOR (EVA)</Text>
+                  <Text
+                    numberOfLines={1}
+                    style={{ color: nivelActual.color, fontSize: fs(14), fontWeight: '800', marginTop: 3 }}
+                  >
                     {nivelActual.valor}/10 • {nivelActual.titulo}
                   </Text>
                 </View>
                 <View style={[styles.resumenDivider, { backgroundColor: c.border }]} />
                 <View style={styles.resumenItem}>
-                  <Text style={{ color: c.textSub, fontSize: 11, fontWeight: '700' }}>
+                  <Text style={{ color: c.textSub, fontSize: fs(11), fontWeight: '700' }}>
                     {modoEmergencia ? 'ESTADO SESIÓN' : 'ESFUERZO'}
                   </Text>
                   <Text
                     numberOfLines={1}
                     style={{
                       color: modoEmergencia ? c.dangerText : esfuerzoActual.color,
-                      fontSize: 14,
+                      fontSize: fs(14),
                       fontWeight: '800',
                       marginTop: 3,
                     }}
@@ -484,7 +632,7 @@ export default function EvaModal({
                 </View>
               </View>
 
-              <Text style={[styles.sectionLabel, { color: c.textMain }]}>
+              <Text style={[styles.sectionLabel, { color: c.textMain, fontSize: fs(14) }]}>
                 {esAlertaCritica ? '¿Qué síntoma sentiste?' : 'Sensaciones predominantes:'}
               </Text>
               <View style={styles.tagsWrap}>
@@ -495,18 +643,25 @@ export default function EvaModal({
                       key={tag}
                       activeOpacity={0.75}
                       onPress={() => toggleTag(tag)}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: marcado }}
+                      accessibilityLabel={`Sensación: ${tag}${marcado ? ', seleccionada' : ''}`}
                       style={[
                         styles.tagChip,
                         {
                           backgroundColor: marcado ? (esAlertaCritica ? c.dangerBg : c.accentBg) : c.surfaceSoft,
                           borderColor: marcado ? (esAlertaCritica ? c.dangerBorder : c.primary) : c.border,
+                          borderWidth: bWidth,
+                          paddingVertical: prefs.largeTargets ? 11 : 7,
+                          paddingHorizontal: prefs.largeTargets ? 14 : 11,
                         },
                       ]}
                     >
                       <Text
                         style={{
                           color: marcado ? (esAlertaCritica ? c.dangerText : c.primary) : c.textSub,
-                          fontSize: 13,
+                          fontSize: fs(13),
                           fontWeight: marcado ? '700' : '500',
                         }}
                       >
@@ -519,9 +674,13 @@ export default function EvaModal({
 
               <TextInput
                 mode="outlined"
-                label={modoEmergencia ? 'Describe dónde y cómo apareció el dolor' : 'Observaciones para tu kinesiólogo (opcional)'}
+                label={
+                  esAlertaCritica
+                    ? 'Describe dónde y cómo apareció el dolor'
+                    : 'Observaciones para tu kinesiólogo (opcional)'
+                }
                 placeholder={
-                  modoEmergencia
+                  esAlertaCritica
                     ? 'Ej: Pinchazo agudo al levantar el brazo en la 2da serie...'
                     : 'Ej: Sentí tirantez en el cuello al final...'
                 }
@@ -532,11 +691,11 @@ export default function EvaModal({
                 textColor={c.textMain}
                 outlineColor={c.border}
                 activeOutlineColor={esAlertaCritica ? '#EF4444' : c.primary}
-                style={[styles.input, { backgroundColor: c.surfaceSoft }]}
+                style={[styles.input, { backgroundColor: c.surfaceSoft, fontSize: fs(14) }]}
               />
 
               {!esAlertaCritica && (
-                <Text style={[styles.disclaimerFooter, { color: c.textSub }]}>
+                <Text style={[styles.disclaimerFooter, { color: c.textSub, fontSize: fs(11.5), lineHeight: fs(16) }]}>
                   Aviso: Monitoreo kinésico asincrónico · No reemplaza atención de urgencia 24/7.
                 </Text>
               )}
@@ -547,8 +706,11 @@ export default function EvaModal({
                   icon="arrow-left"
                   onPress={retrocederPaso}
                   disabled={sending}
+                  accessibilityLabel="Volver al paso anterior"
                   textColor={c.textMain}
-                  style={{ borderRadius: 12, borderColor: c.border }}
+                  style={{ borderRadius: 12, borderColor: c.border, borderWidth: bWidth }}
+                  contentStyle={{ paddingVertical: prefs.largeTargets ? 6 : 2 }}
+                  labelStyle={{ fontSize: fs(14), fontWeight: '700' }}
                 >
                   Atrás
                 </Button>
@@ -558,10 +720,12 @@ export default function EvaModal({
                   onPress={limpiarYEnviar}
                   loading={sending}
                   disabled={sending}
+                  accessibilityLabel={modoEmergencia ? 'Detener sesión y enviar alerta al kinesiólogo' : 'Enviar reporte de sesión'}
                   buttonColor={esAlertaCritica ? '#EF4444' : c.primary}
                   textColor={esAlertaCritica ? '#FFFFFF' : isDark ? '#0F172A' : '#FFFFFF'}
                   style={{ borderRadius: 12 }}
-                  contentStyle={{ paddingVertical: 4 }}
+                  contentStyle={{ paddingVertical: prefs.largeTargets ? 8 : 4 }}
+                  labelStyle={{ fontSize: fs(14.5), fontWeight: '800' }}
                 >
                   {modoEmergencia ? 'Detener y Alertar' : 'Enviar Reporte'}
                 </Button>

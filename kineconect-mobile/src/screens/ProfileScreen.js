@@ -4,21 +4,30 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useState } from 'react';
 import {
+  Alert,
   LayoutAnimation,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Switch,
   TouchableOpacity,
+  UIManager,
   View,
 } from 'react-native';
 import { Button, Text, TextInput, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import OnboardingTourModal from '../components/OnboardingTourModal';
+import { useAccessibility } from '../context/AccessibilityContext';
 import { useAuth } from '../context/AuthContext';
 import { useAppTheme } from '../context/ThemeContext';
 import api from '../services/api';
 import { cacheGet, cacheSet } from '../services/offline';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -32,13 +41,32 @@ Notifications.setNotificationHandler({
 const REMINDER_KEY = '@kineconnect_recordatorio';
 const HORARIOS_SUGERIDOS = ['09:00', '12:30', '18:30', '20:30'];
 
-const GENERO_LABELS = {
-  femenino: 'Femenino',
-  masculino: 'Masculino',
-  no_binario: 'No binario',
-  otro: 'Otro',
-  prefiero_no_decir: 'Prefiero no decir',
-};
+const PASOS_TOUR_PERFIL = [
+  {
+    paso: 1,
+    emoji: '♿',
+    titulo: 'Comodidad y Accesibilidad',
+    texto: 'Aquí puedes agrandar el tamaño de letra, activar alto contraste o botones más grandes para entrenar con total comodidad.',
+    posicion: 'top',
+    flecha: 'down',
+  },
+  {
+    paso: 2,
+    emoji: '⏰',
+    titulo: 'Recordatorio Diario',
+    texto: 'Activa tu alarma diaria y elige la hora exacta en la que prefieres recibir el aviso para hacer tu rutina.',
+    posicion: 'middle',
+    flecha: 'down',
+  },
+  {
+    paso: 3,
+    emoji: '🎨',
+    titulo: 'Tema y Seguridad',
+    texto: 'Cambia entre modo claro u oscuro, actualiza tu contraseña o contáctate con tu equipo kinesiológico si necesitas ayuda.',
+    posicion: 'bottom',
+    flecha: 'up-right',
+  },
+];
 
 function formatearRutChileno(rutRaw) {
   if (!rutRaw) return '';
@@ -46,11 +74,7 @@ function formatearRutChileno(rutRaw) {
   if (limpio.length < 2) return limpio;
   const cuerpo = limpio.slice(0, -1);
   const dv = limpio.slice(-1);
-  let cuerpoConPuntos = '';
-  for (let i = 0; i < cuerpo.length; i++) {
-    if (i > 0 && (cuerpo.length - i) % 3 === 0) cuerpoConPuntos += '.';
-    cuerpoConPuntos += cuerpo[i];
-  }
+  const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${cuerpoConPuntos}-${dv}`;
 }
 
@@ -63,23 +87,9 @@ function capitalizarTexto(texto) {
     .join(' ');
 }
 
-function resolverGenero(me) {
-  if (!me) return '';
-  if (me.genero_display) return String(me.genero_display).trim();
-  if (me.genero && GENERO_LABELS[me.genero]) return GENERO_LABELS[me.genero];
-  if (me.genero) return capitalizarTexto(String(me.genero).replace(/_/g, ' '));
-  return '';
-}
-
-function resolverKinesiologo(me, pautas = []) {
+function resolverKinesiologo(me) {
   const k = me?.kinesiologo;
-  const pautaConKine = Array.isArray(pautas)
-    ? pautas.find((p) => p?.kinesiologo_nombre || p?.kinesiologo)
-    : null;
-
-  if (!k && !me?.kinesiologo_nombre && !pautaConKine) {
-    return { asignado: false, nombre: '' };
-  }
+  if (!k && !me?.kinesiologo_nombre) return { asignado: false, nombre: '' };
 
   let nombre = '';
   if (typeof k === 'string') {
@@ -88,9 +98,7 @@ function resolverKinesiologo(me, pautas = []) {
     const full = `${k.first_name || ''} ${k.last_name || ''}`.trim();
     nombre = (k.nombre_completo || k.nombre || full || k.username || '').trim();
   }
-  if (!nombre) {
-    nombre = String(me?.kinesiologo_nombre || pautaConKine?.kinesiologo_nombre || '').trim();
-  }
+  if (!nombre && me?.kinesiologo_nombre) nombre = String(me.kinesiologo_nombre).trim();
 
   return {
     asignado: true,
@@ -104,12 +112,13 @@ export default function ProfileScreen() {
   const theme = useTheme();
   const isDark = theme.dark;
   const insets = useSafeAreaInsets();
+  const { fs, prefs, openPanel } = useAccessibility();
 
   const [me, setMe] = useState(null);
-  const [pautasCache, setPautasCache] = useState([]);
   const [recordatorioActivo, setRecordatorioActivo] = useState(true);
   const [horaRecordatorio, setHoraRecordatorio] = useState('18:30');
   const [seccionAbierta, setSeccionAbierta] = useState(null);
+  const [tourManualVisible, setTourManualVisible] = useState(false);
 
   const [modalHoraVisible, setModalHoraVisible] = useState(false);
   const [horaTemp, setHoraTemp] = useState(18);
@@ -119,16 +128,17 @@ export default function ProfileScreen() {
   const [nueva, setNueva] = useState('');
   const [verClaves, setVerClaves] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [avisoModal, setAvisoModal] = useState(null);
 
   const toggleSeccion = (key) => {
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (!prefs.reduceMotion) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    }
     setSeccionAbierta((prev) => (prev === key ? null : key));
   };
 
   useFocusEffect(
     useCallback(() => {
-      void (async () => {
+      (async () => {
         try {
           const savedRem = await AsyncStorage.getItem(REMINDER_KEY);
           if (savedRem) {
@@ -140,19 +150,13 @@ export default function ProfileScreen() {
           // Ignora errores de almacenamiento local
         }
 
-        const homeCache = await cacheGet('home');
-        if (Array.isArray(homeCache?.pautas)) {
-          setPautasCache(homeCache.pautas);
-        }
-
         try {
           const resMe = await api.get('/api/me/');
           setMe(resMe.data);
           await cacheSet('me', resMe.data);
         } catch {
-          const cachedMe = await cacheGet('me');
-          const respaldo = cachedMe || homeCache?.me;
-          if (respaldo) setMe(respaldo);
+          const cached = await cacheGet('me');
+          if (cached) setMe(cached);
         }
       })();
     }, [])
@@ -171,11 +175,10 @@ export default function ProfileScreen() {
       }
 
       if (finalStatus !== 'granted') {
-        setAvisoModal({
-          titulo: 'Permiso de notificaciones',
-          mensaje: 'Activa las notificaciones en los ajustes de tu teléfono para recibir el aviso diario.',
-          tipo: 'warning',
-        });
+        Alert.alert(
+          'Permiso de notificaciones',
+          'Activa las notificaciones en los ajustes de tu teléfono para recibir el aviso diario.'
+        );
         return;
       }
 
@@ -224,154 +227,139 @@ export default function ProfileScreen() {
 
   const cambiar = async () => {
     if (!actual || !nueva) {
-      setAvisoModal({
-        titulo: 'Campos incompletos',
-        mensaje: 'Por favor completa ambos campos de contraseña.',
-        tipo: 'warning',
-      });
+      Alert.alert('Atención', 'Por favor completa ambos campos de contraseña.');
       return;
     }
-    if (nueva.length < 6) {
-      setAvisoModal({
-        titulo: 'Contraseña muy corta',
-        mensaje: 'La nueva contraseña debe tener al menos 6 caracteres.',
-        tipo: 'warning',
-      });
-      return;
-    }
-    if (actual === nueva) {
-      setAvisoModal({
-        titulo: 'Sin cambios',
-        mensaje: 'La nueva contraseña debe ser diferente a la contraseña actual.',
-        tipo: 'warning',
-      });
-      return;
-    }
-
     setSaving(true);
     try {
       await api.post('/api/cambiar-password/', { actual, nueva });
       setActual('');
       setNueva('');
-      setSeccionAbierta(null);
-      setAvisoModal({
-        titulo: 'Contraseña actualizada',
-        mensaje: 'Tu contraseña de acceso fue actualizada correctamente.',
-        tipo: 'success',
-      });
+      Alert.alert('Listo', 'Tu contraseña fue actualizada correctamente.');
     } catch (e) {
-      setAvisoModal({
-        titulo: 'No se pudo actualizar',
-        mensaje: e.response?.data?.detail || 'Verifica tu contraseña actual e inténtalo nuevamente.',
-        tipo: 'danger',
-      });
+      Alert.alert('Error', e.response?.data?.detail || 'No se pudo cambiar la contraseña.');
     } finally {
       setSaving(false);
     }
   };
 
   const handleSupport = () => {
-    setAvisoModal({
-      titulo: 'Centro de Ayuda',
-      mensaje: 'Comunícate con tu centro kinesiológico al +56 9 1234 5678 o al correo soporte@kineconect.cl',
-      tipo: 'info',
-    });
+    Alert.alert(
+      'Centro de Ayuda',
+      'Comunícate con tu centro kinesiológico al +56 9 1234 5678 o al correo soporte@kineconect.cl'
+    );
   };
 
   const c = {
-    bg: isDark ? '#0F172A' : '#F8FAFC',
+    bg: isDark ? '#0F172A' : '#F1F5F9',
     surface: isDark ? '#1E293B' : '#FFFFFF',
-    surfaceSoft: isDark ? '#0B1220' : '#F1F5F9',
-    border: isDark ? '#334155' : '#E2E8F0',
+    surfaceSoft: isDark ? '#0B1220' : '#F8FAFC',
+    border: prefs.highContrast
+      ? (isDark ? '#38BDF8' : '#0284C7')
+      : (isDark ? '#334155' : '#E2E8F0'),
     textMain: isDark ? '#F8FAFC' : '#0F172A',
     textSub: isDark ? '#94A3B8' : '#64748B',
     accentBg: isDark ? '#082F49' : '#E0F2FE',
     accentText: isDark ? '#38BDF8' : '#0369A1',
     primary: isDark ? '#38BDF8' : '#0284C7',
-    success: '#10B981',
-    successBg: isDark ? '#064E3B' : '#ECFDF5',
-    successText: isDark ? '#6EE7B7' : '#047857',
-    warning: '#F59E0B',
-    danger: isDark ? '#FCA5A5' : '#DC2626',
     logoutBg: isDark ? '#450A0A' : '#FEF2F2',
     logoutBorder: isDark ? '#7F1D1D' : '#FECACA',
     logoutText: isDark ? '#F87171' : '#DC2626',
   };
 
+  const bWidth = prefs.highContrast ? 2 : 1;
+  const padTarget = prefs.largeTargets ? 18 : 16;
+
   const nombreCompleto = me
     ? capitalizarTexto(`${me.nombre || ''} ${me.apellido || ''}`) || 'Paciente'
     : 'Cargando...';
   const rutFormateado = formatearRutChileno(me?.rut);
-  const generoTexto = resolverGenero(me);
-  const edadTexto =
-    me?.edad !== null && me?.edad !== undefined && me?.edad !== ''
-      ? `${me.edad} años`
-      : '';
   const iniciales = nombreCompleto
     .split(' ')
     .slice(0, 2)
     .map((p) => p.charAt(0).toUpperCase())
     .join('');
 
-  const infoKine = resolverKinesiologo(me, pautasCache);
+  const infoKine = resolverKinesiologo(me);
   const labelTemaActual = mode === 'light' ? 'Claro' : mode === 'dark' ? 'Oscuro' : 'Auto';
-
-  const colorAviso =
-    avisoModal?.tipo === 'danger'
-      ? c.danger
-      : avisoModal?.tipo === 'warning'
-        ? c.warning
-        : avisoModal?.tipo === 'success'
-          ? c.success
-          : c.primary;
 
   return (
     <View style={[styles.mainWrapper, { paddingTop: insets.top, backgroundColor: c.bg }]}>
+      <OnboardingTourModal
+        autoStart={false}
+        visibleManual={tourManualVisible}
+        onCloseManual={() => setTourManualVisible(false)}
+        steps={PASOS_TOUR_PERFIL}
+      />
+
       <ScrollView
         contentContainerStyle={[
           styles.scrollPadding,
-          { paddingBottom: Math.max(96, insets.bottom + 72) },
+          { paddingBottom: Math.max(130, insets.bottom + 100) },
         ]}
         showsVerticalScrollIndicator={false}
       >
+        {/* Barra superior unificada: 💡 Tips + ♿ Accesibilidad */}
+        <View style={styles.topUtilityBar}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => setTourManualVisible(true)}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Mostrar consejos rápidos de Mi Perfil"
+            style={[styles.utilityBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+          >
+            <Text style={{ fontSize: 15 }}>💡</Text>
+            <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
+              Tips
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={openPanel}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir opciones de accesibilidad"
+            style={[styles.utilityBtn, { backgroundColor: c.surface, borderColor: c.border }]}
+          >
+            <Text style={{ fontSize: 15 }}>♿</Text>
+            <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
+              Accesibilidad
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Tarjeta Hero del Paciente */}
-        <View style={[styles.heroProfileCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <View
+          style={[
+            styles.heroProfileCard,
+            { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth },
+          ]}
+        >
           <View style={[styles.avatarCircle, { backgroundColor: c.accentBg, borderColor: c.primary }]}>
-            <Text style={[styles.avatarInitials, { color: c.primary }]}>{iniciales || 'P'}</Text>
+            <Text style={[styles.avatarInitials, { color: c.primary, fontSize: fs(28) }]}>
+              {iniciales || 'P'}
+            </Text>
           </View>
 
-          <Text style={[styles.name, { color: c.textMain }]}>{nombreCompleto}</Text>
+          <Text style={[styles.name, { color: c.textMain, fontSize: fs(20) }]}>{nombreCompleto}</Text>
 
           <View style={styles.metaPillsRow}>
             {!!rutFormateado && (
               <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
-                <MaterialCommunityIcons name="card-account-details-outline" size={14} color={c.textSub} />
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>{rutFormateado}</Text>
+                <MaterialCommunityIcons name="card-account-details-outline" size={fs(14)} color={c.textSub} />
+                <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>{rutFormateado}</Text>
               </View>
             )}
             {!!me?.email && (
               <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
-                <MaterialCommunityIcons name="email-outline" size={14} color={c.textSub} />
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>{me.email}</Text>
-              </View>
-            )}
-            {!!generoTexto && (
-              <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
-                <MaterialCommunityIcons name="account-heart-outline" size={14} color={c.primary} />
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>
-                  Género: {generoTexto}
-                </Text>
-              </View>
-            )}
-            {!!edadTexto && (
-              <View style={[styles.metaPill, { backgroundColor: c.surfaceSoft }]}>
-                <MaterialCommunityIcons name="calendar-account-outline" size={14} color={c.primary} />
-                <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>
-                  Edad: {edadTexto}
-                </Text>
+                <MaterialCommunityIcons name="email-outline" size={fs(14)} color={c.textSub} />
+                <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>{me.email}</Text>
               </View>
             )}
           </View>
+
           <View
             style={[
               styles.kineBanner,
@@ -383,38 +371,88 @@ export default function ProfileScreen() {
           >
             <MaterialCommunityIcons
               name={infoKine.asignado ? 'stethoscope' : 'account-clock-outline'}
-              size={18}
+              size={fs(18)}
               color={infoKine.asignado ? c.accentText : c.textSub}
             />
-            <Text style={{ color: infoKine.asignado ? c.accentText : c.textSub, fontSize: 13, fontWeight: '700' }}>
+            <Text
+              style={{
+                color: infoKine.asignado ? c.accentText : c.textSub,
+                fontSize: fs(13),
+                fontWeight: '700',
+              }}
+            >
               {infoKine.asignado ? `Kinesiólogo: ${infoKine.nombre}` : 'Sin kinesiólogo asignado'}
             </Text>
           </View>
         </View>
 
-        {/* Tarjeta 1: Recordatorio Diario */}
-        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        {/* Tarjeta 1: Comodidad y Accesibilidad */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={openPanel}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="Comodidad y Accesibilidad: tamaño de letra, alto contraste y botones amplios"
+          style={[
+            styles.supportCard,
+            {
+              backgroundColor: c.surface,
+              borderColor: c.border,
+              borderWidth: bWidth,
+              padding: padTarget,
+            },
+          ]}
+        >
+          <View style={[styles.iconBadge, { backgroundColor: c.accentBg }]}>
+            <MaterialCommunityIcons name="wheelchair-accessibility" size={fs(20)} color={c.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: c.textMain, fontWeight: '700', fontSize: fs(15.5) }}>
+              Comodidad y Accesibilidad
+            </Text>
+            <Text style={{ color: c.textSub, fontSize: fs(12), marginTop: 2 }}>
+              Tamaño de letra, alto contraste y botones amplios
+            </Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={fs(22)} color={c.textSub} />
+        </TouchableOpacity>
+
+        {/* Tarjeta 2: Recordatorio Diario */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth, padding: padTarget },
+          ]}
+        >
           <View style={styles.cardHeader}>
             <TouchableOpacity
               activeOpacity={0.75}
               onPress={() => toggleSeccion('alarma')}
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={`Recordatorio Diario, ${recordatorioActivo ? `activo a las ${horaRecordatorio}` : 'desactivado'}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}
             >
               <View style={[styles.iconBadge, { backgroundColor: c.accentBg }]}>
-                <MaterialCommunityIcons name="bell-ring-outline" size={18} color={c.primary} />
+                <MaterialCommunityIcons name="bell-ring-outline" size={fs(18)} color={c.primary} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.cardTitle, { color: c.textMain }]}>Recordatorio Diario</Text>
-                <Text style={[styles.cardSubtitle, { color: c.textSub }]}>
-                  {recordatorioActivo ? `Activo a las ${horaRecordatorio} hrs (toca para cambiar)` : 'Desactivado'}
+                <Text style={[styles.cardTitle, { color: c.textMain, fontSize: fs(15.5) }]}>
+                  Recordatorio Diario
+                </Text>
+                <Text style={[styles.cardSubtitle, { color: c.textSub, fontSize: fs(12) }]}>
+                  {recordatorioActivo
+                    ? `Activo a las ${horaRecordatorio} hrs (toca para cambiar)`
+                    : 'Desactivado'}
                 </Text>
               </View>
             </TouchableOpacity>
 
             <Switch
               value={recordatorioActivo}
+              accessibilityLabel="Activar o desactivar recordatorio diario"
               onValueChange={(val) => {
-                void guardarRecordatorio(val, horaRecordatorio);
+                guardarRecordatorio(val, horaRecordatorio);
                 if (val && seccionAbierta !== 'alarma') toggleSeccion('alarma');
               }}
               trackColor={{ false: c.border, true: c.primary }}
@@ -432,12 +470,16 @@ export default function ProfileScreen() {
                         <TouchableOpacity
                           key={hora}
                           activeOpacity={0.75}
+                          accessible={true}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Fijar recordatorio a las ${hora} horas`}
                           onPress={() => guardarRecordatorio(true, hora)}
                           style={[
                             styles.themeOption,
                             {
                               backgroundColor: activo ? c.primary : c.surfaceSoft,
                               borderColor: activo ? c.primary : c.border,
+                              paddingVertical: prefs.largeTargets ? 14 : 10,
                             },
                           ]}
                         >
@@ -445,7 +487,7 @@ export default function ProfileScreen() {
                             style={{
                               color: activo ? (isDark ? '#0F172A' : '#FFFFFF') : c.textMain,
                               fontWeight: '700',
-                              fontSize: 12.5,
+                              fontSize: fs(12.5),
                             }}
                           >
                             {hora}
@@ -458,19 +500,26 @@ export default function ProfileScreen() {
                   <TouchableOpacity
                     activeOpacity={0.75}
                     onPress={abrirSelectorHora}
+                    accessible={true}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Personalizar hora exacta, actualmente ${horaRecordatorio}`}
                     style={[
                       styles.customTimeBtn,
-                      { backgroundColor: c.accentBg, borderColor: c.primary },
+                      {
+                        backgroundColor: c.accentBg,
+                        borderColor: c.primary,
+                        paddingVertical: prefs.largeTargets ? 14 : 11,
+                      },
                     ]}
                   >
-                    <MaterialCommunityIcons name="clock-edit-outline" size={18} color={c.primary} />
-                    <Text style={{ color: c.accentText, fontWeight: '700', fontSize: 13 }}>
+                    <MaterialCommunityIcons name="clock-edit-outline" size={fs(18)} color={c.primary} />
+                    <Text style={{ color: c.accentText, fontWeight: '700', fontSize: fs(13) }}>
                       Personalizar hora exacta ({horaRecordatorio} hrs)
                     </Text>
                   </TouchableOpacity>
                 </>
               ) : (
-                <Text style={{ color: c.textSub, fontSize: 12.5 }}>
+                <Text style={{ color: c.textSub, fontSize: fs(12.5) }}>
                   Activa el interruptor superior para configurar tu recordatorio diario.
                 </Text>
               )}
@@ -478,25 +527,33 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Tarjeta 2: Apariencia */}
-        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        {/* Tarjeta 3: Apariencia */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth, padding: padTarget },
+          ]}
+        >
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => toggleSeccion('apariencia')}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={`Apariencia, tema actual ${labelTemaActual}`}
             style={styles.cardHeader}
           >
             <View style={[styles.iconBadge, { backgroundColor: c.accentBg }]}>
-              <MaterialCommunityIcons name="palette-outline" size={18} color={c.primary} />
+              <MaterialCommunityIcons name="palette-outline" size={fs(18)} color={c.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: c.textMain }]}>Apariencia</Text>
-              <Text style={[styles.cardSubtitle, { color: c.textSub }]}>
+              <Text style={[styles.cardTitle, { color: c.textMain, fontSize: fs(15.5) }]}>Apariencia</Text>
+              <Text style={[styles.cardSubtitle, { color: c.textSub, fontSize: fs(12) }]}>
                 Tema: {labelTemaActual}
               </Text>
             </View>
             <MaterialCommunityIcons
               name={seccionAbierta === 'apariencia' ? 'chevron-up' : 'chevron-down'}
-              size={22}
+              size={fs(22)}
               color={c.textSub}
             />
           </TouchableOpacity>
@@ -514,25 +571,29 @@ export default function ProfileScreen() {
                     <TouchableOpacity
                       key={opt.id}
                       activeOpacity={0.75}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Cambiar tema a ${opt.label}`}
                       onPress={() => setMode(opt.id)}
                       style={[
                         styles.themeOption,
                         {
                           backgroundColor: activo ? c.primary : c.surfaceSoft,
                           borderColor: activo ? c.primary : c.border,
+                          paddingVertical: prefs.largeTargets ? 14 : 10,
                         },
                       ]}
                     >
                       <MaterialCommunityIcons
                         name={opt.icon}
-                        size={18}
+                        size={fs(18)}
                         color={activo ? (isDark ? '#0F172A' : '#FFFFFF') : c.textSub}
                       />
                       <Text
                         style={{
                           color: activo ? (isDark ? '#0F172A' : '#FFFFFF') : c.textMain,
                           fontWeight: '700',
-                          fontSize: 13,
+                          fontSize: fs(13),
                         }}
                       >
                         {opt.label}
@@ -545,23 +606,33 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Tarjeta 3: Seguridad */}
-        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
+        {/* Tarjeta 4: Seguridad */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth, padding: padTarget },
+          ]}
+        >
           <TouchableOpacity
             activeOpacity={0.75}
             onPress={() => toggleSeccion('seguridad')}
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel="Seguridad: cambiar contraseña de acceso"
             style={styles.cardHeader}
           >
             <View style={[styles.iconBadge, { backgroundColor: c.accentBg }]}>
-              <MaterialCommunityIcons name="shield-lock-outline" size={18} color={c.primary} />
+              <MaterialCommunityIcons name="shield-lock-outline" size={fs(18)} color={c.primary} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: c.textMain }]}>Seguridad</Text>
-              <Text style={[styles.cardSubtitle, { color: c.textSub }]}>Cambiar contraseña de acceso</Text>
+              <Text style={[styles.cardTitle, { color: c.textMain, fontSize: fs(15.5) }]}>Seguridad</Text>
+              <Text style={[styles.cardSubtitle, { color: c.textSub, fontSize: fs(12) }]}>
+                Cambiar contraseña de acceso
+              </Text>
             </View>
             <MaterialCommunityIcons
               name={seccionAbierta === 'seguridad' ? 'chevron-up' : 'chevron-down'}
-              size={22}
+              size={fs(22)}
               color={c.textSub}
             />
           </TouchableOpacity>
@@ -571,14 +642,17 @@ export default function ProfileScreen() {
               <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
                 <TouchableOpacity
                   onPress={() => setVerClaves((v) => !v)}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel={verClaves ? 'Ocultar claves' : 'Mostrar claves'}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
                 >
                   <MaterialCommunityIcons
                     name={verClaves ? 'eye-off-outline' : 'eye-outline'}
-                    size={18}
+                    size={fs(18)}
                     color={c.textSub}
                   />
-                  <Text style={{ color: c.textSub, fontSize: 12, fontWeight: '600' }}>
+                  <Text style={{ color: c.textSub, fontSize: fs(12), fontWeight: '600' }}>
                     {verClaves ? 'Ocultar claves' : 'Mostrar claves'}
                   </Text>
                 </TouchableOpacity>
@@ -614,61 +688,10 @@ export default function ProfileScreen() {
                 buttonColor={c.primary}
                 textColor={isDark ? '#0F172A' : '#FFFFFF'}
                 style={{ borderRadius: 12, marginTop: 4 }}
-                contentStyle={{ paddingVertical: 4 }}
+                contentStyle={{ paddingVertical: prefs.largeTargets ? 8 : 4 }}
               >
                 Actualizar Contraseña
               </Button>
-            </View>
-          )}
-        </View>
-
-        {/* Tarjeta 4: Privacidad y Protección de Datos Clínicos */}
-        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.border }]}>
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() => toggleSeccion('privacidad')}
-            style={styles.cardHeader}
-          >
-            <View style={[styles.iconBadge, { backgroundColor: c.successBg }]}>
-              <MaterialCommunityIcons name="shield-check-outline" size={18} color={c.success} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.cardTitle, { color: c.textMain }]}>Privacidad y Datos Clínicos</Text>
-              <Text style={[styles.cardSubtitle, { color: c.textSub }]}>
-                Resguardo legal y confidencialidad médica
-              </Text>
-            </View>
-            <MaterialCommunityIcons
-              name={seccionAbierta === 'privacidad' ? 'chevron-up' : 'chevron-down'}
-              size={22}
-              color={c.textSub}
-            />
-          </TouchableOpacity>
-
-          {seccionAbierta === 'privacidad' && (
-            <View style={[styles.accordionBody, { borderTopColor: c.border, gap: 10 }]}>
-              <View style={[styles.privacyBox, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}>
-                <Text style={{ color: c.textMain, fontSize: 12.5, fontWeight: '700', marginBottom: 4 }}>
-                  Protección de Datos Personales y Sensibles
-                </Text>
-                <Text style={{ color: c.textSub, fontSize: 12, lineHeight: 18 }}>
-                  Tus datos personales, identidad de género y registros clínicos (dolor EVA, esfuerzo Borg y adherencia) están protegidos bajo la Ley N° 19.628 sobre Protección de la Vida Privada y la Ley N° 21.719 de Protección de Datos Personales.
-                </Text>
-              </View>
-
-              <View style={styles.privacyBulletRow}>
-                <MaterialCommunityIcons name="account-lock-outline" size={16} color={c.primary} />
-                <Text style={{ color: c.textSub, fontSize: 12, flex: 1, lineHeight: 17 }}>
-                  Acceso segmentado: únicamente tu kinesiólogo asignado puede revisar tus pautas y reportes.
-                </Text>
-              </View>
-
-              <View style={styles.privacyBulletRow}>
-                <MaterialCommunityIcons name="heart-pulse" size={16} color={c.success} />
-                <Text style={{ color: c.textSub, fontSize: 12, flex: 1, lineHeight: 17 }}>
-                  Atención inclusiva y equitativa: tu identidad de género se respeta sin condicionar ni restringir tus tratamientos kinésicos.
-                </Text>
-              </View>
             </View>
           )}
         </View>
@@ -677,20 +700,31 @@ export default function ProfileScreen() {
         <TouchableOpacity
           activeOpacity={0.75}
           onPress={handleSupport}
-          style={[styles.supportCard, { backgroundColor: c.surface, borderColor: c.border }]}
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel="Centro de Ayuda y Soporte"
+          style={[
+            styles.supportCard,
+            {
+              backgroundColor: c.surface,
+              borderColor: c.border,
+              borderWidth: bWidth,
+              padding: padTarget,
+            },
+          ]}
         >
           <View style={[styles.iconBadge, { backgroundColor: c.accentBg }]}>
-            <MaterialCommunityIcons name="help-circle-outline" size={20} color={c.primary} />
+            <MaterialCommunityIcons name="help-circle-outline" size={fs(20)} color={c.primary} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={{ color: c.textMain, fontWeight: '700', fontSize: 14.5 }}>
+            <Text style={{ color: c.textMain, fontWeight: '700', fontSize: fs(14.5) }}>
               Centro de Ayuda y Soporte
             </Text>
-            <Text style={{ color: c.textSub, fontSize: 12.5 }}>
+            <Text style={{ color: c.textSub, fontSize: fs(12.5) }}>
               Contacto directo con tu equipo kinesiológico
             </Text>
           </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color={c.textSub} />
+          <MaterialCommunityIcons name="chevron-right" size={fs(22)} color={c.textSub} />
         </TouchableOpacity>
 
         {/* Cerrar Sesión */}
@@ -699,8 +733,11 @@ export default function ProfileScreen() {
           icon="logout"
           onPress={logout}
           textColor={c.logoutText}
-          style={[styles.logoutButton, { backgroundColor: c.logoutBg, borderColor: c.logoutBorder }]}
-          contentStyle={{ paddingVertical: 6 }}
+          style={[
+            styles.logoutButton,
+            { backgroundColor: c.logoutBg, borderColor: c.logoutBorder, borderWidth: bWidth },
+          ]}
+          contentStyle={{ paddingVertical: prefs.largeTargets ? 10 : 6 }}
         >
           Cerrar sesión
         </Button>
@@ -710,13 +747,22 @@ export default function ProfileScreen() {
       <Modal
         visible={modalHoraVisible}
         transparent
-        animationType="fade"
+        animationType={prefs.reduceMotion ? 'none' : 'fade'}
         onRequestClose={() => setModalHoraVisible(false)}
       >
         <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <Text style={[styles.modalTitle, { color: c.textMain }]}>Elegir Hora de Recordatorio</Text>
-            <Text style={[styles.modalSub, { color: c.textSub }]}>
+          <View
+            accessible={true}
+            accessibilityViewIsModal={true}
+            style={[
+              styles.modalCard,
+              { backgroundColor: c.surface, borderColor: c.border, borderWidth: bWidth },
+            ]}
+          >
+            <Text style={[styles.modalTitle, { color: c.textMain, fontSize: fs(17) }]}>
+              Elegir Hora de Recordatorio
+            </Text>
+            <Text style={[styles.modalSub, { color: c.textSub, fontSize: fs(12.5) }]}>
               Ajusta la hora exacta en formato 24 hrs
             </Text>
 
@@ -724,45 +770,91 @@ export default function ProfileScreen() {
               <View style={styles.pickerCol}>
                 <TouchableOpacity
                   onPress={() => setHoraTemp((h) => (h + 1) % 24)}
-                  style={[styles.stepBtn, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Subir una hora"
+                  style={[
+                    styles.stepBtn,
+                    {
+                      backgroundColor: c.surfaceSoft,
+                      borderColor: c.border,
+                      height: prefs.largeTargets ? 46 : 36,
+                    },
+                  ]}
                 >
-                  <MaterialCommunityIcons name="chevron-up" size={24} color={c.primary} />
+                  <MaterialCommunityIcons name="chevron-up" size={fs(24)} color={c.primary} />
                 </TouchableOpacity>
                 <View style={[styles.timeBox, { backgroundColor: c.accentBg, borderColor: c.primary }]}>
-                  <Text style={{ color: c.primary, fontSize: 30, fontWeight: '900' }}>
+                  <Text style={{ color: c.primary, fontSize: fs(30), fontWeight: '900' }}>
                     {String(horaTemp).padStart(2, '0')}
                   </Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setHoraTemp((h) => (h - 1 + 24) % 24)}
-                  style={[styles.stepBtn, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Bajar una hora"
+                  style={[
+                    styles.stepBtn,
+                    {
+                      backgroundColor: c.surfaceSoft,
+                      borderColor: c.border,
+                      height: prefs.largeTargets ? 46 : 36,
+                    },
+                  ]}
                 >
-                  <MaterialCommunityIcons name="chevron-down" size={24} color={c.primary} />
+                  <MaterialCommunityIcons name="chevron-down" size={fs(24)} color={c.primary} />
                 </TouchableOpacity>
-                <Text style={{ color: c.textSub, fontSize: 11, fontWeight: '600', marginTop: 4 }}>Horas</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(11), fontWeight: '600', marginTop: 4 }}>
+                  Horas
+                </Text>
               </View>
 
-              <Text style={{ color: c.textMain, fontSize: 28, fontWeight: '900', marginBottom: 18 }}>:</Text>
+              <Text style={{ color: c.textMain, fontSize: fs(28), fontWeight: '900', marginBottom: 18 }}>
+                :
+              </Text>
 
               <View style={styles.pickerCol}>
                 <TouchableOpacity
                   onPress={() => setMinutoTemp((m) => (m + 1) % 60)}
-                  style={[styles.stepBtn, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Subir un minuto"
+                  style={[
+                    styles.stepBtn,
+                    {
+                      backgroundColor: c.surfaceSoft,
+                      borderColor: c.border,
+                      height: prefs.largeTargets ? 46 : 36,
+                    },
+                  ]}
                 >
-                  <MaterialCommunityIcons name="chevron-up" size={24} color={c.primary} />
+                  <MaterialCommunityIcons name="chevron-up" size={fs(24)} color={c.primary} />
                 </TouchableOpacity>
                 <View style={[styles.timeBox, { backgroundColor: c.accentBg, borderColor: c.primary }]}>
-                  <Text style={{ color: c.primary, fontSize: 30, fontWeight: '900' }}>
+                  <Text style={{ color: c.primary, fontSize: fs(30), fontWeight: '900' }}>
                     {String(minutoTemp).padStart(2, '0')}
                   </Text>
                 </View>
                 <TouchableOpacity
                   onPress={() => setMinutoTemp((m) => (m - 1 + 60) % 60)}
-                  style={[styles.stepBtn, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}
+                  accessible={true}
+                  accessibilityRole="button"
+                  accessibilityLabel="Bajar un minuto"
+                  style={[
+                    styles.stepBtn,
+                    {
+                      backgroundColor: c.surfaceSoft,
+                      borderColor: c.border,
+                      height: prefs.largeTargets ? 46 : 36,
+                    },
+                  ]}
                 >
-                  <MaterialCommunityIcons name="chevron-down" size={24} color={c.primary} />
+                  <MaterialCommunityIcons name="chevron-down" size={fs(24)} color={c.primary} />
                 </TouchableOpacity>
-                <Text style={{ color: c.textSub, fontSize: 11, fontWeight: '600', marginTop: 4 }}>Minutos</Text>
+                <Text style={{ color: c.textSub, fontSize: fs(11), fontWeight: '600', marginTop: 4 }}>
+                  Minutos
+                </Text>
               </View>
             </View>
 
@@ -773,12 +865,15 @@ export default function ProfileScreen() {
                   <TouchableOpacity
                     key={min}
                     onPress={() => setMinutoTemp(min)}
+                    accessible={true}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Fijar ${min} minutos`}
                     style={[
                       styles.themeOption,
                       {
                         backgroundColor: activo ? c.primary : c.surfaceSoft,
                         borderColor: activo ? c.primary : c.border,
-                        paddingVertical: 7,
+                        paddingVertical: prefs.largeTargets ? 11 : 7,
                       },
                     ]}
                   >
@@ -786,7 +881,7 @@ export default function ProfileScreen() {
                       style={{
                         color: activo ? (isDark ? '#0F172A' : '#FFFFFF') : c.textMain,
                         fontWeight: '700',
-                        fontSize: 12,
+                        fontSize: fs(12),
                       }}
                     >
                       :{String(min).padStart(2, '0')}
@@ -818,36 +913,6 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
-
-      {/* Modal de Avisos Oscuro */}
-      <Modal
-        visible={Boolean(avisoModal)}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAvisoModal(null)}
-      >
-        <View style={styles.modalBackdrop}>
-          <View style={[styles.modalCard, { backgroundColor: c.surface, borderColor: c.border, gap: 10 }]}>
-            <Text style={{ color: colorAviso, fontSize: 17, fontWeight: '800' }}>
-              {avisoModal?.titulo}
-            </Text>
-            <Text style={{ color: c.textMain, fontSize: 14, lineHeight: 20 }}>
-              {avisoModal?.mensaje}
-            </Text>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 6 }}>
-              <Button
-                mode="contained"
-                onPress={() => setAvisoModal(null)}
-                buttonColor={colorAviso}
-                textColor={isDark ? '#0F172A' : '#FFFFFF'}
-                style={{ borderRadius: 12 }}
-              >
-                Entendido
-              </Button>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
@@ -855,6 +920,22 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   mainWrapper: { flex: 1 },
   scrollPadding: { padding: 20, gap: 14 },
+  topUtilityBar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 2,
+  },
+  utilityBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 12,
+    borderWidth: 1.2,
+  },
   heroProfileCard: {
     borderRadius: 22,
     borderWidth: 1,
@@ -944,17 +1025,6 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1,
-  },
-  privacyBox: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-  },
-  privacyBulletRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    paddingHorizontal: 2,
   },
   supportCard: {
     flexDirection: 'row',

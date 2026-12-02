@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from 'react-native-paper';
-
+import { useAccessibility } from './AccessibilityContext';
 const LIGHT = {
   primary: '#1F7A5C',
   onPrimary: '#FFFFFF',
@@ -20,28 +20,39 @@ const LIGHT = {
   onSurfaceVariant: '#4A6358',
   outline: '#8FB0A1',
   outlineVariant: '#CFE3DA',
-  elevation: { level0: 'transparent', level1: '#FFFFFF', level2: '#FFFFFF', level3: '#FFFFFF', level4: '#FFFFFF', level5: '#FFFFFF' },
+  elevation: {
+    level0: 'transparent',
+    level1: '#FFFFFF',
+    level2: '#FFFFFF',
+    level3: '#FFFFFF',
+    level4: '#FFFFFF',
+    level5: '#FFFFFF',
+  },
 };
 
 const DARK = {
-  primary: '#2EAD7F',         // Tu verde principal para botones e íconos activos
+  primary: '#2EAD7F',
   onPrimary: '#000000',
   primaryContainer: '#0B3D2E',
   onPrimaryContainer: '#E6F4EE',
   secondary: '#5FD4A5',
   onSecondary: '#000000',
-  
-  // FONDOS NEUTROS (El secreto de un buen modo oscuro)
-  background: '#121212',      // Gris casi negro (Estándar de Material Design)
-  onBackground: '#F0F0F0',    // Texto principal claro
-  surface: '#1E1E1E',         // Gris un tono más claro para las tarjetas (Cards)
-  onSurface: '#F0F0F0',       // Texto en tarjetas
-  surfaceVariant: '#2A2A2A',  // Para inputs o áreas destacadas
-  onSurfaceVariant: '#BDBDBD',// Texto secundario o íconos inactivos
-  
+  background: '#121212',
+  onBackground: '#F0F0F0',
+  surface: '#1E1E1E',
+  onSurface: '#F0F0F0',
+  surfaceVariant: '#2A2A2A',
+  onSurfaceVariant: '#BDBDBD',
   outline: '#444444',
   outlineVariant: '#222222',
-  elevation: { level0: 'transparent', level1: '#1E1E1E', level2: '#222222', level3: '#242424', level4: '#272727', level5: '#2C2C2C' },
+  elevation: {
+    level0: 'transparent',
+    level1: '#1E1E1E',
+    level2: '#222222',
+    level3: '#242424',
+    level4: '#272727',
+    level5: '#2C2C2C',
+  },
 };
 
 const Ctx = createContext(null);
@@ -49,10 +60,16 @@ const Ctx = createContext(null);
 export function AppThemeProvider({ children }) {
   const system = useColorScheme();
   const [mode, setMode] = useState('system'); // 'light' | 'dark' | 'system'
+  const { prefs } = useAccessibility();
 
   useEffect(() => {
-    AsyncStorage.getItem('theme_mode').then((v) => { if (v) setMode(v); }).catch(() => {});
+    AsyncStorage.getItem('theme_mode')
+      .then((v) => {
+        if (v) setMode(v);
+      })
+      .catch(() => {});
   }, []);
+
   useEffect(() => {
     AsyncStorage.setItem('theme_mode', mode).catch(() => {});
   }, [mode]);
@@ -62,8 +79,34 @@ export function AppThemeProvider({ children }) {
   const paperTheme = useMemo(() => {
     const base = isDark ? MD3DarkTheme : MD3LightTheme;
     const c = isDark ? DARK : LIGHT;
-    return { ...base, roundness: 4, colors: { ...base.colors, ...c } };
-  }, [isDark]);
+    const scale = prefs?.fontScale || 1;
+    const highContrast = Boolean(prefs?.highContrast);
+
+    const scaledFonts = Object.fromEntries(
+      Object.entries(base.fonts).map(([key, cfg]) => [
+        key,
+        cfg && typeof cfg === 'object' && typeof cfg.fontSize === 'number'
+          ? {
+              ...cfg,
+              fontSize: Math.round(cfg.fontSize * scale),
+              lineHeight: cfg.lineHeight ? Math.round(cfg.lineHeight * scale) : undefined,
+            }
+          : cfg,
+      ]),
+    );
+
+    return {
+      ...base,
+      roundness: 4,
+      fonts: scaledFonts,
+      colors: {
+        ...base.colors,
+        ...c,
+        outline: highContrast ? (isDark ? '#38BDF8' : '#0284C7') : c.outline,
+        outlineVariant: highContrast ? (isDark ? '#38BDF8' : '#0284C7') : c.outlineVariant,
+      },
+    };
+  }, [isDark, prefs?.fontScale, prefs?.highContrast]);
 
   return (
     <Ctx.Provider value={{ mode, setMode, isDark, paperTheme }}>
