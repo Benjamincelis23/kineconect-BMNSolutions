@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bandeja de Reportes - KineConnect</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='65' font-family='sans-serif' font-weight='bold' fill='white'>K</text></svg>">
     <script>
         (function () {
             const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
@@ -23,7 +25,8 @@
         }
     </style>
     <link rel="stylesheet" href="public/css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet"
+        integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
         [data-theme="dark"] #select-filtro-paciente {
             background-color: #162236 !important;
@@ -83,12 +86,21 @@
             box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
         }
 
-        .inbox-card.sev-alta::before { background: #ef4444; }
+        .inbox-card.sev-alta::before {
+            background: #ef4444;
+        }
+
         .inbox-card.sev-alta {
             background: linear-gradient(90deg, rgba(239, 68, 68, 0.04) 0%, var(--blanco, #ffffff) 24%);
         }
-        .inbox-card.sev-media::before { background: #f59e0b; }
-        .inbox-card.sev-baja::before { background: #10b981; }
+
+        .inbox-card.sev-media::before {
+            background: #f59e0b;
+        }
+
+        .inbox-card.sev-baja::before {
+            background: #10b981;
+        }
 
         .inbox-patient-panel {
             display: flex;
@@ -181,10 +193,29 @@
             line-height: 1.25;
         }
 
-        .kc-metric-box.tone-danger { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
-        .kc-metric-box.tone-warn { background: #fffbeb; border-color: #fde68a; color: #b45309; }
-        .kc-metric-box.tone-ok { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
-        .kc-metric-box.tone-neutral { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+        .kc-metric-box.tone-danger {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #b91c1c;
+        }
+
+        .kc-metric-box.tone-warn {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #b45309;
+        }
+
+        .kc-metric-box.tone-ok {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #047857;
+        }
+
+        .kc-metric-box.tone-neutral {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+            color: #334155;
+        }
 
         .kc-prev-pill {
             font-size: 0.68rem;
@@ -343,13 +374,19 @@
         }
 
         @media (max-width: 1020px) {
-            .inbox-card { grid-template-columns: 1fr; }
+            .inbox-card {
+                grid-template-columns: 1fr;
+            }
+
             .inbox-followup-panel {
                 border-left: none;
                 border-top: 1px solid var(--gris-200, #e2e8f0);
                 padding: 12px 18px 14px 22px;
             }
-            .inbox-actions-row .btn { flex: 0 1 auto; }
+
+            .inbox-actions-row .btn {
+                flex: 0 1 auto;
+            }
         }
 
         :root:not([data-theme="dark"]) .inbox-card {
@@ -366,68 +403,87 @@
             background: #162236;
             border-color: #24344d;
         }
+
         [data-theme="dark"] .inbox-card.sev-alta {
             background: linear-gradient(90deg, rgba(239, 68, 68, 0.14) 0%, #162236 28%);
         }
+
         [data-theme="dark"] .inbox-patient-name,
         [data-theme="dark"] .inbox-patient-quote,
         [data-theme="dark"] .inbox-reply-body {
             color: #f1f5f9;
         }
+
         [data-theme="dark"] .inbox-followup-panel {
             border-color: #24344d;
             background: rgba(15, 23, 42, 0.35);
         }
+
         [data-theme="dark"] .kc-metric-box.tone-danger {
             background: rgba(239, 68, 68, 0.14);
             border-color: rgba(239, 68, 68, 0.32);
             color: #fca5a5;
         }
+
         [data-theme="dark"] .kc-metric-box.tone-warn {
             background: rgba(245, 158, 11, 0.14);
             border-color: rgba(245, 158, 11, 0.32);
             color: #fcd34d;
         }
+
         [data-theme="dark"] .kc-metric-box.tone-ok {
             background: rgba(16, 185, 129, 0.14);
             border-color: rgba(16, 185, 129, 0.32);
             color: #6ee7b7;
         }
+
         [data-theme="dark"] .kc-metric-box.tone-neutral {
             background: #1e293b;
             border-color: #334155;
             color: #e2e8f0;
         }
+
         [data-theme="dark"] .kc-ej-chip {
             background: #1e293b;
             border-color: #334155;
             color: #cbd5e1;
         }
+
         [data-theme="dark"] .kc-prev-pill {
             background: rgba(15, 23, 42, 0.65);
             color: #cbd5e1;
         }
+
         [data-theme="dark"] .kc-symptom-tag {
             background: rgba(56, 189, 248, 0.14);
             color: #7dd3fc;
             border-color: rgba(56, 189, 248, 0.3);
         }
+
         [data-theme="dark"] .kc-status-chip.st-pendiente {
             background: rgba(56, 189, 248, 0.14);
             color: #7dd3fc;
             border-color: rgba(56, 189, 248, 0.32);
         }
+
         [data-theme="dark"] .kc-status-chip.st-revisado {
             background: #1e293b;
             color: #cbd5e1;
         }
+
         [data-theme="dark"] .inbox-reply-box {
             background: rgba(56, 189, 248, 0.12);
             border-color: rgba(56, 189, 248, 0.28);
             border-left-color: #38bdf8;
         }
-        [data-theme="dark"] .inbox-reply-title { color: #38bdf8; }
-        [data-theme="dark"] .inbox-reply-date { color: #bae6fd; }
+
+        [data-theme="dark"] .inbox-reply-title {
+            color: #38bdf8;
+        }
+
+        [data-theme="dark"] .inbox-reply-date {
+            color: #bae6fd;
+        }
 
         .btn-sugerencia-kine {
             justify-content: flex-start !important;
@@ -436,12 +492,14 @@
             padding: 7px 10px !important;
             transition: all 0.18s ease !important;
         }
+
         .btn-sugerencia-kine.seleccionada {
             background: rgba(2, 132, 199, 0.16) !important;
             border-color: #0284c7 !important;
             color: #0284c7 !important;
             font-weight: 700 !important;
         }
+
         .btn-sugerencia-kine.sug-preventiva {
             border-color: rgba(239, 68, 68, 0.45) !important;
             color: #dc2626 !important;
@@ -463,8 +521,7 @@
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <select id="select-filtro-paciente" onchange="aplicarFiltroPacienteUI(this.value)"
-                            aria-label="Filtrar reportes por paciente"
-                            class="btn btn-secondary"
+                            aria-label="Filtrar reportes por paciente" class="btn btn-secondary"
                             style="height: 38px; padding: 0 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
                             <option value="">Todos los pacientes</option>
                         </select>
@@ -545,8 +602,10 @@
                             <button type="button" id="pill-sin-revisar" class="filtro-biomecanico-pill activo-todos"
                                 data-filtro="sin_revisar">Sin Revisar (0)</button>
                             <button type="button" class="filtro-biomecanico-pill" data-filtro="todos">Todos</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-filtro="alertas">Alertas EVA ≥ 6</button>
-                            <button type="button" class="filtro-biomecanico-pill" data-filtro="revisados">Revisados</button>
+                            <button type="button" class="filtro-biomecanico-pill" data-filtro="alertas">Alertas EVA ≥
+                                6</button>
+                            <button type="button" class="filtro-biomecanico-pill"
+                                data-filtro="revisados">Revisados</button>
                         </div>
                     </div>
                 </div>
@@ -569,7 +628,8 @@
         </main>
     </div>
 
-    <div id="modal-responder-feedback" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-resp-titulo">
+    <div id="modal-responder-feedback" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="modal-resp-titulo">
         <div class="modal-card" style="max-width: 540px; width: 92%; padding: 20px; border-radius: 14px;">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
@@ -749,7 +809,7 @@
             else delete state.vistos[key];
 
             try { localStorage.setItem(STORAGE_VISTOS_KINE, JSON.stringify(state.vistos)); }
-            catch {}
+            catch { }
 
             renderizarTodo();
         }

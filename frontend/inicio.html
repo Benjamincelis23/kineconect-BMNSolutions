@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel Principal - KineConnect</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='65' font-family='sans-serif' font-weight='bold' fill='white'>K</text></svg>">
     <script>
         (function () {
             const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
@@ -23,7 +25,8 @@
         }
     </style>
     <link rel="stylesheet" href="public/css/style.css">
-    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet" integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet"
+        integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
 
     <style>
         .actividad-row {
@@ -184,18 +187,22 @@
 
                 <div class="page-header" style="flex-wrap: wrap; gap: 14px; margin-bottom: 22px; align-items: center;">
                     <div>
-                        <span id="badge-jornada-kine" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.12); padding: 4px 10px; border-radius: 999px; margin-bottom: 6px;">
+                        <span id="badge-jornada-kine"
+                            style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.12); padding: 4px 10px; border-radius: 999px; margin-bottom: 6px;">
                             🩺 Panel Clínico KineConnect
                         </span>
-                        <h2 id="saludo-principal-kine" style="margin: 0 0 4px; font-size: 1.55rem; display: flex; align-items: center; gap: 8px;">
+                        <h2 id="saludo-principal-kine"
+                            style="margin: 0 0 4px; font-size: 1.55rem; display: flex; align-items: center; gap: 8px;">
                             👋 ¡Hola, Kinesiólogo!
                         </h2>
                         <p id="subtitulo-saludo-kine" style="margin: 0; font-size: 0.9rem; color: var(--gris-600);">
-                            ✨ Qué bueno verte por aquí. Revisa la evolución de tus pacientes y ajusta sus pautas cuando lo necesiten.
+                            ✨ Qué bueno verte por aquí. Revisa la evolución de tus pacientes y ajusta sus pautas cuando
+                            lo necesiten.
                         </p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn btn-secondary" onclick="cargarDashboard()" aria-label="Actualizar datos del panel clínico">
+                        <button type="button" class="btn btn-secondary" onclick="cargarDashboard()"
+                            aria-label="Actualizar datos del panel clínico">
                             <i class='bx bx-refresh'></i> Actualizar
                         </button>
                         <a href="crear_pauta.html" class="btn btn-primary">
@@ -207,7 +214,8 @@
                 <div
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px;">
                     <div id="card-kpi-pacientes" class="card kpi-card" style="border-top-color: #0284c7;">
-                        <div id="icon-kpi-pacientes" class="kpi-icon-box" style="background: rgba(2, 132, 199, 0.14); color: #38bdf8;">
+                        <div id="icon-kpi-pacientes" class="kpi-icon-box"
+                            style="background: rgba(2, 132, 199, 0.14); color: #38bdf8;">
                             <i class='bx bx-group'></i>
                         </div>
                         <div>
@@ -219,7 +227,8 @@
                     </div>
 
                     <div id="card-kpi-alertas" class="card kpi-card" style="border-top-color: #10b981;">
-                        <div id="icon-kpi-alertas" class="kpi-icon-box" style="background: rgba(16, 185, 129, 0.14); color: #10b981;">
+                        <div id="icon-kpi-alertas" class="kpi-icon-box"
+                            style="background: rgba(16, 185, 129, 0.14); color: #10b981;">
                             <i class='bx bx-check-shield'></i>
                         </div>
                         <div>
@@ -230,16 +239,21 @@
                         </div>
                     </div>
 
-                    <a href="mensajes.html" style="text-decoration: none;" aria-label="Ir a Bandeja de Reportes sin revisar">
-                        <div id="card-kpi-pendientes" class="card kpi-card clickable" style="border-top-color: #0284c7;">
-                            <div id="icon-kpi-pendientes" class="kpi-icon-box" style="background: rgba(2, 132, 199, 0.14); color: #38bdf8;">
+                    <a href="mensajes.html" style="text-decoration: none;"
+                        aria-label="Ir a Bandeja de Reportes sin revisar">
+                        <div id="card-kpi-pendientes" class="card kpi-card clickable"
+                            style="border-top-color: #0284c7;">
+                            <div id="icon-kpi-pendientes" class="kpi-icon-box"
+                                style="background: rgba(2, 132, 199, 0.14); color: #38bdf8;">
                                 <i class='bx bx-envelope'></i>
                             </div>
                             <div>
-                                <span style="display: block; font-size: 0.76rem; font-weight: 600; color: var(--gris-600);">
+                                <span
+                                    style="display: block; font-size: 0.76rem; font-weight: 600; color: var(--gris-600);">
                                     Reportes Sin Revisar
                                 </span>
-                                <strong id="kpi-pendientes-bandeja" style="font-size: 1.4rem; color: var(--azul-900);">—</strong>
+                                <strong id="kpi-pendientes-bandeja"
+                                    style="font-size: 1.4rem; color: var(--azul-900);">—</strong>
                             </div>
                         </div>
                     </a>
@@ -250,7 +264,8 @@
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleFiltroInactivosDashboard();}"
                         title="Haz clic para filtrar en la lista inferior quiénes son los pacientes inactivos"
                         style="border-top-color: #f59e0b;">
-                        <div id="icon-kpi-abandono" class="kpi-icon-box" style="background: rgba(245, 158, 11, 0.14); color: #f59e0b;">
+                        <div id="icon-kpi-abandono" class="kpi-icon-box"
+                            style="background: rgba(245, 158, 11, 0.14); color: #f59e0b;">
                             <i class='bx bx-time-five'></i>
                         </div>
                         <div>
@@ -285,8 +300,10 @@
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 18px; margin-bottom: 22px;">
 
                     <div class="card" style="padding: 18px 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-                            <h3 style="margin: 0; font-size: 0.98rem; color: var(--azul-900); display: flex; align-items: center; gap: 7px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+                            <h3
+                                style="margin: 0; font-size: 0.98rem; color: var(--azul-900); display: flex; align-items: center; gap: 7px;">
                                 <i class='bx bx-bar-chart-alt-2' style="color: #0284c7;"></i> Últimos 6 Reportes EVA
                             </h3>
                             <span id="badge-eva-promedio" class="badge badge-neutro">Promedio (6): —</span>
@@ -295,17 +312,23 @@
                             Intensidad de dolor por sesión recibida con fecha y paciente.
                         </p>
                         <div id="grafico-eva-dashboard" class="eva-chart-bars">
-                            <span style="font-size: 0.82rem; color: var(--gris-500); align-self: center;">Sin reportes recientes para graficar</span>
+                            <span style="font-size: 0.82rem; color: var(--gris-500); align-self: center;">Sin reportes
+                                recientes para graficar</span>
                         </div>
                     </div>
 
-                    <div class="card" style="padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <div class="card"
+                        style="padding: 18px 20px; display: flex; flex-direction: column; justify-content: space-between;">
                         <div>
-                            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-                                <h3 style="margin: 0; font-size: 0.98rem; color: var(--azul-900); display: flex; align-items: center; gap: 7px;">
-                                    <i class='bx bx-target-lock' style="color: #10b981;"></i> Adherencia y Cumplimiento Semanal
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+                                <h3
+                                    style="margin: 0; font-size: 0.98rem; color: var(--azul-900); display: flex; align-items: center; gap: 7px;">
+                                    <i class='bx bx-target-lock' style="color: #10b981;"></i> Adherencia y Cumplimiento
+                                    Semanal
                                 </h3>
-                                <a href="pautas.html" style="font-size: 0.8rem; font-weight: 700; color: #0284c7; text-decoration: none;">
+                                <a href="pautas.html"
+                                    style="font-size: 0.8rem; font-weight: 700; color: #0284c7; text-decoration: none;">
                                     Ver pautas →
                                 </a>
                             </div>
@@ -313,26 +336,36 @@
                                 Sesiones ejecutadas respecto a la frecuencia semanal prescrita.
                             </p>
 
-                            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
-                                <strong id="texto-sesiones-cumplidas" style="font-size: 1.15rem; color: var(--azul-900);">0 / 0 sesiones</strong>
-                                <span id="texto-porcentaje-meta" style="font-size: 0.82rem; font-weight: 700; color: var(--gris-600);">0% de la meta</span>
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                                <strong id="texto-sesiones-cumplidas"
+                                    style="font-size: 1.15rem; color: var(--azul-900);">0 / 0 sesiones</strong>
+                                <span id="texto-porcentaje-meta"
+                                    style="font-size: 0.82rem; font-weight: 700; color: var(--gris-600);">0% de la
+                                    meta</span>
                             </div>
                             <div class="progreso-meta-bar">
-                                <div id="barra-progreso-meta" style="width: 0%; height: 100%; background: #0284c7; border-radius: 999px; transition: width 0.35s ease;"></div>
+                                <div id="barra-progreso-meta"
+                                    style="width: 0%; height: 100%; background: #0284c7; border-radius: 999px; transition: width 0.35s ease;">
+                                </div>
                             </div>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--gris-200); text-align: center;">
+                        <div
+                            style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--gris-200); text-align: center;">
                             <div>
-                                <strong id="mini-kpi-pautas" style="display: block; font-size: 1.05rem; color: var(--azul-900);">0</strong>
+                                <strong id="mini-kpi-pautas"
+                                    style="display: block; font-size: 1.05rem; color: var(--azul-900);">0</strong>
                                 <span style="font-size: 0.74rem; color: var(--gris-600);">Pautas activas</span>
                             </div>
                             <div>
-                                <strong id="mini-kpi-plantillas" style="display: block; font-size: 1.05rem; color: var(--azul-900);">0</strong>
+                                <strong id="mini-kpi-plantillas"
+                                    style="display: block; font-size: 1.05rem; color: var(--azul-900);">0</strong>
                                 <span style="font-size: 0.74rem; color: var(--gris-600);">Plantillas</span>
                             </div>
                             <div>
-                                <strong id="mini-kpi-respondidos" style="display: block; font-size: 1.05rem; color: var(--azul-900);">0</strong>
+                                <strong id="mini-kpi-respondidos"
+                                    style="display: block; font-size: 1.05rem; color: var(--azul-900);">0</strong>
                                 <span style="font-size: 0.74rem; color: var(--gris-600);">Con respuesta escrita</span>
                             </div>
                         </div>
@@ -372,7 +405,8 @@
                             </h3>
                             <div style="display: flex; align-items: center; gap: 8px;">
                                 <button type="button" id="btn-filtrar-inactivos-lista" class="btn btn-secondary btn-sm"
-                                    onclick="toggleFiltroInactivosDashboard()" style="font-size: 0.74rem; padding: 4px 9px;">
+                                    onclick="toggleFiltroInactivosDashboard()"
+                                    style="font-size: 0.74rem; padding: 4px 9px;">
                                     Solo inactivos (&gt;3d)
                                 </button>
                                 <a href="pacientes.html"
@@ -394,7 +428,8 @@
         </main>
     </div>
 
-    <div id="modal-responder-bandeja" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="bandeja-modal-titulo">
+    <div id="modal-responder-bandeja" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="bandeja-modal-titulo">
         <div class="modal-card" style="max-width: 520px; width: 92%; padding: 20px; border-radius: 14px;">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
@@ -405,7 +440,8 @@
                     <p id="bandeja-modal-subtitulo"
                         style="margin: 4px 0 0; font-size: 0.82rem; color: var(--gris-600);"></p>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalBandeja()" aria-label="Cerrar ventana de respuesta">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalBandeja()"
+                    aria-label="Cerrar ventana de respuesta">
                     <i class='bx bx-x' style="font-size: 1.3rem;"></i>
                 </button>
             </div>

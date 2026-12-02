@@ -5,6 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Prescribir Pauta - KineConnect</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-size='65' font-family='sans-serif' font-weight='bold' fill='white'>K</text></svg>">
     <script>
         (function () {
             const savedTheme = localStorage.getItem('KineConnect_theme') || 'dark';
@@ -332,8 +334,7 @@
                         <div class="silueta-selector-box">
                             <div class="silueta-selector-header">
                                 <span><i class='bx bx-body'></i> Vista anatómica</span>
-                                <span id="badge-silueta-activa"
-                                    style="color: #0284c7; font-size: 0.7rem;">Neutro</span>
+                                <span id="badge-silueta-activa" style="color: #0284c7; font-size: 0.7rem;">Neutro</span>
                             </div>
                             <div class="silueta-pills-group" role="group" aria-label="Seleccionar vista anatómica">
                                 <button type="button" class="btn-silueta-pill" data-silueta="masculino"
@@ -361,7 +362,8 @@
                         <div class="anatomico-indicador" style="padding: 8px 10px; margin-bottom: 10px;">
                             <span class="anatomico-indicador-sub">Región Seleccionada</span>
                             <div class="anatomico-indicador-main">
-                                <span class="label-zona-activa-txt" id="txt-zona-seleccionada" aria-live="polite">Cuerpo Completo</span>
+                                <span class="label-zona-activa-txt" id="txt-zona-seleccionada" aria-live="polite">Cuerpo
+                                    Completo</span>
                                 <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-zona"
                                     onclick="resetFiltroZona()" aria-label="Limpiar filtro de región anatómica">
                                     Limpiar
@@ -371,80 +373,80 @@
 
                         <div class="mapa-svg-container" id="svg-map-wrapper"
                             style="min-height: 360px; padding: 10px 8px;">
-                            <svg viewBox="0 0 220 380" id="svg-anatomia" data-silueta="neutro"
-                                role="img" aria-label="Mapa anatómico interactivo para filtrar ejercicios por grupo muscular"
+                            <svg viewBox="0 0 220 380" id="svg-anatomia" data-silueta="neutro" role="img"
+                                aria-label="Mapa anatómico interactivo para filtrar ejercicios por grupo muscular"
                                 style="width: 100%; max-height: 355px; display: block;">
 
                                 <g id="grupo-frontal">
                                     <g id="zona-cuello-grupo-f" data-zona="cuello" data-titulo="Cabeza y Cuello"
                                         data-detalle="Región suboccipital, ECM y flexores cervicales profundos"
-                                        data-enfoque="Control motor cervical" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Cabeza y Cuello">
+                                        data-enfoque="Control motor cervical" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Cabeza y Cuello">
                                         <path class="anatomia-pieza"
                                             d="M110,12 C121,12 128,20 128,31 C128,41 122,49 116,51 L117,59 C121,61 126,63 130,65 L90,65 C94,63 99,61 103,59 L104,51 C98,49 92,41 92,31 C92,20 99,12 110,12 Z" />
                                     </g>
 
                                     <path id="zona-hombros" data-zona="hombros" data-titulo="Hombros (Deltoides)"
                                         data-detalle="Deltoides anterior/medio y manguito rotador"
-                                        data-enfoque="Estabilidad escapulohumeral" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Hombros y Deltoides"
+                                        data-enfoque="Estabilidad escapulohumeral" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Hombros y Deltoides"
                                         d="M88,65 C74,66 64,74 62,88 C61,95 65,100 72,99 C76,91 81,82 87,76 Z M132,65 C146,66 156,74 158,88 C159,95 155,100 148,99 C144,91 139,82 133,76 Z" />
 
                                     <path id="zona-pecho" data-zona="pecho" data-titulo="Pectoral y Tórax"
                                         data-detalle="Pectoral mayor, menor y serrato anterior"
-                                        data-enfoque="Movilidad torácica y empuje" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Pectoral y Tórax"
+                                        data-enfoque="Movilidad torácica y empuje" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Pectoral y Tórax"
                                         d="M89,67 L109,69 L109,105 C101,107 90,105 83,99 C81,91 83,79 89,67 Z M131,67 L111,69 L111,105 C119,107 130,105 137,99 C139,91 137,79 131,67 Z" />
 
                                     <path id="zona-brazos" data-zona="brazos" data-titulo="Brazos y Antebrazos"
                                         data-detalle="Bíceps braquial, braquial y flexo-extensores de antebrazo"
-                                        data-enfoque="Fuerza y pronosupinación" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Brazos y Antebrazos"
+                                        data-enfoque="Fuerza y pronosupinación" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Brazos y Antebrazos"
                                         d="M62,100 C58,110 57,121 60,130 C56,140 54,151 55,160 L66,161 C69,151 71,140 70,130 C74,121 75,110 73,101 Z M158,100 C162,110 163,121 160,130 C164,140 166,151 165,160 L154,161 C151,151 149,140 150,130 C146,121 145,110 147,101 Z" />
 
                                     <path id="zona-manos-f" data-zona="manos" data-titulo="Muñecas y Manos"
                                         data-detalle="Articulación radiocarpiana, túnel carpiano y dedos"
-                                        data-enfoque="Prensión y destreza fina" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Muñecas y Manos"
+                                        data-enfoque="Prensión y destreza fina" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Muñecas y Manos"
                                         d="M55,163 L66,163 C68,171 67,181 62,184 C57,186 52,181 52,174 C52,169 54,166 55,163 Z M165,163 L154,163 C152,171 153,181 158,184 C163,186 168,181 168,174 C168,169 166,166 165,163 Z" />
 
                                     <path id="zona-core" data-zona="core" data-titulo="Core y Abdomen"
                                         data-detalle="Recto abdominal, oblicuos y transverso del abdomen"
-                                        data-enfoque="Estabilidad lumbo-pélvica" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Core y Abdomen"
+                                        data-enfoque="Estabilidad lumbo-pélvica" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Core y Abdomen"
                                         d="M85,107 C95,109 105,109 110,109 C115,109 125,109 135,107 C133,122 131,137 133,152 C119,155 101,155 87,152 C89,137 87,122 85,107 Z" />
 
                                     <path id="zona-cadera" data-zona="cadera" data-titulo="Cadera y Pelvis"
                                         data-detalle="Flexores de cadera, psoas ilíaco y abductores"
-                                        data-enfoque="Movilidad y control pélvico" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Cadera y Pelvis"
+                                        data-enfoque="Movilidad y control pélvico" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Cadera y Pelvis"
                                         d="M86,154 C101,157 119,157 134,154 C138,165 139,175 137,184 L113,187 L110,181 L107,187 L83,184 C81,175 82,165 86,154 Z" />
 
                                     <path id="zona-cuadriceps" data-zona="cuadriceps" data-titulo="Muslo y Rodilla"
                                         data-detalle="Cuádriceps femoral, sartorio, aductores y rodilla"
-                                        data-enfoque="Cadena cinética inferior" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Muslo y Rodilla"
+                                        data-enfoque="Cadena cinética inferior" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Muslo y Rodilla"
                                         d="M83,187 L107,189 C108,212 105,236 102,258 L86,258 C81,236 79,212 83,187 Z M137,187 L113,189 C112,212 115,236 118,258 L134,258 C139,236 141,212 137,187 Z" />
 
                                     <path id="zona-pantorrillas" data-zona="pantorrillas"
                                         data-titulo="Pierna y Tibial Anterior"
                                         data-detalle="Tibial anterior, peroneos y estabilizadores de pierna"
-                                        data-enfoque="Dorsiflexión y equilibrio" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Pierna y Tibial Anterior"
+                                        data-enfoque="Dorsiflexión y equilibrio" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Pierna y Tibial Anterior"
                                         d="M86,261 L102,261 C105,278 103,305 99,334 L89,334 C84,305 82,278 86,261 Z M134,261 L118,261 C115,278 117,305 121,334 L131,334 C136,305 138,278 134,261 Z" />
 
                                     <path id="zona-pies-f" data-zona="tobillo" data-titulo="Tobillos y Pies"
                                         data-detalle="Articulación tibiotarsiana, arco plantar y propiocepción"
-                                        data-enfoque="Propiocepción y marcha" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Tobillos y Pies"
+                                        data-enfoque="Propiocepción y marcha" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Tobillos y Pies"
                                         d="M89,336 L99,336 L102,354 C96,358 84,358 79,353 C78,348 85,342 89,336 Z M131,336 L121,336 L118,354 C124,358 136,358 141,353 C142,348 135,342 131,336 Z" />
                                 </g>
 
                                 <g id="grupo-dorsal" style="display: none;">
                                     <g id="zona-cuello-grupo-d" data-zona="cuello" data-titulo="Nuca y Columna Cervical"
                                         data-detalle="Musculatura suboccipital, esplenio y trapecio superior"
-                                        data-enfoque="Control motor cervical" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Nuca y Columna Cervical">
+                                        data-enfoque="Control motor cervical" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Nuca y Columna Cervical">
                                         <path class="anatomia-pieza"
                                             d="M110,12 C121,12 128,20 128,31 C128,41 122,49 116,51 L117,59 C121,61 126,63 130,65 L90,65 C94,63 99,61 103,59 L104,51 C98,49 92,41 92,31 C92,20 99,12 110,12 Z" />
                                     </g>
@@ -463,20 +465,20 @@
 
                                     <path id="zona-triceps" data-zona="triceps" data-titulo="Tríceps y Brazo Posterior"
                                         data-detalle="Tríceps braquial y extensores de antebrazo"
-                                        data-enfoque="Extensión de codo" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Tríceps y Brazo Posterior"
+                                        data-enfoque="Extensión de codo" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Tríceps y Brazo Posterior"
                                         d="M62,100 C58,110 57,121 60,130 C56,140 54,151 55,160 L66,161 C69,151 71,140 70,130 C74,121 75,110 73,101 Z M158,100 C162,110 163,121 160,130 C164,140 166,151 165,160 L154,161 C151,151 149,140 150,130 C146,121 145,110 147,101 Z" />
 
                                     <path id="zona-manos-d" data-zona="manos" data-titulo="Muñecas y Dorso de Mano"
                                         data-detalle="Extensores de muñeca y articulación radiocarpiana"
-                                        data-enfoque="Movilidad de muñeca" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Muñecas y Dorso de Mano"
+                                        data-enfoque="Movilidad de muñeca" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Muñecas y Dorso de Mano"
                                         d="M55,163 L66,163 C68,171 67,181 62,184 C57,186 52,181 52,174 C52,169 54,166 55,163 Z M165,163 L154,163 C152,171 153,181 158,184 C163,186 168,181 168,174 C168,169 166,166 165,163 Z" />
 
                                     <path id="zona-lumbar" data-zona="lumbar" data-titulo="Zona Lumbar"
                                         data-detalle="Erectores espinales, cuadrado lumbar y multífidos"
-                                        data-enfoque="Estabilidad lumbo-pélvica" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Zona Lumbar"
+                                        data-enfoque="Estabilidad lumbo-pélvica" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Zona Lumbar"
                                         d="M90,122 L110,127 L130,122 L133,152 C118,155 102,155 87,152 Z" />
 
                                     <path id="zona-gluteos" data-zona="gluteos" data-titulo="Glúteos"
@@ -488,21 +490,21 @@
                                     <path id="zona-isquiotibiales" data-zona="isquiotibiales"
                                         data-titulo="Isquiotibiales"
                                         data-detalle="Bíceps femoral, semitendinoso y semimembranoso"
-                                        data-enfoque="Control excéntrico posterior" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Isquiotibiales"
+                                        data-enfoque="Control excéntrico posterior" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Isquiotibiales"
                                         d="M83,188 L107,190 C108,213 105,237 102,258 L86,258 C81,236 79,212 83,188 Z M137,188 L113,190 C112,213 115,237 118,258 L134,258 C139,236 141,212 137,188 Z" />
 
                                     <path id="zona-gemelos" data-zona="gemelos"
                                         data-titulo="Pantorrillas (Gemelos y Sóleo)"
                                         data-detalle="Gastrocnemio, sóleo y tendón de Aquiles"
-                                        data-enfoque="Flexión plantar y propulsión" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Pantorrillas, Gemelos y Sóleo"
+                                        data-enfoque="Flexión plantar y propulsión" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Pantorrillas, Gemelos y Sóleo"
                                         d="M86,261 L102,261 C106,279 104,305 99,334 L89,334 C83,305 81,279 86,261 Z M134,261 L118,261 C114,279 116,305 121,334 L131,334 C137,305 139,279 134,261 Z" />
 
                                     <path id="zona-pies-d" data-zona="tobillo" data-titulo="Talones y Tobillos"
                                         data-detalle="Tendón calcáneo (Aquiles), retropié y planta"
-                                        data-enfoque="Propiocepción de tobillo" class="anatomia-zona"
-                                        role="button" tabindex="0" aria-label="Filtrar por Talones y Tobillos"
+                                        data-enfoque="Propiocepción de tobillo" class="anatomia-zona" role="button"
+                                        tabindex="0" aria-label="Filtrar por Talones y Tobillos"
                                         d="M89,336 L99,336 L101,354 L85,354 C85,348 87,342 89,336 Z M131,336 L121,336 L119,354 L135,354 C135,348 133,342 131,336 Z" />
                                 </g>
                             </svg>
@@ -512,7 +514,8 @@
                             style="margin-top: 10px; padding: 8px 10px; min-height: 58px;">
                             <span style="font-size: 0.78rem; font-weight: 700; color: var(--azul-900);">Explorador
                                 Anatómico Inclusivo</span>
-                            <span style="font-size: 0.72rem; color: var(--gris-600); margin-top: 2px; line-height: 1.35;">
+                            <span
+                                style="font-size: 0.72rem; color: var(--gris-600); margin-top: 2px; line-height: 1.35;">
                                 La vista anatómica es solo una referencia visual para ubicar zonas musculares; todos los
                                 ejercicios están disponibles sin distinción de género.
                             </span>
@@ -703,11 +706,13 @@
         });
     </script>
 
-    <div id="modal-multimedia" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-multimedia-titulo">
+    <div id="modal-multimedia" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
+        aria-labelledby="modal-multimedia-titulo">
         <div class="modal-card" style="max-width: 650px; width: 90%; padding: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h3 id="modal-multimedia-titulo" style="margin: 0; color: var(--azul-900);">Demostración</h3>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalMultimedia()" aria-label="Cerrar ventana de demostración">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalMultimedia()"
+                    aria-label="Cerrar ventana de demostración">
                     <i class='bx bx-x' style="font-size: 1.4rem;"></i>
                 </button>
             </div>
