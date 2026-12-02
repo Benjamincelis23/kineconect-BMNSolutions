@@ -128,15 +128,18 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         perfil = getattr(self.user, 'perfil', None)
         rol_actual = perfil.rol if perfil else ('ADMIN' if _es_admin(self.user) else 'KINE')
         nombre_actual = f'{self.user.first_name} {self.user.last_name}'.strip() or self.user.username
+        debe_cambiar = bool(getattr(perfil, 'debe_cambiar_password', False))
 
         data['username'] = self.user.username
         data['nombre'] = nombre_actual
         data['rol'] = rol_actual
+        data['debe_cambiar_password'] = debe_cambiar
         data['user'] = {
             'id': self.user.id,
             'username': self.user.username,
             'nombre_completo': nombre_actual,
             'rol': rol_actual,
+            'debe_cambiar_password': debe_cambiar,
         }
         return data
 
@@ -246,7 +249,12 @@ def aprobar_view(request, token):
                 last_name=s.apellido,
                 password=password,
             )
-            Perfil.objects.create(user=user, rut=s.rut, rol='PACIENTE')
+            Perfil.objects.create(
+                user=user,
+                rut=s.rut,
+                rol='PACIENTE',
+                debe_cambiar_password=True,
+            )
             s.estado = 'APROBADA'
             s.save()
 
@@ -323,6 +331,7 @@ class MeView(APIView):
             'edad': getattr(perfil, 'edad', None),
             'email': u.email,
             'rol': rol_actual,
+            'debe_cambiar_password': bool(getattr(perfil, 'debe_cambiar_password', False)),
             'kinesiologo': kine,
             'sesiones_semana': semana,
             'meta_semanal': meta_total or 3,
@@ -470,13 +479,25 @@ class CambiarPasswordView(APIView):
         nueva = request.data.get('nueva', '')
         if not request.user.check_password(actual):
             return Response({'detail': 'La contraseña actual no es correcta.'}, status=400)
+        if actual == nueva:
+            return Response(
+                {'detail': 'La nueva contraseña debe ser diferente a la temporal.'},
+                status=400,
+            )
         try:
             validate_password(nueva, request.user)
         except ValidationError as e:
             return Response({'detail': ' '.join(e.messages)}, status=400)
+
         request.user.set_password(nueva)
         request.user.save()
-        return Response({'detail': 'Contraseña actualizada.'})
+
+        perfil = getattr(request.user, 'perfil', None)
+        if perfil and perfil.debe_cambiar_password:
+            perfil.debe_cambiar_password = False
+            perfil.save(update_fields=['debe_cambiar_password'])
+
+        return Response({'detail': 'Contraseña actualizada.', 'debe_cambiar_password': False})
 
 
 # =========================================================

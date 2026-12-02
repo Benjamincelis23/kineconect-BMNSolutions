@@ -56,6 +56,10 @@ class Perfil(models.Model):
     kinesiologo_asignado = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name='mis_pacientes'
     )
+    debe_cambiar_password = models.BooleanField(
+        default=False,
+        verbose_name='Debe cambiar contraseña en primer ingreso',
+    )
 
     def __str__(self):
         return f"{self.user.get_full_name() or self.user.username} - {self.rol}"
