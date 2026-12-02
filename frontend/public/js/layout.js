@@ -15,6 +15,38 @@ const RUTAS_MENU = [
     { href: 'pacientes.html', icon: 'bx-group', label: 'Gestión Pacientes', title: 'Gestión de Pacientes', match: (p) => p.includes('pacientes') },
 ];
 
+const TOUR_WEB_PASOS = [
+    {
+        paso: 1,
+        badge: 'Paso 1 de 3',
+        icono: 'bx-group',
+        titulo: 'Gestiona tus pacientes',
+        texto: 'Registra a tus pacientes y revisa de un vistazo quién lleva más de 3 días sin entrenar.',
+        accion: 'Ir a Gestión de Pacientes',
+        href: 'pacientes.html',
+    },
+    {
+        paso: 2,
+        badge: 'Paso 2 de 3',
+        icono: 'bx-body',
+        titulo: 'Prescribe con el mapa anatómico',
+        texto: 'Selecciona la zona del cuerpo, filtra entre 104 ejercicios y arma pautas o plantillas en segundos.',
+        accion: 'Ir a Prescribir Pauta',
+        href: 'crear_pauta.html',
+    },
+    {
+        paso: 3,
+        badge: 'Paso 3 de 3',
+        icono: 'bx-error-circle',
+        titulo: 'Monitorea alertas clínicas',
+        texto: 'La Bandeja de Reportes prioriza automáticamente los casos con dolor elevado (EVA ≥ 6) para que ajustes a tiempo.',
+        accion: 'Ver Bandeja de Reportes',
+        href: 'mensajes.html',
+    },
+];
+
+const KEY_TOUR_WEB = 'kc_tour_visto';
+
 function actualizarBotonTema(theme) {
     const root = document.documentElement;
     const isDark = theme === 'dark';
@@ -46,6 +78,223 @@ function capitalizarNombreProfesional(user) {
         .map((parte) => parte.charAt(0).toUpperCase() + parte.slice(1).toLowerCase())
         .join(' ');
 }
+
+function asegurarEstilosYModalTour() {
+    if (!document.getElementById('kc-tour-web-styles')) {
+        const style = document.createElement('style');
+        style.id = 'kc-tour-web-styles';
+        style.textContent = `
+            .kc-tour-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(2, 6, 23, 0.74);
+                backdrop-filter: blur(3px);
+                z-index: 10000;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 16px;
+            }
+            .kc-tour-backdrop.is-open {
+                display: flex;
+            }
+            .kc-tour-card {
+                width: 100%;
+                max-width: 470px;
+                background: #ffffff;
+                color: #0f172a;
+                border: 1px solid #cbd5e1;
+                border-radius: 16px;
+                padding: 22px 24px;
+                box-shadow: 0 24px 50px rgba(2, 6, 23, 0.45);
+            }
+            [data-theme="dark"] .kc-tour-card {
+                background: #131d31;
+                color: #f8fafc;
+                border-color: #24344d;
+            }
+            .kc-tour-top {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+                margin-bottom: 14px;
+            }
+            .kc-tour-step-pill {
+                font-size: 0.75rem;
+                font-weight: 700;
+                padding: 4px 10px;
+                border-radius: 999px;
+                background: rgba(2, 132, 199, 0.14);
+                color: #0284c7;
+            }
+            [data-theme="dark"] .kc-tour-step-pill {
+                background: rgba(56, 189, 248, 0.16);
+                color: #38bdf8;
+            }
+            .kc-tour-icon-wrap {
+                width: 44px;
+                height: 44px;
+                border-radius: 12px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                background: rgba(2, 132, 199, 0.14);
+                color: #0284c7;
+                font-size: 1.5rem;
+                margin-bottom: 12px;
+            }
+            [data-theme="dark"] .kc-tour-icon-wrap {
+                background: rgba(56, 189, 248, 0.16);
+                color: #38bdf8;
+            }
+            .kc-tour-dots {
+                display: flex;
+                gap: 6px;
+                margin: 16px 0 18px;
+            }
+            .kc-tour-dot {
+                height: 6px;
+                flex: 1;
+                border-radius: 999px;
+                background: #cbd5e1;
+                transition: background 0.2s ease;
+            }
+            [data-theme="dark"] .kc-tour-dot {
+                background: #24344d;
+            }
+            .kc-tour-dot.is-active {
+                background: #0284c7;
+            }
+            [data-theme="dark"] .kc-tour-dot.is-active {
+                background: #38bdf8;
+            }
+            .kc-tour-footer {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                flex-wrap: wrap;
+            }
+            .kc-tour-nav-group {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-left: auto;
+            }
+            .btn-topbar-labeled {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                font-weight: 600;
+                font-size: 0.8rem;
+                white-space: nowrap;
+            }
+        `;
+        document.head.appendChild(style);
+    }
+
+    if (!document.getElementById('kc-onboarding-modal')) {
+        const modal = document.createElement('div');
+        modal.id = 'kc-onboarding-modal';
+        modal.className = 'kc-tour-backdrop';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.setAttribute('aria-labelledby', 'kc-tour-titulo');
+        modal.innerHTML = `
+            <div class="kc-tour-card">
+                <div class="kc-tour-top">
+                    <span class="kc-tour-step-pill" id="kc-tour-badge">Paso 1 de 3</span>
+                    <button type="button" class="btn btn-secondary btn-sm" id="kc-tour-btn-cerrar"
+                        aria-label="Cerrar guía rápida" title="Cerrar guía">
+                        <i class='bx bx-x' style="font-size: 1.2rem;"></i>
+                    </button>
+                </div>
+
+                <div class="kc-tour-icon-wrap">
+                    <i class='bx bx-group' id="kc-tour-icono"></i>
+                </div>
+
+                <h3 id="kc-tour-titulo" style="margin: 0 0 8px; font-size: 1.15rem; font-weight: 700;"></h3>
+                <p id="kc-tour-texto" style="margin: 0; font-size: 0.92rem; line-height: 1.55; opacity: 0.9;"></p>
+
+                <div class="kc-tour-dots" aria-hidden="true">
+                    <span class="kc-tour-dot" data-dot="0"></span>
+                    <span class="kc-tour-dot" data-dot="1"></span>
+                    <span class="kc-tour-dot" data-dot="2"></span>
+                </div>
+
+                <div class="kc-tour-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" id="kc-tour-btn-saltar">
+                        Saltar guía
+                    </button>
+                    <div class="kc-tour-nav-group">
+                        <button type="button" class="btn btn-secondary btn-sm" id="kc-tour-btn-anterior">
+                            Anterior
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="kc-tour-btn-siguiente">
+                            Siguiente (1/3)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+}
+
+let indiceTourActual = 0;
+
+function renderizarPasoTour(indice) {
+    indiceTourActual = Math.max(0, Math.min(TOUR_WEB_PASOS.length - 1, indice));
+    const pasoObj = TOUR_WEB_PASOS[indiceTourActual];
+    const esUltimo = indiceTourActual === TOUR_WEB_PASOS.length - 1;
+
+    const badge = document.getElementById('kc-tour-badge');
+    const icono = document.getElementById('kc-tour-icono');
+    const titulo = document.getElementById('kc-tour-titulo');
+    const texto = document.getElementById('kc-tour-texto');
+    const btnAnterior = document.getElementById('kc-tour-btn-anterior');
+    const btnSiguiente = document.getElementById('kc-tour-btn-siguiente');
+
+    if (badge) badge.textContent = pasoObj.badge;
+    if (icono) icono.className = `bx ${pasoObj.icono}`;
+    if (titulo) titulo.textContent = pasoObj.titulo;
+    if (texto) texto.textContent = pasoObj.texto;
+
+    if (btnAnterior) {
+        btnAnterior.style.display = indiceTourActual > 0 ? 'inline-flex' : 'none';
+    }
+
+    if (btnSiguiente) {
+        btnSiguiente.textContent = esUltimo
+            ? '¡Entendido, empezar!'
+            : `Siguiente (${indiceTourActual + 1}/3)`;
+    }
+
+    document.querySelectorAll('#kc-onboarding-modal .kc-tour-dot').forEach((dot, idx) => {
+        dot.classList.toggle('is-active', idx === indiceTourActual);
+    });
+}
+
+function cerrarTourWeb(marcarComoVisto = true) {
+    if (marcarComoVisto) {
+        try { localStorage.setItem(KEY_TOUR_WEB, '1'); } catch {}
+    }
+    const modal = document.getElementById('kc-onboarding-modal');
+    if (modal) modal.classList.remove('is-open');
+    document.getElementById('btn-guia-rapida')?.focus();
+}
+
+window.abrirGuiaRapidaWeb = function (pasoInicial = 0) {
+    asegurarEstilosYModalTour();
+    renderizarPasoTour(pasoInicial);
+    const modal = document.getElementById('kc-onboarding-modal');
+    if (modal) {
+        modal.classList.add('is-open');
+        document.getElementById('kc-tour-btn-siguiente')?.focus();
+    }
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     const path = window.location.pathname;
@@ -103,10 +352,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 <h1 class="topbar-title" style="margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--azul-900);">${tituloPagina}</h1>
             </div>
             <div class="topbar-right" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
-                <button id="btn-toggle-accesibilidad" class="btn btn-secondary btn-sm" title="Accesibilidad Visual" aria-label="Accesibilidad Visual">
-                    <i class='bx bx-universal-access' style="font-size: 1.18rem;"></i>
+                <button type="button" id="btn-guia-rapida" class="btn btn-secondary btn-sm btn-topbar-labeled"
+                    title="Abrir guía rápida de uso" aria-label="Guía rápida">
+                    <i class='bx bx-help-circle' style="font-size: 1.12rem;"></i>
+                    <span>Guía rápida</span>
                 </button>
-                <button id="btn-toggle-theme" class="btn btn-secondary btn-sm" title="Cambiar Tema" aria-label="Cambiar Tema">
+                <button type="button" id="btn-toggle-accesibilidad" class="btn btn-secondary btn-sm btn-topbar-labeled"
+                    title="Opciones de Accesibilidad" aria-label="Accesibilidad" aria-expanded="false">
+                    <span aria-hidden="true">♿</span>
+                    <span>Accesibilidad</span>
+                </button>
+                <button type="button" id="btn-toggle-theme" class="btn btn-secondary btn-sm" title="Cambiar Tema" aria-label="Cambiar Tema">
                     <i class='bx bx-moon' style="font-size: 1.15rem;"></i>
                 </button>
                 <div class="user-tag" id="user-display">
@@ -121,6 +377,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (appShell && !document.getElementById('sidebar')) appShell.insertAdjacentHTML('afterbegin', sidebarHTML);
     if (main && !document.querySelector('.topbar')) main.insertAdjacentHTML('afterbegin', topbarHTML);
+
+    asegurarEstilosYModalTour();
+
+    document.getElementById('btn-guia-rapida')?.addEventListener('click', () => {
+        window.abrirGuiaRapidaWeb(0);
+    });
+
+    document.getElementById('kc-tour-btn-saltar')?.addEventListener('click', () => cerrarTourWeb(true));
+    document.getElementById('kc-tour-btn-cerrar')?.addEventListener('click', () => cerrarTourWeb(true));
+    document.getElementById('kc-tour-btn-anterior')?.addEventListener('click', () => {
+        renderizarPasoTour(indiceTourActual - 1);
+    });
+    document.getElementById('kc-tour-btn-siguiente')?.addEventListener('click', () => {
+        if (indiceTourActual < TOUR_WEB_PASOS.length - 1) {
+            renderizarPasoTour(indiceTourActual + 1);
+        } else {
+            cerrarTourWeb(true);
+        }
+    });
+
+    document.getElementById('kc-onboarding-modal')?.addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) cerrarTourWeb(true);
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('kc-onboarding-modal');
+            if (modal?.classList.contains('is-open')) cerrarTourWeb(true);
+        }
+    });
+
+    try {
+        if (!localStorage.getItem(KEY_TOUR_WEB)) {
+            window.abrirGuiaRapidaWeb(0);
+        }
+    } catch {}
 
     const sidebar = document.getElementById('sidebar');
     document.getElementById('btn-toggle-sidebar')?.addEventListener('click', (e) => {

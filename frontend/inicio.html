@@ -73,7 +73,7 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            border-left: 4px solid #2563eb;
+            border-top: 4px solid #0284c7;
             transition: border-color 0.2s ease, transform 0.15s ease;
         }
 
@@ -188,7 +188,7 @@
                         <p>Monitoreo de adherencia terapéutica, alertas de dolor (EVA) y prescripción.</p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" class="btn btn-secondary" onclick="cargarDashboard()">
+                        <button type="button" class="btn btn-secondary" onclick="cargarDashboard()" aria-label="Actualizar datos del panel clínico">
                             <i class='bx bx-refresh'></i> Actualizar
                         </button>
                         <a href="crear_pauta.html" class="btn btn-primary">
@@ -199,8 +199,8 @@
 
                 <div
                     style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px;">
-                    <div id="card-kpi-pacientes" class="card kpi-card" style="border-left-color: #2563eb;">
-                        <div id="icon-kpi-pacientes" class="kpi-icon-box" style="background: rgba(37, 99, 235, 0.14); color: #3b82f6;">
+                    <div id="card-kpi-pacientes" class="card kpi-card" style="border-top-color: #0284c7;">
+                        <div id="icon-kpi-pacientes" class="kpi-icon-box" style="background: rgba(2, 132, 199, 0.14); color: #38bdf8;">
                             <i class='bx bx-group'></i>
                         </div>
                         <div>
@@ -211,7 +211,7 @@
                         </div>
                     </div>
 
-                    <div id="card-kpi-alertas" class="card kpi-card" style="border-left-color: #10b981;">
+                    <div id="card-kpi-alertas" class="card kpi-card" style="border-top-color: #10b981;">
                         <div id="icon-kpi-alertas" class="kpi-icon-box" style="background: rgba(16, 185, 129, 0.14); color: #10b981;">
                             <i class='bx bx-check-shield'></i>
                         </div>
@@ -223,8 +223,8 @@
                         </div>
                     </div>
 
-                    <a href="mensajes.html" style="text-decoration: none;">
-                        <div id="card-kpi-pendientes" class="card kpi-card clickable" style="border-left-color: #0284c7;">
+                    <a href="mensajes.html" style="text-decoration: none;" aria-label="Ir a Bandeja de Reportes sin revisar">
+                        <div id="card-kpi-pendientes" class="card kpi-card clickable" style="border-top-color: #0284c7;">
                             <div id="icon-kpi-pendientes" class="kpi-icon-box" style="background: rgba(2, 132, 199, 0.14); color: #38bdf8;">
                                 <i class='bx bx-envelope'></i>
                             </div>
@@ -238,11 +238,12 @@
                     </a>
 
                     <div id="card-kpi-abandono" class="card kpi-card clickable" role="button" tabindex="0"
+                        aria-label="Filtrar pacientes con riesgo de inactividad mayor a 3 días"
                         onclick="toggleFiltroInactivosDashboard()"
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleFiltroInactivosDashboard();}"
                         title="Haz clic para filtrar en la lista inferior quiénes son los pacientes inactivos"
-                        style="border-left-color: #64748b;">
-                        <div id="icon-kpi-abandono" class="kpi-icon-box" style="background: rgba(100, 116, 139, 0.14); color: #94a3b8;">
+                        style="border-top-color: #f59e0b;">
+                        <div id="icon-kpi-abandono" class="kpi-icon-box" style="background: rgba(245, 158, 11, 0.14); color: #f59e0b;">
                             <i class='bx bx-time-five'></i>
                         </div>
                         <div>
@@ -397,7 +398,7 @@
                     <p id="bandeja-modal-subtitulo"
                         style="margin: 4px 0 0; font-size: 0.82rem; color: var(--gris-600);"></p>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalBandeja()">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalBandeja()" aria-label="Cerrar ventana de respuesta">
                     <i class='bx bx-x' style="font-size: 1.3rem;"></i>
                 </button>
             </div>
@@ -501,7 +502,7 @@
         function aplicarEstiloKpi(cardId, iconId, colorHex, iconClass) {
             const card = document.getElementById(cardId);
             const iconBox = document.getElementById(iconId);
-            if (card) card.style.borderLeftColor = colorHex;
+            if (card) card.style.borderTopColor = colorHex;
             if (iconBox) {
                 iconBox.style.color = colorHex;
                 iconBox.style.background = `${colorHex}22`;
