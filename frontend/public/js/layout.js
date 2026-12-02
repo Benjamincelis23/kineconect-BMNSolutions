@@ -92,20 +92,28 @@ const TOURS_POR_PAGINA = {
         {
             selector: '.content .kpi-grid, .content .stats-row, .content .card:first-of-type',
             emoji: '🚨',
-            titulo: '1. Triage clínico por nivel de dolor',
-            texto: 'Identifica al instante los reportes pendientes y las alertas con dolor EVA ≥ 6 o detenciones por dolor agudo.',
+            titulo: '1. Resumen y alertas EVA ≥ 6',
+            texto: 'Revisa de un vistazo cuántos reportes están sin revisar, cuántas alertas de dolor elevado existen y el promedio EVA.',
         },
         {
             selector: '.filter-tabs, .toolbar-pills-scroll, .content select',
             emoji: '🗂️',
             titulo: '2. Filtra por paciente o estado',
-            texto: 'Alterna entre Sin Revisar, Alertas EVA ≥ 6 y Revisados para enfocarte primero en los casos críticos.',
+            texto: 'Usa estas pestañas para alternar entre Sin Revisar, Todos, Alertas EVA ≥ 6 o Revisados, o filtra por un paciente específico.',
         },
         {
-            selector: '#lista-reportes .card, .feed-reportes .card, .content .card:nth-of-type(2)',
-            emoji: '💬',
-            titulo: '3. Analiza EVA + Borg y responde al móvil',
-            texto: 'Evalúa dolor (EVA), esfuerzo (Borg) y series completadas; tu respuesta llega directo como notificación a la app del paciente.',
+            selector: '#lista-reportes .card, .feed-reportes .card, .reporte-card, .content .card:nth-of-type(2)',
+            emoji: '📋',
+            titulo: '3. Revisa cada registro clínico y responde',
+            texto: 'Aquí ves el detalle completo de cada sesión: dolor EVA (y su comparación previa), esfuerzo Borg, series completadas y comentarios. Pulsa Responder para enviar indicaciones directo a su celular.',
+            onBeforeEnter: () => {
+                const botones = Array.from(document.querySelectorAll('button, .tab-btn, .pill'));
+                const btnTodos = botones.find((b) => /^todos$/i.test(b.textContent.trim()));
+                const sinPendientes = document.body.innerText.includes('No hay reportes pendientes en esta vista');
+                if (sinPendientes && btnTodos) {
+                    btnTodos.click();
+                }
+            },
         },
     ],
     pautas: [
@@ -516,6 +524,10 @@ function renderizarPasoTourWeb(indice) {
     const esUltimo = indiceTourWeb === pasosTourWebActivos.length - 1;
 
     limpiarResaltadoTourWeb();
+
+    if (typeof pasoObj.onBeforeEnter === 'function') {
+        try { pasoObj.onBeforeEnter(); } catch {}
+    }
 
     const target = resolverElementoVisible(pasoObj.selector);
     if (target) {
