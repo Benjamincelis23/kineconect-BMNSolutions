@@ -182,17 +182,24 @@
         <main class="main">
             <div class="content">
 
-                <div class="page-header" style="flex-wrap: wrap; gap: 12px; margin-bottom: 20px;">
+                <div class="page-header" style="flex-wrap: wrap; gap: 14px; margin-bottom: 22px; align-items: center;">
                     <div>
-                        <h2>Centro de Control Clínico</h2>
-                        <p>Monitoreo de adherencia terapéutica, alertas de dolor (EVA) y prescripción.</p>
+                        <span id="badge-jornada-kine" style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.76rem; font-weight: 700; color: #38bdf8; background: rgba(56, 189, 248, 0.12); padding: 4px 10px; border-radius: 999px; margin-bottom: 6px;">
+                            🩺 Panel Clínico KineConnect
+                        </span>
+                        <h2 id="saludo-principal-kine" style="margin: 0 0 4px; font-size: 1.55rem; display: flex; align-items: center; gap: 8px;">
+                            👋 ¡Hola, Kinesiólogo!
+                        </h2>
+                        <p id="subtitulo-saludo-kine" style="margin: 0; font-size: 0.9rem; color: var(--gris-600);">
+                            ✨ Qué bueno verte por aquí. Revisa la evolución de tus pacientes y ajusta sus pautas cuando lo necesiten.
+                        </p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="button" class="btn btn-secondary" onclick="cargarDashboard()" aria-label="Actualizar datos del panel clínico">
                             <i class='bx bx-refresh'></i> Actualizar
                         </button>
                         <a href="crear_pauta.html" class="btn btn-primary">
-                            <i class='bx bx-plus'></i> Prescribir Pauta
+                            <i class='bx bx-plus-circle'></i> Prescribir Pauta
                         </a>
                     </div>
                 </div>
@@ -957,6 +964,18 @@
             });
 
             cargarDashboard();
+            const horaActual = new Date().getHours();
+            const saludoTiempo = horaActual < 12 ? '¡Buenos días' : horaActual < 20 ? '¡Buenas tardes' : '¡Buenas noches';
+            const emojiTiempo = horaActual < 12 ? '☀️' : horaActual < 20 ? '👋' : '🌙';
+            const userLocal = typeof api?.getUser === 'function' ? api.getUser() : null;
+            const nombreKine = userLocal
+                ? api.capitalizar(userLocal.nombre_completo || `${userLocal.first_name || ''} ${userLocal.last_name || ''}`.trim() || userLocal.username || 'Kinesiólogo')
+                : 'Kinesiólogo';
+
+            const saludoEl = document.getElementById('saludo-principal-kine');
+            if (saludoEl) {
+                saludoEl.textContent = `${emojiTiempo} ${saludoTiempo}, ${nombreKine}!`;
+            }
         });
     </script>
 </body>

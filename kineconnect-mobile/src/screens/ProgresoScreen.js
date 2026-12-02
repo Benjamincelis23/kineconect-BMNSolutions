@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { Button, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import OnboardingTourModal from '../components/OnboardingTourModal';
 import Skeleton from '../components/Skeleton';
 import { useAccessibility } from '../context/AccessibilityContext';
 import api from '../services/api';
@@ -23,6 +24,33 @@ const SLOTS = 7;
 const ALTO_BARRA = 92;
 const ALTO_FECHA = 24;
 const ALTO_VALOR = 22;
+
+const PASOS_TOUR_PROGRESO = [
+  {
+    paso: 1,
+    emoji: '🩺',
+    titulo: 'Tu resumen de dolor (EVA)',
+    texto: 'Aquí ves el promedio de molestia de tus sesiones (0 es sin dolor y 10 es máximo). Verde indica buena tolerancia.',
+    posicion: 'top',
+    flecha: 'down',
+  },
+  {
+    paso: 2,
+    emoji: '📊',
+    titulo: 'Gráfico barra por barra',
+    texto: 'Toca cualquier barra de color para ver cómo te sentiste ese día, cuántas series lograste y tus observaciones.',
+    posicion: 'middle',
+    flecha: 'down',
+  },
+  {
+    paso: 3,
+    emoji: '💬',
+    titulo: 'Indicaciones de tu kinesiólogo',
+    texto: 'En el historial inferior aparecen las recomendaciones escritas que te envía tu kinesiólogo tras revisar cada sesión.',
+    posicion: 'bottom',
+    flecha: 'down',
+  },
+];
 
 function formatearFechaHora(isoStr) {
   if (!isoStr) return 'Reciente';
@@ -174,13 +202,14 @@ export default function ProgresoScreen() {
   const [pautas, setPautas] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [selIdx, setSelIdx] = useState(null);
+  const [tourProgresoVisible, setTourProgresoVisible] = useState(false);
 
   const fade = useRef(new Animated.Value(0)).current;
 
   const c = {
-    bg: isDark ? '#0F172A' : '#F8FAFC',
+    bg: isDark ? '#0F172A' : '#F1F5F9',
     surface: isDark ? '#172033' : '#FFFFFF',
-    surfaceSoft: isDark ? '#0B1220' : '#F1F5F9',
+    surfaceSoft: isDark ? '#0B1220' : '#F8FAFC',
     border: prefs.highContrast
       ? (isDark ? '#38BDF8' : '#0284C7')
       : (isDark ? '#334155' : '#E2E8F0'),
@@ -304,6 +333,13 @@ export default function ProgresoScreen() {
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.bg }}>
+      <OnboardingTourModal
+        autoStart={false}
+        visibleManual={tourProgresoVisible}
+        onCloseManual={() => setTourProgresoVisible(false)}
+        steps={PASOS_TOUR_PROGRESO}
+      />
+
       <ScrollView
         contentContainerStyle={{ padding: 20, paddingBottom: Math.max(96, insets.bottom + 72), gap: 16 }}
         showsVerticalScrollIndicator={false}
@@ -318,40 +354,64 @@ export default function ProgresoScreen() {
         }
       >
         <Animated.View style={{ opacity: fade, gap: 16 }}>
-          {/* Cabecera con botón unificado ♿ Accesibilidad */}
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+          {/* Cabecera con 💡 Tips + ♿ Accesibilidad */}
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.primary, fontSize: fs(11), fontWeight: '800', letterSpacing: 0.8 }}>
-                SEGUIMIENTO CLÍNICO
+                📈 SEGUIMIENTO CLÍNICO
               </Text>
               <Text style={{ color: c.textMain, fontSize: fs(24), fontWeight: '800', marginTop: 2 }}>
                 Mi Evolución
               </Text>
             </View>
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={openPanel}
-              accessible={true}
-              accessibilityRole="button"
-              accessibilityLabel="Abrir opciones de accesibilidad"
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: c.surface,
-                borderColor: c.border,
-                borderWidth: bWidth,
-                borderRadius: 15,
-                paddingHorizontal: 12,
-                height: 46,
-              }}
-            >
-              <MaterialCommunityIcons name="wheelchair-accessibility" size={18} color={c.primary} />
-              <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
-                Accesibilidad
-              </Text>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => setTourProgresoVisible(true)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Mostrar consejos rápidos de Mi Evolución"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                  borderWidth: bWidth,
+                  borderRadius: 13,
+                  paddingHorizontal: 10,
+                  height: 42,
+                }}
+              >
+                <Text style={{ fontSize: 15 }}>💡</Text>
+                <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>Tips</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={openPanel}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Abrir opciones de accesibilidad"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  backgroundColor: c.surface,
+                  borderColor: c.border,
+                  borderWidth: bWidth,
+                  borderRadius: 13,
+                  paddingHorizontal: 10,
+                  height: 42,
+                }}
+              >
+                <Text style={{ fontSize: 15 }}>♿</Text>
+                <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
+                  Accesibilidad
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Resumen */}

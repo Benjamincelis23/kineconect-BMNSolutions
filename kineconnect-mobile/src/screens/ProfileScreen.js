@@ -259,9 +259,10 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.mainWrapper, { paddingTop: insets.top, backgroundColor: c.bg }]}>
       <OnboardingTourModal
-        visibleManual={tourManualVisible}
-        onCloseManual={() => setTourManualVisible(false)}
-      />
+  autoStart={false}
+  visibleManual={tourManualVisible}
+  onCloseManual={() => setTourManualVisible(false)}
+/>
 
       <ScrollView
         contentContainerStyle={[

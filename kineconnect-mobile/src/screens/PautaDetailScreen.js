@@ -180,18 +180,44 @@ function construirGuionVozEjercicio(ej) {
   return `${ej.nombre}. Zona ${ej.zona}. Dosificación: ${dosis}, con ${ej.descanso} segundos de descanso. ${pasosTexto}`;
 }
 
-function hablarEnEspanol(texto, onDone) {
+async function hablarEnEspanol(texto, onDone) {
   if (!texto) return;
   try {
-    Speech.stop();
-    Speech.speak(texto, {
-      language: 'es-CL',
-      rate: 0.94,
-      pitch: 1.0,
-      onDone,
-      onStopped: onDone,
-      onError: onDone,
-    });
+    await Speech.stop();
+    const frases = String(texto)
+      .split(/\.\s+/)
+      .map((f) => f.trim())
+      .filter(Boolean);
+
+    if (frases.length === 0) {
+      if (onDone) onDone();
+      return;
+    }
+
+    let indice = 0;
+    const hablarSiguiente = () => {
+      if (indice >= frases.length) {
+        if (onDone) onDone();
+        return;
+      }
+      const fraseActual = frases[indice++];
+      Speech.speak(fraseActual, {
+        language: 'es-ES',
+        rate: 0.95,
+        pitch: 1.0,
+        onDone: hablarSiguiente,
+        onError: () => {
+          // Reintento sin forzar idioma si el emulador no tiene paquete es-ES
+          Speech.speak(fraseActual, {
+            rate: 0.95,
+            onDone: hablarSiguiente,
+            onError: onDone,
+          });
+        },
+      });
+    };
+
+    hablarSiguiente();
   } catch {
     if (onDone) onDone();
   }

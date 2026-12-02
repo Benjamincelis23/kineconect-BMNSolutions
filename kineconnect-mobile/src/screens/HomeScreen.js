@@ -16,9 +16,9 @@ const CACHE_KEY_VISTAS = 'respuestas_kine_vistas_v1';
 const CACHE_KEY_OCULTAS = 'respuestas_kine_ocultas_v1';
 
 function obtenerClaveRespuesta(item, idx = 0) {
-  const idBase = item?.id != null ? String(item.id) : `idx_${idx}`;
+  const idBase = item?.id != null ? String(item.id) : 'sin_id';
   const marcaTiempo = String(item?.fecha_respuesta || item?.fecha_ejecucion || '');
-  return `${idBase}_${marcaTiempo}`;
+  return `${idBase}_${marcaTiempo}_${idx}`;
 }
 
 function capitalizarNombre(texto) {
@@ -161,9 +161,9 @@ export default function HomeScreen({ navigation }) {
   const [tourManualVisible, setTourManualVisible] = useState(false);
 
   const c = {
-    bg: isDark ? '#0F172A' : '#F8FAFC',
+    bg: isDark ? '#0F172A' : '#F1F5F9',
     surface: isDark ? '#1E293B' : '#FFFFFF',
-    surfaceSoft: isDark ? '#0B1220' : '#F1F5F9',
+    surfaceSoft: isDark ? '#0B1220' : '#F8FAFC',
     border: prefs.highContrast
       ? (isDark ? '#38BDF8' : '#0284C7')
       : (isDark ? '#334155' : '#E2E8F0'),
@@ -402,12 +402,12 @@ export default function HomeScreen({ navigation }) {
             onPress={() => setTourManualVisible(true)}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Abrir guía rápida de uso de tres pasos"
+            accessibilityLabel="Mostrar consejos rápidos en pantalla"
             style={[styles.utilityBtn, { backgroundColor: c.surface, borderColor: c.border }]}
           >
-            <MaterialCommunityIcons name="help-circle-outline" size={18} color={c.primary} />
+            <Text style={{ fontSize: 15 }}>💡</Text>
             <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
-              Guía rápida
+              Tips
             </Text>
           </TouchableOpacity>
 
@@ -416,10 +416,10 @@ export default function HomeScreen({ navigation }) {
             onPress={openPanel}
             accessible={true}
             accessibilityRole="button"
-            accessibilityLabel="Abrir opciones de accesibilidad: tamaño de texto, contraste y botones grandes"
+            accessibilityLabel="Abrir opciones de accesibilidad"
             style={[styles.utilityBtn, { backgroundColor: c.surface, borderColor: c.border }]}
           >
-            <MaterialCommunityIcons name="wheelchair-accessibility" size={18} color={c.primary} />
+            <Text style={{ fontSize: 15 }}>♿</Text>
             <Text style={{ color: c.textMain, fontSize: fs(12.5), fontWeight: '800' }}>
               Accesibilidad
             </Text>
@@ -577,7 +577,7 @@ export default function HomeScreen({ navigation }) {
 
         {pautas.length === 0 ? (
           <View style={[styles.onboardingCard, { backgroundColor: c.surface, borderColor: c.border }]}>
-            <View style={{ alignItems: 'center', textAlign: 'center', gap: 10 }}>
+            <View style={{ alignItems: 'center', gap: 10 }}>
               <View style={[styles.emptyCircleBig, { backgroundColor: c.accentBg }]}>
                 <MaterialCommunityIcons name="clipboard-text-clock-outline" size={34} color={c.primary} />
               </View>
@@ -631,7 +631,7 @@ export default function HomeScreen({ navigation }) {
             </View>
           </View>
         ) : (
-          pautas.map((p) => {
+          pautas.map((p, pIdx) => {
             const totalEj = p.total_ejercicios ?? p.ejercicios_detalle?.length ?? 0;
             const pautaCumplida = esPautaCumplida(p);
             const pautaBloqueadaHoy = esPautaBloqueadaHoy(p);
@@ -653,7 +653,7 @@ export default function HomeScreen({ navigation }) {
             return (
               <TouchableOpacity
                 activeOpacity={0.78}
-                key={p.id}
+                key={`pauta_${p.id ?? pIdx}_${pIdx}`}
                 onPress={() => abrirPauta(p)}
                 accessible={true}
                 accessibilityRole="button"
@@ -792,7 +792,7 @@ export default function HomeScreen({ navigation }) {
             </Text>
           </View>
         ) : (
-          respuestasVisibles.map(({ item, clave }) => {
+          respuestasVisibles.map(({ item, clave }, idx) => {
             const fechaTexto = formatearFechaCorta(item.fecha_respuesta || item.fecha_ejecucion);
             const tituloPauta = item.pauta_titulo || item.titulo_pauta || '';
             const autorKine = capitalizarNombre(item.kinesiologo_nombre || infoKine.nombre || 'Tu Kinesiólogo');
@@ -803,7 +803,7 @@ export default function HomeScreen({ navigation }) {
             return (
               <TouchableOpacity
                 activeOpacity={0.85}
-                key={clave}
+                key={`${clave}_${idx}`}
                 accessible={true}
                 accessibilityRole="button"
                 accessibilityLabel={`${esNueva ? 'Indicación nueva' : 'Indicación leída'} de ${autorKine}${tituloPauta ? ` para ${tituloPauta}` : ''}: ${String(item.respuesta_kinesiologo).trim()}`}

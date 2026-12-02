@@ -1,58 +1,73 @@
-import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import {
     Modal,
+    Pressable,
     StyleSheet,
     Text,
-    TouchableOpacity,
     View,
 } from 'react-native';
 
-export const TOUR_STORAGE_KEY = 'kc_tour_visto';
+export const TOUR_STORAGE_KEY = 'kc_tour_visto_v2';
 
-const PASOS_TOUR = [
+export const PASOS_INICIO_DEFAULT = [
   {
-    titulo: 'Tu rutina diaria',
-    descripcion:
-      "Aquí verás los ejercicios que tu kinesiólogo preparó para hoy. Toca 'Iniciar' cuando estés listo.",
-    icono: 'fitness-outline',
+    paso: 1,
+    emoji: '♿',
+    titulo: 'Tu comodidad primero',
+    texto: 'Arriba a la derecha puedes tocar Accesibilidad para agrandar las letras o mejorar el contraste.',
+    posicion: 'top',
+    flecha: 'up-right',
   },
   {
-    titulo: 'Paso a paso con guía',
-    descripcion:
-      'Sigue el video, las instrucciones o activa la lectura por voz. Marca cada serie al terminarla.',
-    icono: 'volume-high-outline',
+    paso: 2,
+    emoji: '🏋️‍♂️',
+    titulo: '¡Toca Iniciar para entrenar!',
+    texto: 'Aquí verás tus rutinas preparadas por tu kinesiólogo. Pulsa Iniciar para ver el video y escuchar la guía por voz.',
+    posicion: 'middle',
+    flecha: 'down',
   },
   {
-    titulo: 'Tu seguridad primero',
-    descripcion:
-      'Al finalizar cuéntanos si sentiste dolor o cansancio. Si aparece dolor agudo, usa el botón rojo para detener y avisar.',
-    icono: 'shield-checkmark-outline',
+    paso: 3,
+    emoji: '🛡️',
+    titulo: 'Tu progreso y seguridad',
+    texto: 'Revisa aquí los mensajes de tu kinesiólogo, tu evolución abajo en Progreso y reporta siempre cómo te sentiste.',
+    posicion: 'bottom',
+    flecha: 'down',
   },
 ];
 
-export default function OnboardingTourModal({ visibleManual, onCloseManual }) {
+export default function OnboardingTourModal({
+  autoStart = true,
+  visibleManual = false,
+  onCloseManual,
+  steps = PASOS_INICIO_DEFAULT,
+  storageKey = TOUR_STORAGE_KEY,
+}) {
   const [visibleAuto, setVisibleAuto] = useState(false);
   const [paso, setPaso] = useState(0);
 
+  const listaPasos = Array.isArray(steps) && steps.length > 0 ? steps : PASOS_INICIO_DEFAULT;
+
   useEffect(() => {
+    if (!autoStart) return;
     let montado = true;
     (async () => {
       try {
-        const visto = await AsyncStorage.getItem(TOUR_STORAGE_KEY);
+        const visto = await AsyncStorage.getItem(storageKey);
         if (!visto && montado) {
           setPaso(0);
           setVisibleAuto(true);
         }
       } catch {
-        // Ignorar errores de lectura en almacenamiento
+        // Ignorar errores de lectura
       }
     })();
     return () => {
       montado = false;
     };
-  }, []);
+  }, [autoStart, storageKey]);
 
   useEffect(() => {
     if (visibleManual) {
@@ -61,26 +76,36 @@ export default function OnboardingTourModal({ visibleManual, onCloseManual }) {
   }, [visibleManual]);
 
   const estaVisible = Boolean(visibleManual || visibleAuto);
-  const pasoActual = PASOS_TOUR[paso];
-  const esUltimoPaso = paso === PASOS_TOUR.length - 1;
+  if (!estaVisible) return null;
+
+  const actual = listaPasos[paso] || listaPasos[0];
+  const esUltimo = paso === listaPasos.length - 1;
 
   const cerrarTour = async () => {
-    try {
-      await AsyncStorage.setItem(TOUR_STORAGE_KEY, '1');
-    } catch {
-      // Ignorar errores de escritura
-    }
     setVisibleAuto(false);
     if (onCloseManual) onCloseManual();
-  };
-
-  const avanzarPaso = () => {
-    if (esUltimoPaso) {
-      cerrarTour();
-    } else {
-      setPaso((prev) => prev + 1);
+    try {
+      Speech.stop();
+      await AsyncStorage.setItem(storageKey, '1');
+    } catch {
+      // Ignorar errores
     }
   };
+
+  const siguiente = () => {
+    if (esUltimo) {
+      cerrarTour();
+    } else {
+      setPaso((p) => Math.min(listaPasos.length - 1, p + 1));
+    }
+  };
+
+  const posStyle =
+    actual.posicion === 'top'
+      ? { justifyContent: 'flex-start', paddingTop: 92 }
+      : actual.posicion === 'bottom'
+      ? { justifyContent: 'flex-end', paddingBottom: 105 }
+      : { justifyContent: 'center' };
 
   return (
     <Modal
@@ -90,40 +115,41 @@ export default function OnboardingTourModal({ visibleManual, onCloseManual }) {
       statusBarTranslucent
       onRequestClose={cerrarTour}
     >
-      <View style={styles.backdrop}>
+      <View style={[styles.overlay, posStyle]}>
+        {actual.flecha === 'up-right' && (
+          <View style={styles.arrowUpRightWrap} pointerEvents="none">
+            <View style={styles.arrowUp} />
+          </View>
+        )}
+
         <View
-          style={styles.card}
+          style={styles.bubbleCard}
           accessible={true}
           accessibilityViewIsModal={true}
         >
-          <View style={styles.headerRow}>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>Guía rápida · {paso + 1}/3</Text>
+          <View style={styles.bubbleTopRow}>
+            <View style={styles.pillStep}>
+              <Text style={styles.pillStepText}>
+                {actual.emoji} Tip {paso + 1} de {listaPasos.length}
+              </Text>
             </View>
-            <TouchableOpacity
+            <Pressable
               onPress={cerrarTour}
               accessible={true}
               accessibilityRole="button"
-              accessibilityLabel="Cerrar guía rápida"
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              style={styles.closeBtn}
+              accessibilityLabel="Cerrar consejos rápidos"
+              hitSlop={12}
+              style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.6 }]}
             >
-              <Ionicons name="close" size={22} color="#94a3b8" />
-            </TouchableOpacity>
+              <Text style={styles.closeX}>✕</Text>
+            </Pressable>
           </View>
 
-          <View style={styles.iconCircle}>
-            <Ionicons name={pasoActual.icono} size={34} color="#38bdf8" />
-          </View>
-
-          <Text style={styles.title} accessibilityRole="header">
-            {paso + 1}. {pasoActual.titulo}
-          </Text>
-
-          <Text style={styles.description}>{pasoActual.descripcion}</Text>
+          <Text style={styles.bubbleTitle}>{actual.titulo}</Text>
+          <Text style={styles.bubbleDesc}>{actual.texto}</Text>
 
           <View style={styles.dotsRow} accessible={false}>
-            {PASOS_TOUR.map((_, idx) => (
+            {listaPasos.map((_, idx) => (
               <View
                 key={idx}
                 style={[styles.dot, idx === paso && styles.dotActive]}
@@ -131,139 +157,163 @@ export default function OnboardingTourModal({ visibleManual, onCloseManual }) {
             ))}
           </View>
 
-          <View style={styles.actionsRow}>
-            <TouchableOpacity
+          <View style={styles.bubbleFooter}>
+            <Pressable
               onPress={cerrarTour}
               accessible={true}
               accessibilityRole="button"
-              accessibilityLabel="Saltar guía de inicio"
-              style={styles.skipBtn}
+              accessibilityLabel="Saltar guía"
+              style={({ pressed }) => [styles.btnSkip, pressed && { opacity: 0.6 }]}
             >
-              <Text style={styles.skipText}>Saltar guía</Text>
-            </TouchableOpacity>
+              <Text style={styles.btnSkipText}>Saltar</Text>
+            </Pressable>
 
-            <TouchableOpacity
-              onPress={avanzarPaso}
+            <Pressable
+              onPress={siguiente}
               accessible={true}
               accessibilityRole="button"
-              accessibilityLabel={
-                esUltimoPaso
-                  ? 'Entendido, empezar a entrenar'
-                  : `Siguiente paso, ${paso + 1} de 3`
-              }
-              style={styles.nextBtn}
+              accessibilityLabel={esUltimo ? 'Entendido' : 'Siguiente consejo'}
+              style={({ pressed }) => [styles.btnNext, pressed && { opacity: 0.85 }]}
             >
-              <Text style={styles.nextText}>
-                {esUltimoPaso
-                  ? '¡Entendido, empezar!'
-                  : `Siguiente (${paso + 1}/3)`}
+              <Text style={styles.btnNextText}>
+                {esUltimo ? '¡Entendido! 👍' : 'Siguiente 👉'}
               </Text>
-            </TouchableOpacity>
+            </Pressable>
           </View>
         </View>
+
+        {actual.flecha === 'down' && (
+          <View style={styles.arrowDownWrap} pointerEvents="none">
+            <View style={styles.arrowDown} />
+          </View>
+        )}
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
+  overlay: {
     flex: 1,
-    backgroundColor: 'rgba(2, 6, 23, 0.82)',
-    justifyContent: 'center',
+    backgroundColor: 'rgba(2, 6, 23, 0.72)',
+    paddingHorizontal: 18,
+  },
+  arrowUpRightWrap: {
+    alignItems: 'flex-end',
+    paddingRight: 42,
+    marginBottom: -1,
+  },
+  arrowUp: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 12,
+    borderRightWidth: 12,
+    borderBottomWidth: 14,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: '#38BDF8',
+  },
+  arrowDownWrap: {
     alignItems: 'center',
-    padding: 20,
+    marginTop: -1,
   },
-  card: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: '#111b2e',
+  arrowDown: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 12,
+    borderRightWidth: 12,
+    borderTopWidth: 14,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: '#38BDF8',
+  },
+  bubbleCard: {
+    backgroundColor: '#0F172A',
     borderRadius: 20,
-    padding: 22,
-    borderWidth: 1,
-    borderColor: '#1e3a5f',
+    padding: 18,
+    borderWidth: 2,
+    borderColor: '#38BDF8',
+    shadowColor: '#38BDF8',
+    shadowOpacity: 0.3,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 10,
   },
-  headerRow: {
+  bubbleTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 8,
   },
-  badge: {
-    backgroundColor: 'rgba(56, 189, 248, 0.16)',
+  pillStep: {
+    backgroundColor: 'rgba(56, 189, 248, 0.18)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  badgeText: {
-    color: '#38bdf8',
+  pillStepText: {
+    color: '#7DD3FC',
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   closeBtn: {
     padding: 4,
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: 'rgba(56, 189, 248, 0.14)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
-  title: {
-    color: '#f8fafc',
-    fontSize: 20,
+  closeX: {
+    color: '#94A3B8',
+    fontSize: 17,
     fontWeight: '800',
-    marginBottom: 8,
   },
-  description: {
-    color: '#cbd5e1',
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 18,
+  bubbleTitle: {
+    color: '#F8FAFC',
+    fontSize: 18,
+    fontWeight: '900',
+    marginBottom: 6,
+  },
+  bubbleDesc: {
+    color: '#E2E8F0',
+    fontSize: 14.5,
+    lineHeight: 21,
+    marginBottom: 14,
   },
   dotsRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 20,
+    gap: 6,
+    marginBottom: 14,
   },
   dot: {
     flex: 1,
-    height: 6,
+    height: 5,
     borderRadius: 3,
-    backgroundColor: '#1e293b',
+    backgroundColor: '#1E293B',
   },
   dotActive: {
-    backgroundColor: '#38bdf8',
+    backgroundColor: '#38BDF8',
   },
-  actionsRow: {
+  bubbleFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
   },
-  skipBtn: {
-    paddingVertical: 12,
+  btnSkip: {
+    paddingVertical: 10,
     paddingHorizontal: 10,
   },
-  skipText: {
-    color: '#94a3b8',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  nextBtn: {
-    flex: 1,
-    backgroundColor: '#0284c7',
-    paddingVertical: 13,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  nextText: {
-    color: '#ffffff',
-    fontSize: 15,
+  btnSkipText: {
+    color: '#94A3B8',
+    fontSize: 13.5,
     fontWeight: '700',
+  },
+  btnNext: {
+    backgroundColor: '#0284C7',
+    paddingVertical: 11,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+  },
+  btnNextText: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '800',
   },
 });
