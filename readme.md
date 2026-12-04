@@ -1,6 +1,6 @@
 # KineConnect
 
-**Nombre del proyecto:** KineConnect — Plataforma Web y Móvil de Rehabilitación Kinésica  
+ Plataforma Web y Móvil de Rehabilitación Kinésica  
 **Descripción:** Plataforma HealthTech desarrollada para el proceso de Título (APT / Capstone) de Ingeniería en Informática, Duoc UC Sede Alameda (Equipo BMN Solutions — Grupo 7 | Profesor Guía: Felipe Krauss). Digitaliza la prescripción de ejercicios terapéuticos y el seguimiento clínico en rehabilitación kinésica ambulatoria, conectando a kinesiólogos y pacientes en tiempo real.
 
 ---
@@ -33,16 +33,18 @@ Plataforma Web y Móvil de Rehabilitación Kinésica
 * **Control de versiones y herramientas:** Git, GitHub, Postman, Swagger UI.
 
 ---
-
 ## Instrucciones para Ejecutar el Proyecto Localmente
 
 Para levantar el sistema completo en un entorno local se deben ejecutar los tres módulos de forma independiente (puedes revisar la configuración detallada de variables de entorno y solución de errores en [`GUIA_EJECUCION.md`](./GUIA_EJECUCION.md)):
 
 ### 1. Clonar el repositorio
+
 ```bash
-git clone [https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git](https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git)
+git clone https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git
 cd kineconnect-BMNSolutions
-2. Ejecutar Backend (backend/)Bashcd backend
+2. Ejecutar Backend (backend/)
+Bash
+cd backend
 python -m venv venv
 # En Windows (PowerShell):
 .\venv\Scripts\Activate.ps1
@@ -53,18 +55,28 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py poblar_datos
 python manage.py runserver 0.0.0.0:8000
-Disponible en http://127.0.0.1:8000/.3. Ejecutar Portal Web (frontend/)En una segunda terminal desde la raíz del proyecto:Bashcd frontend
+Disponible en [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
+
+3. Ejecutar Portal Web (frontend/)
+En una segunda terminal desde la raíz del proyecto:
+
+Bash
+cd frontend
 npm install
 npm run dev
-Disponible en http://localhost:5173/.4. Ejecutar Aplicación Móvil (kineconnect-mobile/)En una tercera terminal desde la raíz del proyecto:Bashcd kineconnect-mobile
+Disponible en http://localhost:5173/.
+
+4. Ejecutar Aplicación Móvil (kineconnect-mobile/)
+En una tercera terminal desde la raíz del proyecto:
+
+Bash
+cd kineconnect-mobile
 npm install
 npx expo start
-Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.Integrantes del Equipo con sus RolesIntegranteRol en el ProyectoResponsabilidades PrincipalesBenjamín CelisProduct Owner & Full Stack DeveloperDefinición de alcance y arquitectura del sistema, desarrollo del Backend (Django/DRF), integración de servicios cloud (Neon, Render, Resend), accesibilidad transversal y gestión técnica del equipo.Nicolás MellaFrontend Developer & UI/UX LeadDiseño de interfaz y experiencia de usuario (UI/UX) del portal web, implementación de vistas clínicas, selector anatómico interactivo y adaptación de modelos de datos en vista.Matías SaezMobile Developer & Data LeadDesarrollo de la aplicación móvil en React Native/Expo, implementación de flujos de ejecución de ejercicios, almacenamiento local/offline y estructuración de datos.Metodología de Trabajo del EquipoEl equipo organizó el desarrollo bajo el marco ágil Scrum, complementado con prácticas de Kanban y flujo continuo sobre GitHub:Iteraciones y Entregables: Trabajo dividido en sprints incrementales alineados con los hitos académicos del proceso de título (Fase 1 de levantamiento, Fase 2 de diseño y arquitectura, y Fase 3 de implementación, pruebas y cierre).Gestión Visual (Kanban): Uso de tablero de tareas para priorizar el Product Backlog, desglosar historias de usuario con criterios de aceptación clínicos y controlar deuda técnica entre entregas.Control de Versiones y Flujo Colaborativo: Repositorio centralizado en GitHub (main) utilizando convenciones de commits semánticos (feat, fix, chore, refactor, docs), revisión cruzada entre los módulos Backend, Web y Mobile, y despliegue automatizado hacia Render.Arquitectura de la SoluciónKineConnect implementa una arquitectura cliente-servidor desacoplada de tres capas (Presentación, Lógica de Negocio y Persistencia), articulada mediante una API RESTful centralizada sobre protocolo HTTPS. Este diseño permite que el portal web clínico y la aplicación móvil del paciente operen de forma independiente mientras comparten un único núcleo transaccional, reglas de negocio unificadas y una fuente de verdad centralizada en la nube.1. Capa de Presentación (Clientes Desacoplados)Portal Web Clínico (frontend/): Desarrollado en HTML5, CSS3 y JavaScript modular empaquetado con Vite. Está orientado al kinesiólogo y se comunica con el servidor mediante peticiones HTTP asíncronas autenticadas. Integra filtrado terapéutico mediante un modelo anatómico vectorial (SVG), gestión dinámica de pautas clínicas y un módulo transversal de accesibilidad web (síntesis de voz con Web Speech API, ajuste de contraste, escalado tipográfico y navegación completa por teclado).Aplicación Móvil del Paciente (kineconnect-mobile/): Desarrollada en React Native con Expo. Está orientada al paciente ambulatorio y consume los mismos endpoints REST que el portal web, adaptando la experiencia a dispositivos móviles. Incorpora almacenamiento local mediante AsyncStorage para preservar la sesión, preferencias de accesibilidad y continuidad operativa ante cortes breves de conectividad, además de guías paso a paso y registro estructurado de dolor (EVA) y esfuerzo percibido (Borg).2. Capa de Lógica de Negocio y Servicios (backend/)API REST Centralizada: Construida en Python con Django y Django REST Framework (DRF), desplegada en la nube sobre Render con servicio optimizado de archivos estáticos mediante WhiteNoise.Autenticación y Seguridad: Implementa seguridad sin estado (stateless) mediante JSON Web Tokens (SimpleJWT) con esquema Bearer, aplicando control de acceso basado en roles para aislar las operaciones clínicas del kinesiólogo (gestión de pacientes, catálogo y prescripción) de las operaciones del paciente (consulta de pautas vigentes y envío de reportes).Contratos de Interfaz y Notificaciones: Expone documentación estandarizada bajo OpenAPI / Swagger para asegurar contratos JSON consistentes con ambos clientes, e integra la API externa de Resend para el envío automatizado de notificaciones y credenciales temporales por correo electrónico.3. Capa de Persistencia de Datos (Cloud Database)Base de Datos Relacional: Motor PostgreSQL administrado en Neon Cloud bajo conexiones cifradas con SSL (sslmode=require).Modelado del Dominio Clínico: Centraliza las entidades de usuarios, perfiles clínicos, catálogo terapéutico categorizado por 9 zonas anatómicas y 7 áreas clínicas, pautas prescritas, dosificaciones (series, repeticiones, tiempos de ejecución) y reportes de adherencia y sintomatología, asegurando integridad referencial y trazabilidad histórica en tiempo real.Flujo de Operación de Extremo a ExtremoEl kinesiólogo inicia sesión en el Portal Web, obtiene su token JWT y prescribe una pauta terapéutica asociada a un paciente; el Backend valida las reglas clínicas y almacena la prescripción en PostgreSQL (Neon).El paciente ingresa desde la Aplicación Móvil, consulta sus rutinas activas desde la misma API REST, ejecuta los ejercicios y envía su reporte de sesión (dolor EVA, esfuerzo Borg y observaciones).El Backend persiste el reporte y lo expone inmediatamente en la bandeja de monitoreo y triaje del Portal Web, cerrando el ciclo de seguimiento terapéutico en tiempo real.Estructura del RepositorioPlaintextkineconnect-BMNSolutions/
-├── Fase 1/                  # Documentación inicial, levantamiento y requerimientos
-├── Fase 2/                  # Diseño arquitectónico, modelado de datos y prototipos
-├── Fase 3/                  # Evidencias de desarrollo, pruebas e informes finales
-├── backend/                 # API REST en Django + DRF, modelos clínicos y poblar_datos.py
-├── frontend/                # Portal web del kinesiólogo (Vite + HTML/CSS/JS)
+Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
+
+
+Y justo debajo de ese `---`, asegúrate de poner el título `## Estructura del Repositorio` antes de abrir
 ├── kineconnect-mobile/      # Aplicación móvil del paciente (React Native / Expo)
 ├── GUIA_EJECUCION.md        # Guía detallada para levantar Back, Front y Mobile localmente
 └── README.md                # Documentación principal del proyecto
