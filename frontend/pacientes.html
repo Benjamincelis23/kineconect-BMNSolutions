@@ -156,7 +156,7 @@
                 <div class="page-header header-pacientes">
                     <div>
                         <h2>Gestión de Pacientes</h2>
-                        <p>Directorio clínico priorizado por alertas EVA, diagnóstico, actividad y fichas PDF.</p>
+                        <p>Directorio clínico priorizado por alertas EVA (≥ 7), diagnóstico, actividad y fichas PDF.</p>
                     </div>
                     <button type="button" class="btn btn-primary" id="btn-toggle-form" onclick="toggleFormulario()">
                         <i class='bx bx-user-plus'></i> Registrar Nuevo Paciente
@@ -264,7 +264,7 @@
                             <i class='bx bx-search'
                                 style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gris-400); pointer-events: none;"></i>
                             <input type="text" id="input-buscar-paciente" aria-label="Buscar paciente"
-                                placeholder="Buscar por nombre o RUT..."
+                                placeholder="Buscar por nombre, RUT o diagnóstico..."
                                 oninput="filtrarTablaPacientes()"
                                 style="width: 100%; box-sizing: border-box; padding: 8px 12px 8px 34px; border-radius: 8px; border: 1px solid var(--gris-200); font-size: 0.86rem;">
                         </div>
@@ -350,7 +350,8 @@
                         </label>
                         <textarea id="input-indicacion-ficha" rows="2" placeholder="Escribe una indicación o ajuste para el paciente..."
                             style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--gris-200); font-family: inherit; font-size: 0.84rem;"></textarea>
-                        <div style="display: flex; justify-content: flex-end;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                            <span id="ficha-indicacion-estado" style="font-size: 0.76rem; font-weight: 600;"></span>
                             <button type="submit" id="btn-enviar-indicacion-ficha" class="btn btn-primary btn-sm">
                                 <i class='bx bx-send'></i> Enviar Indicación
                             </button>
@@ -511,6 +512,7 @@
 
     <script>
         const STORAGE_DIAGNOSTICOS = 'kc_diagnosticos_pacientes_v1';
+        const UMBRAL_EVA_ALERTA = 7;
         let listaPacientesCache = [];
         let seguimientoPorPaciente = {};
         let textoCredencialesCopiar = '';
@@ -536,6 +538,29 @@
             if (texto && texto.trim()) mapa[String(clave)] = texto.trim();
             else delete mapa[String(clave)];
             localStorage.setItem(STORAGE_DIAGNOSTICOS, JSON.stringify(mapa));
+        }
+
+        function resolverDiagnosticoPaciente(p) {
+            if (!p) return '';
+            if (p.diagnostico && String(p.diagnostico).trim()) return String(p.diagnostico).trim();
+            const mapDiag = obtenerMapaDiagnosticos();
+            const uid = String(extraerUserId(p) ?? '');
+            const rutLimpio = limpiarRut(p.rut || '');
+            return (mapDiag[uid] || (rutLimpio ? mapDiag[rutLimpio] : '') || '').trim();
+        }
+
+        function sincronizarScrollBodyModales() {
+            const modales = [
+                'modal-ficha-paciente',
+                'modal-editar-paciente',
+                'modal-credenciales-paciente',
+                'modal-informe-paciente',
+            ];
+            const algunoAbierto = modales.some((id) => {
+                const el = document.getElementById(id);
+                return el && el.style.display && el.style.display !== 'none';
+            });
+            document.body.style.overflow = algunoAbierto ? 'hidden' : '';
         }
 
         const escaparHtml = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
@@ -686,11 +711,15 @@
         };
 
         const describirNivelEva = (dolor) => (
-            dolor === 0 ? 'Sin dolor' : dolor <= 3 ? 'Leve' : dolor <= 5 ? 'Moderado' : dolor <= 7 ? 'Fuerte' : 'Severo'
+            dolor === 0 ? 'Sin dolor' : dolor <= 3 ? 'Leve' : dolor <= 6 ? 'Moderado' : 'Alto / Crítico'
         );
 
         const claseBadgeEva = (dolor) => (
-            Number(dolor ?? 0) >= 6 ? 'badge-alerta' : Number(dolor ?? 0) >= 4 ? 'badge-eva-moderado' : 'badge-ok'
+            Number(dolor ?? 0) >= UMBRAL_EVA_ALERTA
+                ? 'badge-alerta'
+                : Number(dolor ?? 0) >= 4
+                    ? 'badge-eva-moderado'
+                    : 'badge-ok'
         );
 
         function toggleFormulario() {
@@ -706,8 +735,11 @@
 
         function cerrarFichaPaciente() {
             document.getElementById('modal-ficha-paciente').style.display = 'none';
+            const estadoEl = document.getElementById('ficha-indicacion-estado');
+            if (estadoEl) estadoEl.textContent = '';
             fichaPacienteActualId = null;
             ultimoReporteFichaId = null;
+            sincronizarScrollBodyModales();
         }
 
         async function abrirFichaPaciente(userId) {
@@ -718,12 +750,13 @@
                 'Paciente'
             );
             const idVisual = formatearIdentificacionVisual(pac?.rut || 'N/A') || 'N/A';
+            const diag = resolverDiagnosticoPaciente(pac);
 
             fichaPacienteActualId = String(userId);
             ultimoReporteFichaId = null;
 
             document.getElementById('ficha-pac-nombre').textContent = nombre;
-            document.getElementById('ficha-pac-sub').textContent = `${idVisual}${pac?.diagnostico ? ` • ${pac.diagnostico}` : ''}`;
+            document.getElementById('ficha-pac-sub').textContent = `${idVisual}${diag ? ` • ${diag}` : ''}`;
             document.getElementById('ficha-pac-btn-prescribir').href = `crear_pauta.html?paciente=${encodeURIComponent(userId)}`;
 
             const contEj = document.getElementById('ficha-pac-ejercicios');
@@ -731,6 +764,7 @@
             contEj.innerHTML = `<p style="color: var(--gris-500); font-size: 0.84rem;">Cargando pautas y ejercicios...</p>`;
             contCom.innerHTML = `<p style="color: var(--gris-500); font-size: 0.84rem;">Cargando reportes y mensajes...</p>`;
             document.getElementById('modal-ficha-paciente').style.display = 'flex';
+            sincronizarScrollBodyModales();
 
             try {
                 const [pautasResp, feedsResp] = await Promise.all([
@@ -816,10 +850,16 @@
             event.preventDefault();
             const input = document.getElementById('input-indicacion-ficha');
             const btn = document.getElementById('btn-enviar-indicacion-ficha');
+            const estadoEl = document.getElementById('ficha-indicacion-estado');
             const texto = (input?.value || '').trim();
             if (!texto || !fichaPacienteActualId) return;
 
             btn.disabled = true;
+            if (estadoEl) {
+                estadoEl.style.color = 'var(--gris-500)';
+                estadoEl.textContent = 'Enviando...';
+            }
+
             try {
                 if (ultimoReporteFichaId && typeof api.fetchConSesion === 'function') {
                     await api.fetchConSesion(`/api/v1/feedback/${ultimoReporteFichaId}/`, {
@@ -834,8 +874,16 @@
                 }
                 input.value = '';
                 await abrirFichaPaciente(fichaPacienteActualId);
+                const estadoActualizado = document.getElementById('ficha-indicacion-estado');
+                if (estadoActualizado) {
+                    estadoActualizado.style.color = '#10b981';
+                    estadoActualizado.textContent = '✓ Indicación enviada';
+                }
             } catch {
-                alert('No se pudo enviar la indicación.');
+                if (estadoEl) {
+                    estadoEl.style.color = '#ef4444';
+                    estadoEl.textContent = 'No se pudo enviar la indicación.';
+                }
             } finally {
                 btn.disabled = false;
             }
@@ -848,7 +896,6 @@
             const u = pac.user && typeof pac.user === 'object' ? pac.user : {};
             const nombreFull = api.capitalizar(pac.nombre_completo || `${u.first_name || ''} ${u.last_name || ''}`.trim());
             const partes = nombreFull.split(' ');
-            const mapDiag = obtenerMapaDiagnosticos();
 
             document.getElementById('edit-pac-userid').value = String(userId);
             document.getElementById('edit-pac-perfilid').value = String(pac.id || '');
@@ -857,13 +904,21 @@
             document.getElementById('edit-genero').value = pac.genero || 'PREFIERO_NO_DECIR';
             document.getElementById('edit-edad').value = (pac.edad !== null && pac.edad !== undefined) ? pac.edad : '';
             document.getElementById('edit-email').value = (pac.email || u.email || '').toLowerCase();
-            document.getElementById('edit-diagnostico').value = pac.diagnostico || mapDiag[String(userId)] || mapDiag[limpiarRut(pac.rut)] || '';
+            document.getElementById('edit-diagnostico').value = resolverDiagnosticoPaciente(pac);
             document.getElementById('edit-pac-feedback').style.display = 'none';
             document.getElementById('modal-editar-paciente').style.display = 'flex';
+            sincronizarScrollBodyModales();
         }
 
-        const cerrarModalEditarPaciente = () => { document.getElementById('modal-editar-paciente').style.display = 'none'; };
-        const cerrarModalInformePaciente = () => { document.getElementById('modal-informe-paciente').style.display = 'none'; };
+        function cerrarModalEditarPaciente() {
+            document.getElementById('modal-editar-paciente').style.display = 'none';
+            sincronizarScrollBodyModales();
+        }
+
+        function cerrarModalInformePaciente() {
+            document.getElementById('modal-informe-paciente').style.display = 'none';
+            sincronizarScrollBodyModales();
+        }
 
         function abrirModalCredenciales(nombreCompleto, username, passwordTemporal, correo) {
             document.getElementById('cred-nombre-paciente').textContent = nombreCompleto;
@@ -883,11 +938,13 @@
             btnCopiar.innerHTML = "<i class='bx bx-copy'></i> Copiar Credenciales";
             btnCopiar.disabled = !passwordTemporal;
             document.getElementById('modal-credenciales-paciente').style.display = 'flex';
+            sincronizarScrollBodyModales();
         }
 
         function cerrarModalCredenciales() {
             document.getElementById('modal-credenciales-paciente').style.display = 'none';
             textoCredencialesCopiar = '';
+            sincronizarScrollBodyModales();
         }
 
         async function copiarCredenciales() {
@@ -964,14 +1021,14 @@
             const edadMostrar = (pac?.edad !== null && pac?.edad !== undefined && pac?.edad !== '')
                 ? `${pac.edad} años`
                 : '';
-            const mapDiag = obtenerMapaDiagnosticos();
-            const diagMostrar = (pac?.diagnostico || mapDiag[String(userId)] || mapDiag[limpiarRut(pac?.rut)] || '').trim();
+            const diagMostrar = resolverDiagnosticoPaciente(pac);
 
             const modal = document.getElementById('modal-informe-paciente');
             const previewEl = document.getElementById('contenedor-preview-informe');
             document.getElementById('subtitulo-informe-paciente').textContent = `${nombreMostrar} • ${idMostrar}`;
             previewEl.innerHTML = `<div style="text-align: center; padding: 36px; color: #64748b;">Generando ficha clínica...</div>`;
             modal.style.display = 'flex';
+            sincronizarScrollBodyModales();
 
             try {
                 const [nombreKine, pautasResp, feedsResp] = await Promise.all([
@@ -1050,7 +1107,7 @@
                             <tr style="page-break-inside: avoid;">
                                 <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 0.8rem; white-space: nowrap; vertical-align: top;">${fechaS}</td>
                                 <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 0.81rem; vertical-align: top;"><strong>${escaparHtml(tituloP)}</strong></td>
-                                <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 0.8rem; font-weight: 700; white-space: nowrap; vertical-align: top; color: ${eva >= 6 ? '#dc2626' : '#059669'};">
+                                <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 0.8rem; font-weight: 700; white-space: nowrap; vertical-align: top; color: ${eva >= UMBRAL_EVA_ALERTA ? '#dc2626' : '#059669'};">
                                     EVA ${eva}/10<br><span style="font-weight: 600; font-size: 0.74rem;">(${describirNivelEva(eva)})</span>
                                 </td>
                                 <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-size: 0.79rem; color: #334155; line-height: 1.4; vertical-align: top;">
@@ -1171,7 +1228,6 @@
             const tbody = document.getElementById('tbody-pacientes');
             const noData = document.getElementById('no-pacientes');
             const contador = document.getElementById('contador-pacientes');
-            const mapDiag = obtenerMapaDiagnosticos();
 
             if (contador) contador.textContent = `${lista.length} ${lista.length === 1 ? 'paciente' : 'pacientes'}`;
 
@@ -1188,8 +1244,8 @@
             const ordenados = [...lista].sort((a, b) => {
                 const segA = seguimientoPorPaciente[String(extraerUserId(a))];
                 const segB = seguimientoPorPaciente[String(extraerUserId(b))];
-                const prioA = segA ? (segA.ultimoEva >= 6 ? 3 : 2) : 1;
-                const prioB = segB ? (segB.ultimoEva >= 6 ? 3 : 2) : 1;
+                const prioA = segA ? (segA.ultimoEva >= UMBRAL_EVA_ALERTA ? 3 : 2) : 1;
+                const prioB = segB ? (segB.ultimoEva >= UMBRAL_EVA_ALERTA ? 3 : 2) : 1;
                 if (prioB !== prioA) return prioB - prioA;
                 return (segB?.ultimoEva ?? -1) - (segA?.ultimoEva ?? -1);
             });
@@ -1200,7 +1256,7 @@
                 const nombre = api.capitalizar(p.nombre_completo || (p.user && typeof p.user === 'object' ? `${p.user.first_name} ${p.user.last_name}`.trim() : '') || 'Paciente');
                 const idVisual = formatearIdentificacionVisual(p.rut || 'N/A') || 'N/A';
                 const correo = (p.email || (p.user && typeof p.user === 'object' ? p.user.email : '') || '').toLowerCase();
-                const diag = p.diagnostico || mapDiag[String(userId)] || mapDiag[limpiarRut(p.rut)] || '';
+                const diag = resolverDiagnosticoPaciente(p);
 
                 const seg = seguimientoPorPaciente[String(userId)];
                 const tieneHistorial = Boolean(seg && (seg.pautasActivas > 0 || seg.ultimoEva != null));
@@ -1273,17 +1329,16 @@
                 return;
             }
             const qLimpio = limpiarRut(q);
-            const mapDiag = obtenerMapaDiagnosticos();
             const filtrados = listaPacientesCache.filter((p) => {
-                const uid = String(extraerUserId(p));
                 const rutSinFormato = limpiarRut(p.rut || '');
+                const diag = resolverDiagnosticoPaciente(p).toLowerCase();
                 return (
                     (p.nombre_completo || '').toLowerCase().includes(q) ||
                     (p.rut || '').toLowerCase().includes(q) ||
                     formatearIdentificacionVisual(p.rut || '').toLowerCase().includes(q) ||
                     (qLimpio && rutSinFormato.includes(qLimpio)) ||
                     (p.email || '').toLowerCase().includes(q) ||
-                    (p.diagnostico || mapDiag[uid] || '').toLowerCase().includes(q)
+                    diag.includes(q)
                 );
             });
             renderizarTablaPacientes(filtrados);
@@ -1424,30 +1479,28 @@
                         if (pac.rut) guardarDiagnosticoLocal(limpiarRut(pac.rut), diagnostico);
                     }
 
+                    let actualizado = null;
                     if (perfilId && typeof api.fetchConSesion === 'function') {
                         const respEdit = await api.fetchConSesion(`/api/v1/perfiles/${perfilId}/editar-paciente/`, {
                             method: 'PATCH',
-                            body: JSON.stringify({ first_name: firstName, last_name: lastName, email, genero, edad }),
+                            body: JSON.stringify({ first_name: firstName, last_name: lastName, email, genero, edad, diagnostico }),
                         });
                         if (respEdit && !respEdit.ok) {
                             const errData = await respEdit.json().catch(() => ({}));
                             throw new Error(errData.detail || 'No se pudo actualizar el paciente en el servidor.');
                         }
-                        if (respEdit && respEdit.ok && pac) {
-                            const actualizado = await respEdit.json();
-                            pac.genero = actualizado.genero;
-                            pac.genero_display = actualizado.genero_display;
-                            pac.edad = actualizado.edad;
+                        if (respEdit && respEdit.ok) {
+                            actualizado = await respEdit.json().catch(() => null);
                         }
                     }
 
                     if (pac) {
                         pac.nombre_completo = `${firstName} ${lastName}`.trim();
                         pac.email = email;
-                        pac.diagnostico = diagnostico;
-                        pac.edad = edad;
-                        if (!pac.genero) pac.genero = genero;
-                        if (!pac.genero_display) pac.genero_display = GENERO_LABELS[genero] || '';
+                        pac.diagnostico = actualizado?.diagnostico ?? diagnostico;
+                        pac.edad = actualizado?.edad ?? edad;
+                        pac.genero = actualizado?.genero ?? genero;
+                        pac.genero_display = actualizado?.genero_display ?? (GENERO_LABELS[genero] || '');
                     }
 
                     cerrarModalEditarPaciente();
@@ -1528,6 +1581,7 @@
                         genero,
                         edad,
                         email: correo,
+                        diagnostico,
                     });
                     if (diagnostico) {
                         guardarDiagnosticoLocal(claveStorage, diagnostico);

@@ -20,8 +20,8 @@ const TOURS_POR_PAGINA = {
         {
             selector: '#card-kpi-alertas, .kpi-grid .card:nth-child(2)',
             emoji: '🚨',
-            titulo: '1. Prioriza alertas clínicas (EVA ≥ 6)',
-            texto: 'Revisa primero si algún paciente reportó dolor elevado tras entrenar en la app móvil para ajustar su pauta a tiempo.',
+            titulo: '1. Prioriza alertas clínicas (EVA ≥ 7)',
+            texto: 'Revisa primero si algún paciente reportó dolor alto o detención tras entrenar en la app móvil para ajustar su pauta a tiempo.',
         },
         {
             selector: '#chart-eva, .chart-container, .content .grid-2 .card:first-child',
@@ -32,8 +32,8 @@ const TOURS_POR_PAGINA = {
         {
             selector: '#lista-pacientes-recientes, .content .grid-2:last-of-type .card:last-child',
             emoji: '👥',
-            titulo: '3. Detecta pacientes inactivos (+3 días)',
-            texto: 'Filtra con un clic a quienes llevan más de 3 días sin entrenar y toca Prescribir para asignarles una rutina.',
+            titulo: '3. Detecta incumplimiento de frecuencia',
+            texto: 'Filtra con un clic a quienes superaron su ventana de frecuencia semanal y toca Prescribir para asignarles una rutina.',
         },
         {
             selector: '#btn-toggle-accesibilidad',
@@ -92,20 +92,20 @@ const TOURS_POR_PAGINA = {
         {
             selector: '.content .kpi-grid, .content .stats-row, .content .card:first-of-type',
             emoji: '🚨',
-            titulo: '1. Resumen y alertas EVA ≥ 6',
-            texto: 'Revisa de un vistazo cuántos reportes están sin revisar, cuántas alertas de dolor elevado existen y el promedio EVA.',
+            titulo: '1. Resumen y alertas EVA ≥ 7',
+            texto: 'Revisa de un vistazo cuántos reportes están sin revisar, cuántas alertas de dolor alto existen y el promedio EVA.',
         },
         {
             selector: '.filter-tabs, .toolbar-pills-scroll, .content select',
             emoji: '🗂️',
             titulo: '2. Filtra por paciente o estado',
-            texto: 'Usa estas pestañas para alternar entre Sin Revisar, Todos, Alertas EVA ≥ 6 o Revisados, o filtra por un paciente específico.',
+            texto: 'Usa estas pestañas para alternar entre Sin Revisar, Todos, Alertas EVA ≥ 7 o Revisados, o filtra por un paciente específico.',
         },
         {
             selector: '#lista-reportes .card, .feed-reportes .card, .reporte-card, .content .card:nth-of-type(2)',
             emoji: '📋',
-            titulo: '3. Revisa cada registro clínico y responde',
-            texto: 'Aquí ves el detalle completo de cada sesión: dolor EVA (y su comparación previa), esfuerzo Borg, series completadas y comentarios. Pulsa Responder para enviar indicaciones directo a su celular.',
+            titulo: '3. Revisa cada registro clínico y registra revisión',
+            texto: 'Aquí ves el detalle completo de cada sesión: dolor EVA (y su comparación previa), esfuerzo Borg, series completadas y comentarios. Registra la acción clínica y la nota de auditoría.',
             onBeforeEnter: () => {
                 const botones = Array.from(document.querySelectorAll('button, .tab-btn, .pill'));
                 const btnTodos = botones.find((b) => /^todos$/i.test(b.textContent.trim()));
@@ -120,8 +120,8 @@ const TOURS_POR_PAGINA = {
         {
             selector: '.tab-btn, .toolbar-pills-scroll, .content .card:first-of-type',
             emoji: '📋',
-            titulo: '1. Pautas Activas vs. Plantillas Maestras',
-            texto: 'Supervisa las pautas asignadas a cada paciente o administra tus protocolos base reutilizables.',
+            titulo: '1. Asignadas, Plantillas y Archivadas',
+            texto: 'Supervisa las pautas asignadas a cada paciente, administra tus protocolos base reutilizables o restaura pautas archivadas.',
         },
         {
             selector: 'a[href*="crear_pauta"]',
@@ -147,7 +147,7 @@ const TOURS_POR_PAGINA = {
             selector: 'table, .table-responsive, .content .card',
             emoji: '📄',
             titulo: '3. Seguimiento clínico e Informe PDF',
-            texto: 'Monitorea alertas EVA e inactividad (+3 días), prescribe pautas o descarga el Informe PDF listo para ficha médica.',
+            texto: 'Monitorea alertas EVA e incumplimiento de frecuencia, prescribe pautas o descarga el Informe PDF listo para ficha médica.',
         },
     ],
 };
@@ -164,6 +164,19 @@ function actualizarBotonTema(theme) {
         ? "<i class='bx bx-sun' style='font-size: 1.15rem; color: #fbbf24;'></i>"
         : "<i class='bx bx-moon' style='font-size: 1.15rem;'></i>";
     btnTheme.setAttribute('title', isDark ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro');
+}
+
+function actualizarBadgeAlertasSidebar(cantidad) {
+    const badge = document.getElementById('kc-sidebar-alertas-badge');
+    if (!badge) return;
+    const n = Number(cantidad || 0);
+    if (n > 0) {
+        badge.textContent = n > 99 ? '99+' : String(n);
+        badge.style.display = 'inline-flex';
+    } else {
+        badge.textContent = '0';
+        badge.style.display = 'none';
+    }
 }
 
 const escaparHtmlLayout = (texto) => String(texto ?? '').replace(/[&<>"']/g, (c) => (
@@ -308,6 +321,21 @@ function asegurarEstilosYBurbujaTourWeb() {
                 font-weight: 700;
                 font-size: 0.8rem;
                 white-space: nowrap;
+            }
+            .kc-sidebar-badge {
+                margin-left: auto;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                min-width: 20px;
+                height: 20px;
+                padding: 0 6px;
+                border-radius: 999px;
+                background: #ef4444;
+                color: #ffffff;
+                font-size: 0.72rem;
+                font-weight: 800;
+                line-height: 1;
             }
 
             /* ─── Responsive Móvil Global (≤ 768px) ─── */
@@ -595,11 +623,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const tituloPagina = rutaActiva ? rutaActiva.title : 'Panel Clínico';
     const pageId = obtenerPaginaActualId();
 
-    const navLinks = RUTAS_MENU.map((r) => `
-        <a href="${r.href}" class="${r === rutaActiva ? 'active' : ''}">
-            <i class='bx ${r.icon}'></i> ${r.label}
-        </a>
-    `).join('');
+    const navLinks = RUTAS_MENU.map((r) => {
+        const badgeHtml = r.id === 'mensajes'
+            ? `<span id="kc-sidebar-alertas-badge" class="kc-sidebar-badge" aria-label="Alertas críticas pendientes">0</span>`
+            : '';
+        return `
+            <a href="${r.href}" class="${r === rutaActiva ? 'active' : ''}">
+                <i class='bx ${r.icon}'></i>
+                <span>${r.label}</span>
+                ${badgeHtml}
+            </a>
+        `;
+    }).join('');
 
     const sidebarHTML = `
         <aside class="sidebar" id="sidebar">
@@ -672,6 +707,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (appShell && !document.getElementById('sidebar')) appShell.insertAdjacentHTML('afterbegin', sidebarHTML);
     if (main && !document.querySelector('.topbar')) main.insertAdjacentHTML('afterbegin', topbarHTML);
 
+    const matchTitulo = document.title.match(/^\((\d+)\s+alerta/);
+    if (matchTitulo) actualizarBadgeAlertasSidebar(Number(matchTitulo[1]));
+
+    window.addEventListener('kc:alertas-actualizadas', (e) => {
+        actualizarBadgeAlertasSidebar(e.detail?.alertasCriticas ?? 0);
+    });
+
     asegurarEstilosYBurbujaTourWeb();
 
     document.getElementById('btn-guia-rapida')?.addEventListener('click', () => {
@@ -728,6 +770,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-close-sidebar')?.addEventListener('click', (e) => {
         e.preventDefault();
         sidebar?.classList.remove('is-open');
+    });
+
+    sidebar?.querySelector('nav')?.addEventListener('click', (e) => {
+        if (e.target.closest('a') && window.innerWidth <= 768) {
+            sidebar.classList.remove('is-open');
+        }
     });
 
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';

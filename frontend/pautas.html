@@ -169,7 +169,7 @@
                 <div class="page-header" style="flex-wrap: wrap; gap: 12px;">
                     <div>
                         <h2>Pautas y Plantillas</h2>
-                        <p>Configura las rutinas prescritas a tus pacientes y administra tus protocolos reutilizables.
+                        <p>Administra las rutinas prescritas a tus pacientes y tus protocolos reutilizables.
                         </p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -297,6 +297,8 @@
     <script src="js/api.js"></script>
     <script src="js/layout.js"></script>
     <script>
+        const UMBRAL_ALERTA_EVA = 7;
+
         const state = {
             pautas: [],
             mapaEjercicios: {},
@@ -315,12 +317,31 @@
             typeof p.paciente === 'object' && p.paciente !== null ? p.paciente.id : p.paciente
         );
 
+        function parsearFechaSegura(isoStr) {
+            if (!isoStr) return null;
+            let s = String(isoStr).trim();
+            if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+                s = s.replace(' ', 'T') + 'Z';
+            }
+            const d = new Date(s);
+            return Number.isNaN(d.getTime()) ? null : d;
+        }
+
         const formatearFechaChileCorta = (isoStr) => {
-            if (!isoStr) return 'Reciente';
-            const d = new Date(isoStr);
-            return Number.isNaN(d.getTime())
-                ? 'Reciente'
-                : d.toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit', year: 'numeric' });
+            const d = parsearFechaSegura(isoStr);
+            if (!d) return 'Reciente';
+            try {
+                const partes = new Intl.DateTimeFormat('es-CL', {
+                    timeZone: 'America/Santiago',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                }).formatToParts(d);
+                const get = (t) => partes.find((p) => p.type === t)?.value || '';
+                return `${get('day')}-${get('month')}-${get('year')}`;
+            } catch {
+                return 'Reciente';
+            }
         };
 
         function mostrarToastPauta(mensaje, tipo = 'info', duracion = 3200) {
@@ -419,7 +440,6 @@
                 let nextUrl = resp?.next;
                 let guard = 0;
 
-                // Recorre paginación DRF si el catálogo supera el tamaño de página por defecto
                 while (nextUrl && guard < 10 && typeof api.request === 'function') {
                     guard++;
                     const urlObj = new URL(nextUrl.replace(/^http:\/\//i, 'https://'), BACKEND_ORIGIN);
@@ -478,7 +498,7 @@
                 ? `<p style="margin: 0 0 8px;">¿Qué deseas hacer con <strong>"${escaparHtml(titulo)}"</strong>?</p>
                    <ul style="margin: 0; padding-left: 18px; font-size: 0.85rem;">
                      <li>Si no tiene sesiones registradas, se eliminará de inmediato.</li>
-                     <li>Si ya tiene reportes clínicos, pasará a <strong>Archivada</strong>.</li>
+                     <li>Si ya tiene reportes clínicos, pasará a <strong>Archivada</strong> conservando el historial.</li>
                    </ul>`
                 : `<p style="margin: 0 0 8px; color: #ef4444; font-weight: 700;">Eliminación definitiva</p>
                    <p style="margin: 0; font-size: 0.85rem;"><strong>"${escaparHtml(titulo)}"</strong> ya está archivada. Si confirmas, se borrará permanentemente junto con sus reportes asociados.</p>`;
@@ -568,6 +588,7 @@
                 const textoEjercicios = cant === 1 ? '1 ejercicio' : `${cant} ejercicios`;
                 const fecha = formatearFechaChileCorta(p.creado_en);
                 const esActiva = p.activo !== false;
+                const esSuspendida = Boolean(p.suspendida);
                 const esPlantilla = p.es_plantilla === true;
                 const idPauta = Number(p.id);
 
@@ -582,9 +603,13 @@
                         ${rutVisual ? `<span style="font-size: 0.76rem; color: var(--gris-500);">RUT: ${escaparHtml(rutVisual)}</span>` : ''}
                        </div>`;
 
-                const estadoBadge = esActiva
-                    ? (esPlantilla ? '<span class="badge badge-neutro">PROTOCOLO</span>' : '<span class="badge badge-ok">ACTIVA</span>')
-                    : '<span class="badge badge-alerta">ARCHIVADA</span>';
+                const estadoBadge = !esActiva
+                    ? '<span class="badge badge-alerta">ARCHIVADA</span>'
+                    : esPlantilla
+                        ? '<span class="badge badge-neutro">PROTOCOLO</span>'
+                        : esSuspendida
+                            ? '<span class="badge badge-eva-moderado">SUSPENDIDA</span>'
+                            : '<span class="badge badge-ok">ACTIVA</span>';
 
                 const hechasSem = Number(p.sesiones_semana ?? 0);
                 const interrumpidasSem = Number(p.sesiones_interrumpidas ?? state.interrumpidasPorPauta[idPauta] ?? 0);
@@ -610,16 +635,19 @@
                 const alertaBadgeHtml = alertaDolor != null
                     ? `<div style="margin-top: 5px;">
                         <a href="mensajes.html?paciente=${encodeURIComponent(idPac || '')}" class="badge badge-alerta" style="text-decoration: none; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 4px;" title="Ver reporte en Bandeja">
-                            ⚠ Alerta de dolor (EVA ${alertaDolor}/10)
+                            Alerta de dolor (EVA ${alertaDolor}/10)
                         </a>
                        </div>`
                     : '';
 
                 const tr = document.createElement('tr');
-                if (!esActiva) tr.style.opacity = '0.85';
+                if (!esActiva || esSuspendida) tr.style.opacity = '0.85';
                 tr.innerHTML = `
                     <td>
-                        <strong style="display: block; color: var(--azul-900);">${escaparHtml(p.titulo || 'Sin Título')}</strong>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <strong style="color: var(--azul-900);">${escaparHtml(p.titulo || 'Sin Título')}</strong>
+                            ${esActiva && !esPlantilla && esSuspendida ? '<span class="badge badge-eva-moderado" style="font-size: 0.68rem;">SUSPENDIDA</span>' : ''}
+                        </div>
                         <span style="display: inline-block; font-size: 0.76rem; color: var(--gris-500); margin-top: 2px;">${textoEjercicios}</span>
                         ${alertaBadgeHtml}
                     </td>
@@ -665,12 +693,17 @@
             if (!pauta) return;
 
             const esPlantilla = pauta.es_plantilla === true;
+            const esSuspendida = Boolean(pauta.suspendida);
             const fecha = formatearFechaChileCorta(pauta.creado_en);
             const destinatario = esPlantilla ? 'Plantilla Maestra Reutilizable' : api.capitalizar(pauta.paciente_nombre || 'Paciente Asignado');
 
             const badgeEl = document.getElementById('detalle-pauta-badge');
-            badgeEl.textContent = esPlantilla ? 'PLANTILLA MAESTRA' : (pauta.activo !== false ? 'ACTIVA' : 'ARCHIVADA');
-            badgeEl.className = esPlantilla ? 'badge' : (pauta.activo !== false ? 'badge badge-ok' : 'badge badge-alerta');
+            badgeEl.textContent = esPlantilla
+                ? 'PLANTILLA MAESTRA'
+                : (pauta.activo === false ? 'ARCHIVADA' : (esSuspendida ? 'SUSPENDIDA' : 'ACTIVA'));
+            badgeEl.className = esPlantilla
+                ? 'badge'
+                : (pauta.activo === false ? 'badge badge-alerta' : (esSuspendida ? 'badge badge-eva-moderado' : 'badge badge-ok'));
             badgeEl.style.cssText = esPlantilla
                 ? 'margin-bottom: 6px; display: inline-block; background: #e0f2fe; color: #0369a1; font-weight: 600;'
                 : 'margin-bottom: 6px; display: inline-block;';
@@ -678,10 +711,11 @@
             document.getElementById('detalle-pauta-titulo').textContent = pauta.titulo || 'Sin Título';
             document.getElementById('detalle-pauta-subtitulo').textContent = `${destinatario} | Creada el ${fecha}`;
 
+            const motivoSusp = pauta.motivo_suspension ? `<div style="color:#f59e0b;font-weight:700;margin-bottom:4px;">Motivo de suspensión: ${escaparHtml(pauta.motivo_suspension)}</div>` : '';
             const indicaciones = (pauta.notas || pauta.descripcion || pauta.objetivo || '').trim();
-            document.getElementById('detalle-pauta-indicaciones').innerHTML = indicaciones
+            document.getElementById('detalle-pauta-indicaciones').innerHTML = `${motivoSusp}` + (indicaciones
                 ? `<strong>Indicación del Kinesiólogo:</strong> ${escaparHtml(indicaciones)}`
-                : `<span style="color: var(--gris-500); font-style: italic;">Sin indicaciones adicionales.</span>`;
+                : `<span style="color: var(--gris-500); font-style: italic;">Sin indicaciones adicionales.</span>`);
 
             const listaEl = document.getElementById('detalle-pauta-lista-ejercicios');
             const detalles = Array.isArray(pauta.ejercicios_detalle) ? pauta.ejercicios_detalle : [];
@@ -756,10 +790,11 @@
                     if (!pid) continue;
                     const dolor = Number(f.nivel_dolor ?? f.escala_dolor ?? 0);
                     const sinResponder = !f.respuesta_kinesiologo || String(f.respuesta_kinesiologo).trim() === '';
-                    if (dolor >= 6 && sinResponder && (!state.alertasPorPauta[pid] || dolor > state.alertasPorPauta[pid])) {
+                    if (dolor >= UMBRAL_ALERTA_EVA && sinResponder && (!state.alertasPorPauta[pid] || dolor > state.alertasPorPauta[pid])) {
                         state.alertasPorPauta[pid] = dolor;
                     }
-                    if (f.completado === false && new Date(f.fecha_ejecucion || 0).getTime() >= hace7Dias) {
+                    const ts = parsearFechaSegura(f.fecha_ejecucion)?.getTime() ?? 0;
+                    if (f.completado === false && ts >= hace7Dias) {
                         state.interrumpidasPorPauta[pid] = (state.interrumpidasPorPauta[pid] || 0) + 1;
                     }
                 }

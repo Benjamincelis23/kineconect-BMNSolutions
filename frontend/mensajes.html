@@ -28,13 +28,15 @@
     <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet"
         integrity="sha384-42kyIPf7HDYLkGffmxDhSx/3Z/53wGBs3nD6wEFxsbeDc7rMO6mkYbkAcpRsnMU2" crossorigin="anonymous">
     <style>
-        [data-theme="dark"] #select-filtro-paciente {
+        [data-theme="dark"] #select-filtro-paciente,
+        [data-theme="dark"] #select-accion-revision {
             background-color: #162236 !important;
             color: #f8fafc !important;
             border-color: #24344d !important;
         }
 
-        [data-theme="dark"] #select-filtro-paciente option {
+        [data-theme="dark"] #select-filtro-paciente option,
+        [data-theme="dark"] #select-accion-revision option {
             background-color: #162236;
             color: #f8fafc;
         }
@@ -62,7 +64,7 @@
             position: relative;
             overflow: hidden;
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 295px;
+            grid-template-columns: minmax(0, 1fr) 315px;
             align-items: stretch;
             width: 100%;
             box-sizing: border-box;
@@ -84,6 +86,14 @@
 
         .inbox-card:hover {
             box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+
+        .inbox-card.sev-critica::before {
+            background: #dc2626;
+        }
+
+        .inbox-card.sev-critica {
+            background: linear-gradient(90deg, rgba(220, 38, 38, 0.06) 0%, var(--blanco, #ffffff) 26%);
         }
 
         .inbox-card.sev-alta::before {
@@ -121,7 +131,7 @@
 
         .inbox-patient-identity {
             display: flex;
-            align-items: baseline;
+            align-items: center;
             flex-wrap: wrap;
             gap: 6px 10px;
             min-width: 0;
@@ -148,6 +158,19 @@
             align-items: center;
             gap: 4px;
             white-space: nowrap;
+        }
+
+        .kc-stop-banner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 9px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 0.8rem;
+            font-weight: 700;
         }
 
         .inbox-metrics-grid {
@@ -189,7 +212,7 @@
         .kc-metric-sub {
             font-size: 0.75rem;
             font-weight: 600;
-            opacity: 0.9;
+            opacity: 0.92;
             line-height: 1.25;
         }
 
@@ -252,9 +275,15 @@
 
         .inbox-patient-extra {
             display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .kc-symptoms-row {
+            display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 8px 10px;
+            gap: 6px;
         }
 
         .kc-symptom-tag {
@@ -268,6 +297,23 @@
             border: 1px solid #bae6fd;
             font-size: 0.76rem;
             font-weight: 700;
+        }
+
+        .inbox-patient-note-box {
+            padding: 7px 11px;
+            border-radius: 8px;
+            background: rgba(148, 163, 184, 0.1);
+            border-left: 3px solid #64748b;
+        }
+
+        .inbox-patient-note-label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--gris-500, #64748b);
+            margin-bottom: 2px;
         }
 
         .inbox-patient-quote {
@@ -312,9 +358,10 @@
             border: 1px solid rgba(2, 132, 199, 0.28);
         }
 
-        .kc-status-chip.st-revisado {
-            background: #e2e8f0;
-            color: #334155;
+        .kc-audit-meta {
+            font-size: 0.72rem;
+            color: var(--gris-500, #64748b);
+            line-height: 1.35;
         }
 
         .inbox-reply-box {
@@ -373,6 +420,21 @@
             white-space: nowrap;
         }
 
+        .kc-live-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #dc2626;
+            font-size: 0.83rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
         @media (max-width: 1020px) {
             .inbox-card {
                 grid-template-columns: 1fr;
@@ -395,7 +457,8 @@
             box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
         }
 
-        :root:not([data-theme="dark"]) .inbox-card.sev-alta {
+        :root:not([data-theme="dark"]) .inbox-card.sev-alta,
+        :root:not([data-theme="dark"]) .inbox-card.sev-critica {
             background: linear-gradient(90deg, #fff5f5 0%, #ffffff 18%);
         }
 
@@ -404,8 +467,15 @@
             border-color: #24344d;
         }
 
-        [data-theme="dark"] .inbox-card.sev-alta {
-            background: linear-gradient(90deg, rgba(239, 68, 68, 0.14) 0%, #162236 28%);
+        [data-theme="dark"] .inbox-card.sev-alta,
+        [data-theme="dark"] .inbox-card.sev-critica {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.15) 0%, #162236 28%);
+        }
+
+        [data-theme="dark"] .kc-stop-banner {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: rgba(239, 68, 68, 0.38);
+            color: #fca5a5;
         }
 
         [data-theme="dark"] .inbox-patient-name,
@@ -466,11 +536,6 @@
             border-color: rgba(56, 189, 248, 0.32);
         }
 
-        [data-theme="dark"] .kc-status-chip.st-revisado {
-            background: #1e293b;
-            color: #cbd5e1;
-        }
-
         [data-theme="dark"] .inbox-reply-box {
             background: rgba(56, 189, 248, 0.12);
             border-color: rgba(56, 189, 248, 0.28);
@@ -516,8 +581,7 @@
                 <div class="page-header" style="flex-wrap: wrap; gap: 12px;">
                     <div>
                         <h2>Bandeja de Reportes</h2>
-                        <p>Triage clínico de sesiones ejecutadas en la app móvil: prioriza dolores altos, responde o
-                            marca como revisado.</p>
+                        <p>Triage clínico ordenado por severidad (detención / EVA ≥ 7 primero) con auditoría de revisión.</p>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                         <select id="select-filtro-paciente" onchange="aplicarFiltroPacienteUI(this.value)"
@@ -529,6 +593,16 @@
                             <i class='bx bx-refresh'></i> Actualizar
                         </button>
                     </div>
+                </div>
+
+                <div id="banner-nueva-alerta" class="kc-live-banner" role="alert">
+                    <span id="texto-nueva-alerta">
+                        <i class='bx bx-error-circle'></i> Se detectó un nuevo reporte con dolor alto (EVA ≥ 7) o detención.
+                    </span>
+                    <button type="button" class="btn btn-secondary btn-sm"
+                        onclick="document.getElementById('banner-nueva-alerta').style.display='none'">
+                        Entendido
+                    </button>
                 </div>
 
                 <div
@@ -556,7 +630,7 @@
                         <div>
                             <span
                                 style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--gris-600);">Alertas
-                                EVA ≥ 6 (Total)</span>
+                                EVA ≥ 7</span>
                             <strong id="kpi-alertas-eva" style="font-size: 1.45rem; color: var(--azul-900);">0</strong>
                         </div>
                     </div>
@@ -569,8 +643,8 @@
                         </div>
                         <div>
                             <span
-                                style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--gris-600);">Respondidos
-                                / Revisados</span>
+                                style="display: block; font-size: 0.78rem; font-weight: 600; color: var(--gris-600);">Revisados
+                                Auditados</span>
                             <strong id="kpi-revisados" style="font-size: 1.45rem; color: var(--azul-900);">0</strong>
                         </div>
                     </div>
@@ -603,7 +677,7 @@
                                 data-filtro="sin_revisar">Sin Revisar (0)</button>
                             <button type="button" class="filtro-biomecanico-pill" data-filtro="todos">Todos</button>
                             <button type="button" class="filtro-biomecanico-pill" data-filtro="alertas">Alertas EVA ≥
-                                6</button>
+                                7</button>
                             <button type="button" class="filtro-biomecanico-pill"
                                 data-filtro="revisados">Revisados</button>
                         </div>
@@ -630,12 +704,12 @@
 
     <div id="modal-responder-feedback" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true"
         aria-labelledby="modal-resp-titulo">
-        <div class="modal-card" style="max-width: 540px; width: 92%; padding: 20px; border-radius: 14px;">
+        <div class="modal-card" style="max-width: 560px; width: 92%; padding: 20px; border-radius: 14px;">
             <div
                 style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px;">
                 <div>
                     <h3 id="modal-resp-titulo" style="margin: 0; font-size: 1.08rem; color: var(--azul-900);">
-                        Responder Reporte Clínico
+                        Registrar Revisión y Respuesta Clínica
                     </h3>
                     <p id="modal-resp-subtitulo" style="margin: 4px 0 0; font-size: 0.82rem; color: var(--gris-600);">
                     </p>
@@ -649,10 +723,24 @@
                 style="background: rgba(2, 132, 199, 0.08); border: 1px solid rgba(2, 132, 199, 0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.83rem;">
             </div>
 
+            <div class="field" style="margin-bottom: 12px;">
+                <label for="select-accion-revision"
+                    style="display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">
+                    Acción clínica registrada (obligatoria)
+                </label>
+                <select id="select-accion-revision" class="btn btn-secondary"
+                    style="width: 100%; height: 38px; padding: 0 12px; border-radius: 9px; font-size: 0.84rem; font-weight: 600; text-align: left;">
+                    <option value="respondio">Respondí indicación al paciente</option>
+                    <option value="ajusto_pauta">Ajusté / suspendí pauta</option>
+                    <option value="derivo">Derivación / evaluación presencial</option>
+                    <option value="revisado_sin_cambio">Revisado sin cambio de carga</option>
+                </select>
+            </div>
+
             <div style="margin-bottom: 12px;">
                 <span
                     style="display: block; font-size: 0.78rem; font-weight: 700; color: var(--gris-600); margin-bottom: 6px;">
-                    Respuestas frecuentes (haz clic para insertar):
+                    Indicaciones sugeridas (haz clic para insertar):
                 </span>
                 <div id="lista-sugerencias-kine" style="display: flex; flex-direction: column; gap: 6px;"></div>
             </div>
@@ -660,14 +748,14 @@
             <div class="field" style="margin-bottom: 14px;">
                 <label for="textarea-respuesta-kine"
                     style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px;">
-                    <span>Mensaje para el paciente</span>
+                    <span>Nota clínica / mensaje registrado</span>
                     <span id="estado-sugerencia-aplicada"
                         style="display: none; color: #0284c7; font-size: 0.74rem; font-weight: 700;">
                         ✓ Aplicado
                     </span>
                 </label>
                 <textarea id="textarea-respuesta-kine" rows="3" oninput="sincronizarSeleccionSugerencia()"
-                    placeholder="Escribe tu indicación clínica..."
+                    placeholder="Registra la indicación, ajuste o motivo de revisión..."
                     style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #cbd5e1; font-family: inherit; font-size: 0.86rem; resize: vertical;"></textarea>
                 <div id="modal-resp-error"
                     style="display: none; color: #ef4444; font-size: 0.78rem; font-weight: 600; margin-top: 5px;"></div>
@@ -678,7 +766,7 @@
                     onclick="cerrarModalResponderFeedback()">Cancelar</button>
                 <button type="button" id="btn-guardar-respuesta-kine" class="btn btn-primary btn-sm"
                     onclick="guardarRespuestaFeedback()">
-                    <i class='bx bx-send'></i> Enviar Respuesta
+                    <i class='bx bx-check-shield'></i> Guardar Revisión
                 </button>
             </div>
         </div>
@@ -687,7 +775,16 @@
     <script src="js/api.js"></script>
     <script src="js/layout.js"></script>
     <script>
-        const STORAGE_VISTOS_KINE = 'kc_reportes_vistos_kine_v1';
+        const STORAGE_AUDITORIA_KINE = 'kc_auditoria_revisiones_v1';
+        const UMBRAL_ALERTA_EVA = 7;
+        const POLL_INTERVAL_MS = 60000;
+
+        const ACCIONES_LABEL = {
+            respondio: 'Respondí indicación',
+            ajusto_pauta: 'Ajusté / suspendí pauta',
+            derivo: 'Derivación / presencial',
+            revisado_sin_cambio: 'Revisado sin cambio de carga',
+        };
 
         const state = {
             pautas: [],
@@ -696,8 +793,10 @@
             pacienteFiltro: new URLSearchParams(window.location.search).get('paciente') || '',
             filtroEstado: 'sin_revisar',
             feedbackEdicionId: null,
-            vistos: (() => {
-                try { return JSON.parse(localStorage.getItem(STORAGE_VISTOS_KINE) || '{}'); }
+            idsCriticosConocidos: new Set(),
+            primerCarga: true,
+            auditoria: (() => {
+                try { return JSON.parse(localStorage.getItem(STORAGE_AUDITORIA_KINE) || '{}'); }
                 catch { return {}; }
             })(),
         };
@@ -712,18 +811,34 @@
 
         const evaDe = (item) => Number(item?.nivel_dolor ?? item?.escala_dolor ?? 0);
 
+        function parsearFechaSegura(isoStr) {
+            if (!isoStr) return null;
+            let s = String(isoStr).trim();
+            if (/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(s) && !/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+                s = s.replace(' ', 'T') + 'Z';
+            }
+            const d = new Date(s);
+            return Number.isNaN(d.getTime()) ? null : d;
+        }
+
         const formatearFechaChile = (isoStr) => {
-            if (!isoStr) return '';
-            const d = new Date(isoStr);
-            if (Number.isNaN(d.getTime())) return '';
-            return d.toLocaleString('es-CL', {
-                timeZone: 'America/Santiago',
-                day: '2-digit',
-                month: '2-digit',
-                year: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-            });
+            const d = parsearFechaSegura(isoStr);
+            if (!d) return '';
+            try {
+                const partes = new Intl.DateTimeFormat('es-CL', {
+                    timeZone: 'America/Santiago',
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                }).formatToParts(d);
+                const get = (t) => partes.find((p) => p.type === t)?.value || '';
+                return `${get('day')}-${get('month')}-${get('year')} · ${get('hour')}:${get('minute')}`;
+            } catch {
+                return '';
+            }
         };
 
         const obtenerEjerciciosPauta = (pautaId) => {
@@ -734,13 +849,16 @@
             )).filter(Boolean);
         };
 
-        function parsearComentarioApp(raw) {
-            let texto = String(raw || '').trim();
-            let seriesInfo = '';
-            const tags = [];
-            let borgDetalle = '';
-            let borgValor = null;
+        function parsearReporteEstructurado(item) {
+            const raw = String(item?.comentario || '').trim();
+            let seriesInfo = item?.series_info ? String(item.series_info).trim() : '';
+            let borgDetalle = item?.borg != null ? `${item.borg}/10` : '';
+            let borgValor = item?.borg != null && !Number.isNaN(Number(item.borg)) ? Number(item.borg) : null;
+            let motivoDetencion = item?.motivo_detencion ? String(item.motivo_detencion).trim() : '';
+            const sintomas = Array.isArray(item?.sintomas) ? [...item.sintomas] : [];
+            const notasPaciente = [];
 
+            let texto = raw;
             const idxTags = texto.indexOf('[');
             if (idxTags !== -1) {
                 let resultado = '';
@@ -751,36 +869,59 @@
                     const fin = texto.indexOf(']', ini + 1);
                     if (fin === -1) { resultado += texto.slice(pos); break; }
                     resultado += texto.slice(pos, ini) + ' ';
-                    texto.slice(ini + 1, fin).split(',').map((t) => t.trim()).filter(Boolean).forEach((t) => {
-                        if (!tags.includes(t)) tags.push(t);
-                    });
+                    const bloque = texto.slice(ini + 1, fin).trim();
+                    if (/detenci[oó]n|dolor agudo|suspend/i.test(bloque)) {
+                        if (!motivoDetencion) motivoDetencion = bloque;
+                    } else {
+                        bloque.split(',').map((t) => t.trim()).filter(Boolean).forEach((t) => {
+                            if (!sintomas.includes(t)) sintomas.push(t);
+                        });
+                    }
                     pos = fin + 1;
                 }
                 texto = resultado;
             }
 
-            const restantes = [];
             for (const seg of texto.split(/[|•]/).map((s) => s.trim()).filter(Boolean)) {
                 if (/^Series:/i.test(seg)) {
-                    seriesInfo = seg.slice(7).replace(/\.$/, '').trim();
+                    if (!seriesInfo) seriesInfo = seg.slice(7).replace(/\.$/, '').trim();
                 } else if (/^Esfuerzo\s+Borg/i.test(seg)) {
-                    borgDetalle = seg.replace(/^Esfuerzo\s+Borg\s*[:\-]?\s*/i, '').trim();
-                    const numMatch = borgDetalle.match(/\d+(?:[.,]\d+)?/);
-                    if (numMatch) borgValor = Number(numMatch[0].replace(',', '.'));
+                    const det = seg.replace(/^Esfuerzo\s+Borg\s*[:\-]?\s*/i, '').trim();
+                    if (!borgDetalle) borgDetalle = det;
+                    const numMatch = det.match(/\d+(?:[.,]\d+)?/);
+                    if (numMatch && borgValor == null) borgValor = Number(numMatch[0].replace(',', '.'));
+                } else if (/^DETENCI[ÓO]N/i.test(seg)) {
+                    if (!motivoDetencion) motivoDetencion = seg;
                 } else {
-                    restantes.push(seg);
+                    notasPaciente.push(seg);
                 }
             }
 
-            texto = restantes.join(' • ').replace(/^[-\s]+|[-\s]+$/g, '');
+            const textoLibre = notasPaciente.join('. ').replace(/\s*\.\s*\./g, '.').trim();
+            const tieneDetencion = Boolean(motivoDetencion) || (!item?.completado && evaDe(item) >= UMBRAL_ALERTA_EVA);
+
             return {
-                tags,
+                sintomas,
                 seriesInfo,
                 borgDetalle,
-                borgTexto: borgDetalle ? `Esfuerzo Borg: ${borgDetalle}` : '',
+                borgTexto: borgDetalle ? `Borg ${borgDetalle}` : '',
                 borgValor,
-                textoLibre: texto,
+                motivoDetencion,
+                tieneDetencion,
+                textoLibre,
             };
+        }
+
+        function puntajeSeveridad(item, parsed) {
+            const eva = evaDe(item);
+            let score = 0;
+            if (parsed.tieneDetencion) score += 1000;
+            if (eva >= 9) score += 500;
+            else if (eva >= UMBRAL_ALERTA_EVA) score += 300;
+            else if (eva >= 4) score += 100;
+            if (!item?.completado) score += 50;
+            score += eva * 5;
+            return score;
         }
 
         function normalizarTextoSeries(seriesInfo, totalEjercicios, completado) {
@@ -796,22 +937,36 @@
         }
 
         const describirNivelEva = (dolor) => (
-            dolor === 0 ? 'Sin dolor' : dolor <= 3 ? 'Leve' : dolor <= 5 ? 'Moderado' : dolor <= 7 ? 'Fuerte' : 'Severo'
+            dolor === 0 ? 'Sin dolor' : dolor <= 3 ? 'Leve' : dolor <= 6 ? 'Moderado' : dolor <= 8 ? 'Alto' : 'Crítico'
         );
 
-        const tieneRespuestaClinica = (item) => Boolean(item?.respuesta_kinesiologo && String(item.respuesta_kinesiologo).trim());
-        const estaEnVistoKine = (item) => item?.id != null && Boolean(state.vistos[String(item.id)]);
-        const estaGestionado = (item) => tieneRespuestaClinica(item) || estaEnVistoKine(item);
+        const obtenerAuditoria = (item) => {
+            if (!item?.id) return null;
+            const local = state.auditoria[String(item.id)];
+            if (local) return local;
+            if (item.respuesta_kinesiologo && String(item.respuesta_kinesiologo).trim()) {
+                return {
+                    accion: 'respondio',
+                    accionLabel: ACCIONES_LABEL.respondio,
+                    nota: String(item.respuesta_kinesiologo).trim(),
+                    revisadoPor: item.kinesiologo_nombre || 'Kinesiólogo',
+                    revisadoEn: item.fecha_respuesta || item.fecha_ejecucion || new Date().toISOString(),
+                };
+            }
+            return null;
+        };
 
-        function alternarVistoReporte(feedbackId, marcarVisto) {
-            const key = String(feedbackId);
-            if (marcarVisto) state.vistos[key] = new Date().toISOString();
-            else delete state.vistos[key];
+        const estaGestionado = (item) => Boolean(obtenerAuditoria(item));
 
-            try { localStorage.setItem(STORAGE_VISTOS_KINE, JSON.stringify(state.vistos)); }
-            catch { }
-
-            renderizarTodo();
+        function obtenerUsuarioActualNombre() {
+            try {
+                const u = JSON.parse(localStorage.getItem('user') || localStorage.getItem('KineConnect_user') || 'null');
+                if (u) {
+                    const full = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+                    if (full || u.nombre || u.username) return api.capitalizar(full || u.nombre || u.username);
+                }
+            } catch { }
+            return 'Kinesiólogo tratante';
         }
 
         function obtenerReportesPorPaciente() {
@@ -831,7 +986,7 @@
             const mapaAnterior = new Map();
             const ultimoPorPaciente = new Map();
             const ordenCrono = [...lista].sort(
-                (a, b) => new Date(a.fecha_ejecucion || 0).getTime() - new Date(b.fecha_ejecucion || 0).getTime()
+                (a, b) => (parsearFechaSegura(a.fecha_ejecucion)?.getTime() ?? 0) - (parsearFechaSegura(b.fecha_ejecucion)?.getTime() ?? 0)
             );
 
             for (const item of ordenCrono) {
@@ -856,7 +1011,7 @@
                     { texto: 'Aplicar frío local 15 min y reportar evolución mañana', preventiva: false },
                 ]
                 : [
-                    { texto: 'Excelente tolerancia, mantén la carga actual', preventiva: false },
+                    { texto: 'Buena tolerancia, mantén la carga actual', preventiva: false },
                     { texto: 'Reducir a 2 series si persiste molestia', preventiva: false },
                     { texto: 'Suspender ejercicio con dolor y evaluar en próxima sesión', preventiva: false },
                 ];
@@ -877,17 +1032,14 @@
             });
         }
 
-        function abrirModalResponderFeedback(feedbackId) {
+        function abrirModalResponderFeedback(feedbackId, accionInicial = 'respondio') {
             const item = state.reportes.find((f) => String(f.id) === String(feedbackId));
             if (!item) return;
 
             state.feedbackEdicionId = item.id;
             const dolor = evaDe(item);
-            const parsed = parsearComentarioApp(item.comentario);
-            if (parsed && parsed.textoLibre) {
-    parsed.textoLibre = parsed.textoLibre.replace(/\[([^\]]+)\]/g, '$1').trim();
-}
-            const esAlertaAlta = dolor >= 6 || (parsed.borgValor != null && parsed.borgValor >= 8);
+            const parsed = parsearReporteEstructurado(item);
+            const esAlertaAlta = dolor >= UMBRAL_ALERTA_EVA || parsed.tieneDetencion || (parsed.borgValor != null && parsed.borgValor >= 8);
 
             const pautaId = extraerPautaId(item);
             const infoPauta = state.mapaPautas[pautaId] || {};
@@ -895,28 +1047,33 @@
             const nombrePaciente = api.capitalizar(item.paciente_nombre || infoPauta.paciente_nombre || 'Paciente');
             const ejerciciosPauta = obtenerEjerciciosPauta(pautaId);
             const seriesNormalizado = normalizarTextoSeries(parsed.seriesInfo, ejerciciosPauta.length, Boolean(item.completado));
+            const audPrevia = obtenerAuditoria(item);
 
-            document.getElementById('modal-resp-titulo').textContent = item.respuesta_kinesiologo
-                ? 'Editar Respuesta Clínica'
-                : 'Responder al Paciente';
+            document.getElementById('modal-resp-titulo').textContent = audPrevia
+                ? 'Actualizar Revisión y Auditoría'
+                : 'Registrar Revisión Clínica';
             document.getElementById('modal-resp-subtitulo').textContent =
                 `${nombrePaciente} • ${tituloRutina} • EVA ${dolor}/10`;
 
             document.getElementById('modal-resp-contexto').innerHTML = `
-                <div><strong>Comentario del paciente:</strong> ${escaparHtml(parsed.textoLibre || 'Sin comentario escrito')}</div>
-                ${ejerciciosPauta.length ? `<div style="margin-top: 4px; font-size: 0.78rem; color: var(--gris-600);"><strong>Ejercicios en la pauta:</strong> ${escaparHtml(ejerciciosPauta.join(', '))}</div>` : ''}
+                ${parsed.motivoDetencion ? `<div style="color:#dc2626;font-weight:700;margin-bottom:4px;">Detención reportada: ${escaparHtml(parsed.motivoDetencion)}</div>` : ''}
+                ${parsed.sintomas.length ? `<div style="margin-bottom:4px;"><strong>Síntomas:</strong> ${escaparHtml(parsed.sintomas.join(', '))}</div>` : ''}
+                <div><strong>Comentario del paciente:</strong> ${escaparHtml(parsed.textoLibre || 'Sin comentario libre')}</div>
+                ${ejerciciosPauta.length ? `<div style="margin-top: 4px; font-size: 0.78rem; color: var(--gris-600);"><strong>Ejercicios:</strong> ${escaparHtml(ejerciciosPauta.join(', '))}</div>` : ''}
                 <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
-                    <span class="badge ${dolor >= 6 ? 'badge-alerta' : 'badge-ok'}" style="font-size: 0.72rem;">EVA ${dolor}/10</span>
+                    <span class="badge ${dolor >= UMBRAL_ALERTA_EVA ? 'badge-alerta' : 'badge-ok'}" style="font-size: 0.72rem;">EVA ${dolor}/10</span>
                     ${parsed.borgTexto ? `<span class="badge" style="background: #fef3c7; color: #92400e; font-size: 0.72rem;">${escaparHtml(parsed.borgTexto)}</span>` : ''}
-                    ${parsed.tags.map((t) => `<span class="kc-symptom-tag" style="padding: 2px 7px; font-size: 0.72rem;">${escaparHtml(t)}</span>`).join('')}
                     ${seriesNormalizado ? `<span class="badge badge-neutro" style="font-size: 0.72rem;">Series: ${escaparHtml(seriesNormalizado)}</span>` : ''}
                 </div>
             `;
 
+            const selectAccion = document.getElementById('select-accion-revision');
+            selectAccion.value = audPrevia?.accion || accionInicial;
+
             renderizarSugerenciasSeguras(esAlertaAlta);
 
             const textarea = document.getElementById('textarea-respuesta-kine');
-            textarea.value = item.respuesta_kinesiologo || '';
+            textarea.value = audPrevia?.nota || item.respuesta_kinesiologo || '';
             sincronizarSeleccionSugerencia();
 
             document.getElementById('estado-sugerencia-aplicada').style.display = 'none';
@@ -933,13 +1090,20 @@
 
         async function guardarRespuestaFeedback() {
             if (!state.feedbackEdicionId) return;
+            const itemActual = state.reportes.find((f) => String(f.id) === String(state.feedbackEdicionId));
+            const selectAccion = document.getElementById('select-accion-revision');
             const textarea = document.getElementById('textarea-respuesta-kine');
             const errEl = document.getElementById('modal-resp-error');
             const btnGuardar = document.getElementById('btn-guardar-respuesta-kine');
+
+            const accion = selectAccion?.value || 'respondio';
             const texto = (textarea?.value || '').trim();
+            const esCritico = itemActual && (evaDe(itemActual) >= UMBRAL_ALERTA_EVA || parsearReporteEstructurado(itemActual).tieneDetencion);
 
             if (!texto) {
-                errEl.textContent = 'Escribe una indicación antes de enviar.';
+                errEl.textContent = esCritico
+                    ? 'En reportes de alerta o detención debes registrar una nota clínica obligatoria.'
+                    : 'Escribe una nota o indicación clínica antes de guardar.';
                 errEl.style.display = 'block';
                 return;
             }
@@ -947,20 +1111,48 @@
             errEl.style.display = 'none';
             const textoPrevioBtn = btnGuardar.innerHTML;
             btnGuardar.disabled = true;
-            btnGuardar.innerHTML = `<i class='bx bx-loader-alt bx-spin'></i> Enviando...`;
+            btnGuardar.innerHTML = `<i class='bx bx-loader-alt bx-spin'></i> Guardando...`;
+
+            const ahoraIso = new Date().toISOString();
+            const auditor = obtenerUsuarioActualNombre();
 
             try {
-                const resp = await api.responderFeedback(state.feedbackEdicionId, texto);
+                let resp = null;
+                if (accion === 'respondio' && typeof api.responderFeedback === 'function') {
+                    resp = await api.responderFeedback(state.feedbackEdicionId, texto);
+                }
+
                 const targetId = String(resp?.id ?? state.feedbackEdicionId);
+                state.auditoria[targetId] = {
+                    accion,
+                    accionLabel: ACCIONES_LABEL[accion] || 'Revisado',
+                    nota: texto,
+                    revisadoPor: auditor,
+                    revisadoEn: resp?.fecha_respuesta || ahoraIso,
+                };
+
+                try { localStorage.setItem(STORAGE_AUDITORIA_KINE, JSON.stringify(state.auditoria)); }
+                catch { }
+
                 state.reportes = state.reportes.map((f) => (
                     String(f.id) === targetId
-                        ? { ...f, ...resp, respuesta_kinesiologo: resp?.respuesta_kinesiologo ?? texto, fecha_respuesta: resp?.fecha_respuesta || new Date().toISOString() }
+                        ? {
+                            ...f,
+                            ...(resp || {}),
+                            respuesta_kinesiologo: accion === 'respondio'
+                                ? (resp?.respuesta_kinesiologo ?? texto)
+                                : f.respuesta_kinesiologo,
+                            fecha_respuesta: accion === 'respondio'
+                                ? (resp?.fecha_respuesta || ahoraIso)
+                                : f.fecha_respuesta,
+                        }
                         : f
                 ));
+
                 cerrarModalResponderFeedback();
                 renderizarTodo();
             } catch (err) {
-                errEl.textContent = err?.message || 'No se pudo enviar la respuesta.';
+                errEl.textContent = err?.message || 'No se pudo guardar la revisión.';
                 errEl.style.display = 'block';
             } finally {
                 btnGuardar.disabled = false;
@@ -968,12 +1160,43 @@
             }
         }
 
+        function notificarAlertasNuevas(reportesActuales) {
+            const criticosPendientes = reportesActuales.filter((f) => {
+                const p = parsearReporteEstructurado(f);
+                return !estaGestionado(f) && (evaDe(f) >= UMBRAL_ALERTA_EVA || p.tieneDetencion);
+            });
+
+            const idsActuales = new Set(criticosPendientes.map((f) => String(f.id)));
+            const recienLlegados = [...idsActuales].filter((id) => !state.idsCriticosConocidos.has(id));
+
+            if (!state.primerCarga && recienLlegados.length > 0) {
+                const banner = document.getElementById('banner-nueva-alerta');
+                const txt = document.getElementById('texto-nueva-alerta');
+                if (banner && txt) {
+                    txt.innerHTML = `<i class='bx bx-error-circle'></i> ${recienLlegados.length === 1 ? 'Llegó 1 nueva alerta crítica (EVA ≥ 7 o detención).' : `Llegaron ${recienLlegados.length} nuevas alertas críticas.`}`;
+                    banner.style.display = 'flex';
+                }
+            }
+
+            state.idsCriticosConocidos = idsActuales;
+            state.primerCarga = false;
+
+            const baseTitulo = 'Bandeja de Reportes - KineConnect';
+            document.title = criticosPendientes.length > 0
+                ? `(${criticosPendientes.length} alerta${criticosPendientes.length === 1 ? '' : 's'}) ${baseTitulo}`
+                : baseTitulo;
+
+            window.dispatchEvent(new CustomEvent('kc:alertas-actualizadas', {
+                detail: { alertasCriticas: criticosPendientes.length },
+            }));
+        }
+
         function renderizarTodo() {
             const basePaciente = obtenerReportesPorPaciente();
             const total = basePaciente.length;
             const pendientes = basePaciente.filter((f) => !estaGestionado(f)).length;
             const revisados = total - pendientes;
-            const alertas = basePaciente.filter((f) => evaDe(f) >= 6).length;
+            const alertas = basePaciente.filter((f) => evaDe(f) >= UMBRAL_ALERTA_EVA).length;
             const promedio = total > 0 ? (basePaciente.reduce((acc, f) => acc + evaDe(f), 0) / total).toFixed(1) : '0.0';
 
             document.getElementById('kpi-pendientes').textContent = pendientes;
@@ -982,12 +1205,24 @@
             document.getElementById('kpi-promedio-eva').textContent = `${promedio} / 10`;
             document.getElementById('pill-sin-revisar').textContent = `Sin Revisar (${pendientes})`;
 
-            const listaFiltrada = basePaciente.filter((f) => {
-                if (state.filtroEstado === 'sin_revisar') return !estaGestionado(f);
-                if (state.filtroEstado === 'alertas') return evaDe(f) >= 6;
-                if (state.filtroEstado === 'revisados') return estaGestionado(f);
-                return true;
-            });
+            notificarAlertasNuevas(basePaciente);
+
+            const listaFiltrada = basePaciente
+                .filter((f) => {
+                    if (state.filtroEstado === 'sin_revisar') return !estaGestionado(f);
+                    if (state.filtroEstado === 'alertas') return evaDe(f) >= UMBRAL_ALERTA_EVA || parsearReporteEstructurado(f).tieneDetencion;
+                    if (state.filtroEstado === 'revisados') return estaGestionado(f);
+                    return true;
+                })
+                .sort((a, b) => {
+                    const pA = parsearReporteEstructurado(a);
+                    const pB = parsearReporteEstructurado(b);
+                    const diffScore = puntajeSeveridad(b, pB) - puntajeSeveridad(a, pA);
+                    if (diffScore !== 0) return diffScore;
+                    const tA = parsearFechaSegura(a.fecha_ejecucion)?.getTime() ?? 0;
+                    const tB = parsearFechaSegura(b.fecha_ejecucion)?.getTime() ?? 0;
+                    return tB - tA;
+                });
 
             const listaInbox = document.getElementById('lista-inbox-feedback');
             const noFeed = document.getElementById('no-feedback');
@@ -1004,41 +1239,46 @@
             for (const f of listaFiltrada) {
                 const dolor = evaDe(f);
                 const evaAnterior = mapaEvaAnterior.get(String(f.id));
-                const sevClass = dolor >= 6 ? 'sev-alta' : dolor >= 4 ? 'sev-media' : 'sev-baja';
-                const evaTone = dolor >= 6 ? 'tone-danger' : dolor >= 4 ? 'tone-warn' : 'tone-ok';
+                const parsed = parsearReporteEstructurado(f);
+
+                const sevClass = parsed.tieneDetencion || dolor >= 9
+                    ? 'sev-critica'
+                    : dolor >= UMBRAL_ALERTA_EVA
+                    ? 'sev-alta'
+                    : dolor >= 4
+                    ? 'sev-media'
+                    : 'sev-baja';
+
+                const evaTone = dolor >= UMBRAL_ALERTA_EVA ? 'tone-danger' : dolor >= 4 ? 'tone-warn' : 'tone-ok';
 
                 const pautaId = extraerPautaId(f);
                 const infoPauta = state.mapaPautas[pautaId] || {};
                 const nombrePaciente = api.capitalizar(f.paciente_nombre || infoPauta.paciente_nombre || 'Paciente');
                 const tituloRutina = f.pauta_titulo || infoPauta.titulo || '';
                 const ejerciciosPauta = obtenerEjerciciosPauta(pautaId);
-
-                const parsed = parsearComentarioApp(f.comentario);
-                if (parsed && parsed.textoLibre) {
-    parsed.textoLibre = parsed.textoLibre.replace(/\[([^\]]+)\]/g, '$1').trim();
-}
                 const seriesNormalizado = normalizarTextoSeries(parsed.seriesInfo, ejerciciosPauta.length, Boolean(f.completado));
-                const fecha = formatearFechaChile(f.fecha_ejecucion) || 'N/A';
+                const fecha = formatearFechaChile(f.fecha_ejecucion) || 'Sin fecha';
 
                 const flecha = evaAnterior == null ? '' : dolor > evaAnterior ? '↑ ' : dolor < evaAnterior ? '↓ ' : '';
                 const prevPillHtml = evaAnterior != null ? `<span class="kc-prev-pill">${flecha}Antes: ${evaAnterior}/10</span>` : '';
 
-                const tieneRespuesta = tieneRespuestaClinica(f);
-                const enVisto = !tieneRespuesta && estaEnVistoKine(f);
-                const fechaResp = formatearFechaChile(f.fecha_respuesta);
+                const auditoria = obtenerAuditoria(f);
+                const gestionado = Boolean(auditoria);
+                const fechaAudit = auditoria?.revisadoEn ? formatearFechaChile(auditoria.revisadoEn) : '';
 
-                const seguimientoHtml = tieneRespuesta
+                const seguimientoHtml = gestionado
                     ? `<div class="inbox-reply-box">
                            <div class="inbox-reply-header">
-                               <span class="inbox-reply-title"><i class='bx bx-message-rounded-check'></i> Tu indicación</span>
-                               ${fechaResp ? `<span class="inbox-reply-date">${escaparHtml(fechaResp)}</span>` : ''}
+                               <span class="inbox-reply-title"><i class='bx bx-check-shield'></i> ${escaparHtml(auditoria.accionLabel || 'Revisado')}</span>
+                               ${fechaAudit ? `<span class="inbox-reply-date">${escaparHtml(fechaAudit)}</span>` : ''}
                            </div>
-                           <div class="inbox-reply-body">${escaparHtml(f.respuesta_kinesiologo)}</div>
+                           <div class="inbox-reply-body">${escaparHtml(auditoria.nota || f.respuesta_kinesiologo || '')}</div>
+                           <div class="kc-audit-meta" style="margin-top:4px;">Registrado por ${escaparHtml(auditoria.revisadoPor || 'Kinesiólogo')}</div>
                        </div>`
                     : `<div class="inbox-status-row">
-                           <span class="kc-status-chip ${enVisto ? 'st-revisado' : 'st-pendiente'}">
-                               <i class='bx ${enVisto ? 'bx-check-double' : 'bx-time-five'}'></i>
-                               ${enVisto ? 'Revisado por kinesiólogo' : 'Pendiente de revisión'}
+                           <span class="kc-status-chip st-pendiente">
+                               <i class='bx bx-time-five'></i>
+                               Pendiente de revisión
                            </span>
                        </div>`;
 
@@ -1054,6 +1294,12 @@
                             <span class="inbox-patient-date"><i class='bx bx-calendar'></i> ${fecha}</span>
                         </div>
 
+                        ${parsed.tieneDetencion ? `
+                            <div class="kc-stop-banner">
+                                <i class='bx bx-stop-circle' style="font-size:1.1rem;"></i>
+                                <span>${escaparHtml(parsed.motivoDetencion || 'Rutina detenida por dolor / alerta clínica')}</span>
+                            </div>` : ''}
+
                         <div class="inbox-metrics-grid">
                             <div class="kc-metric-box ${evaTone}">
                                 <div class="kc-metric-label"><span>Dolor EVA</span>${prevPillHtml}</div>
@@ -1062,12 +1308,12 @@
                             ${parsed.borgDetalle ? `
                                 <div class="kc-metric-box ${parsed.borgValor != null && parsed.borgValor >= 7 ? 'tone-warn' : 'tone-neutral'}">
                                     <div class="kc-metric-label"><span>Esfuerzo Borg</span></div>
-                                    <div class="kc-metric-value">${escaparHtml(parsed.borgDetalle)}</div>
+                                    <div class="kc-metric-value">${escaparHtml(parsed.borgTexto)}</div>
                                 </div>` : ''}
                             <div class="kc-metric-box ${f.completado ? 'tone-ok' : 'tone-danger'}">
                                 <div class="kc-metric-label"><span>Ejecución</span></div>
-                                <div class="kc-metric-value">${f.completado ? '100% Completa' : 'Sesión Incompleta'}</div>
-                                ${seriesNormalizado ? `<div class="kc-metric-sub">Series: ${escaparHtml(seriesNormalizado)}</div>` : ''}
+                                <div class="kc-metric-value">${f.completado ? 'Completa' : 'Detenida / Incompleta'}</div>
+                                ${seriesNormalizado ? `<div class="kc-metric-sub">${escaparHtml(seriesNormalizado)}</div>` : ''}
                             </div>
                         </div>
 
@@ -1077,10 +1323,18 @@
                                 ${ejerciciosPauta.map((nom) => `<span class="kc-ej-chip"><i class='bx bx-dumbbell' style="font-size: 0.8rem; color: #0284c7;"></i>${escaparHtml(nom)}</span>`).join('')}
                             </div>` : ''}
 
-                        ${(parsed.tags.length || parsed.textoLibre) ? `
+                        ${(parsed.sintomas.length || parsed.textoLibre) ? `
                             <div class="inbox-patient-extra">
-                                ${parsed.tags.map((t) => `<span class="kc-symptom-tag"><i class='bx bx-purchase-tag-alt'></i>${escaparHtml(t)}</span>`).join('')}
-                                ${parsed.textoLibre ? `<p class="inbox-patient-quote">"${escaparHtml(parsed.textoLibre)}"</p>` : ''}
+                                ${parsed.sintomas.length ? `
+                                    <div class="kc-symptoms-row">
+                                        <span style="color: var(--gris-500); font-weight: 700; font-size: 0.72rem; text-transform: uppercase;">Síntomas:</span>
+                                        ${parsed.sintomas.map((t) => `<span class="kc-symptom-tag"><i class='bx bx-pulse'></i>${escaparHtml(t)}</span>`).join('')}
+                                    </div>` : ''}
+                                ${parsed.textoLibre ? `
+                                    <div class="inbox-patient-note-box">
+                                        <span class="inbox-patient-note-label">Comentario del paciente</span>
+                                        <p class="inbox-patient-quote">${escaparHtml(parsed.textoLibre)}</p>
+                                    </div>` : ''}
                             </div>` : ''}
                     </div>
 
@@ -1088,19 +1342,13 @@
                         ${seguimientoHtml}
                         <div class="inbox-actions-row">
                             ${f.id != null ? `
-                                <button type="button" class="btn ${tieneRespuesta || enVisto ? 'btn-secondary' : 'btn-primary'} btn-sm"
-                                    data-action="responder" data-id="${escaparHtml(f.id)}">
-                                    <i class='bx ${tieneRespuesta ? 'bx-edit' : 'bx-message-square-add'}'></i>
-                                    ${tieneRespuesta ? 'Editar respuesta' : 'Responder'}
+                                <button type="button" class="btn ${gestionado ? 'btn-secondary' : 'btn-primary'} btn-sm"
+                                    data-action="revisar" data-id="${escaparHtml(f.id)}">
+                                    <i class='bx ${gestionado ? 'bx-edit' : 'bx-check-shield'}'></i>
+                                    ${gestionado ? 'Editar revisión' : 'Registrar revisión'}
                                 </button>
-                                ${!tieneRespuesta ? `
-                                    <button type="button" class="btn btn-secondary btn-sm"
-                                        data-action="${enVisto ? 'pendiente' : 'visto'}" data-id="${escaparHtml(f.id)}">
-                                        <i class='bx ${enVisto ? 'bx-undo' : 'bx-check'}'></i>
-                                        ${enVisto ? 'Pendiente' : 'Revisado'}
-                                    </button>` : ''}
                                 ${pautaId ? `
-                                    <a href="crear_pauta.html?editar=${encodeURIComponent(pautaId)}" class="btn btn-secondary btn-sm" title="Modificar series, repeticiones o ejercicios de esta pauta">
+                                    <a href="crear_pauta.html?editar=${encodeURIComponent(pautaId)}" class="btn btn-secondary btn-sm" title="Ajustar o suspender pauta">
                                         <i class='bx bx-slider-alt'></i> Ajustar pauta
                                     </a>` : ''}
                             ` : ''}
@@ -1147,14 +1395,16 @@
                 )).join('');
         }
 
-        async function cargarTodo() {
+        async function cargarTodo({ silencioso = false } = {}) {
             const loadingFeed = document.getElementById('loading-feedback');
             const listaInbox = document.getElementById('lista-inbox-feedback');
             const noFeed = document.getElementById('no-feedback');
 
-            loadingFeed?.classList.remove('is-hidden');
-            listaInbox?.classList.add('is-hidden');
-            noFeed?.classList.add('is-hidden');
+            if (!silencioso) {
+                loadingFeed?.classList.remove('is-hidden');
+                listaInbox?.classList.add('is-hidden');
+                noFeed?.classList.add('is-hidden');
+            }
 
             try {
                 const [resPacientes, pautas, feeds] = await Promise.all([
@@ -1173,7 +1423,7 @@
                 renderizarTodo();
             } catch (e) {
                 loadingFeed?.classList.add('is-hidden');
-                noFeed?.classList.remove('is-hidden');
+                if (!silencioso) noFeed?.classList.remove('is-hidden');
                 console.error('Error al cargar reportes:', e);
             }
         }
@@ -1198,9 +1448,7 @@
                 const btn = e.target.closest('[data-action]');
                 if (!btn) return;
                 const { action, id } = btn.dataset;
-                if (action === 'responder') abrirModalResponderFeedback(id);
-                else if (action === 'visto') alternarVistoReporte(id, true);
-                else if (action === 'pendiente') alternarVistoReporte(id, false);
+                if (action === 'revisar') abrirModalResponderFeedback(id, 'respondio');
             });
 
             document.getElementById('lista-sugerencias-kine')?.addEventListener('click', (e) => {
@@ -1225,6 +1473,13 @@
             });
 
             cargarTodo();
+
+            setInterval(() => {
+                const modalAbierto = document.getElementById('modal-responder-feedback')?.style.display === 'flex';
+                if (!document.hidden && !modalAbierto) {
+                    cargarTodo({ silencioso: true });
+                }
+            }, POLL_INTERVAL_MS);
         });
     </script>
 </body>
