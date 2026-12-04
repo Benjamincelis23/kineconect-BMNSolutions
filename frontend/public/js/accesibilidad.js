@@ -45,6 +45,47 @@
         });
     }
 
+    function poblarSelectorVoces() {
+        const sel = document.getElementById('sel-voz-a11y');
+        if (!sel) return false;
+
+        if (!('speechSynthesis' in window)) {
+            sel.innerHTML = '<option value="">Lectura por voz no soportada</option>';
+            return true;
+        }
+
+        const voces = obtenerVocesDisponibles();
+        if (voces.length === 0) return false;
+
+        const guardada = cargarPrefs().vozURI || '';
+        sel.innerHTML = `<option value="">Voz predeterminada del sistema</option>` + voces
+            .map((v) => {
+                const esLocal = v.localService ? ' · Local' : '';
+                const selected = v.voiceURI === guardada ? 'selected' : '';
+                return `<option value="${v.voiceURI}" ${selected}>${v.name} (${v.lang})${esLocal}</option>`;
+            })
+            .join('');
+        return true;
+    }
+
+    function inicializarSelectorVoces() {
+        if (!('speechSynthesis' in window)) return;
+        if (poblarSelectorVoces()) return;
+
+        window.speechSynthesis.addEventListener?.('voiceschanged', poblarSelectorVoces);
+        let intentos = 0;
+        const timer = setInterval(() => {
+            intentos++;
+            if (poblarSelectorVoces() || intentos >= 20) {
+                clearInterval(timer);
+                const sel = document.getElementById('sel-voz-a11y');
+                if (sel && sel.options.length <= 1 && sel.textContent.includes('Cargando')) {
+                    sel.innerHTML = '<option value="">Voz predeterminada del navegador</option>';
+                }
+            }
+        }, 250);
+    }
+
     function actualizarEstadoBotonLeer(hablando) {
         const btn = document.getElementById('btn-leer-pantalla-a11y');
         if (!btn) return;
@@ -123,9 +164,10 @@
             const onReady = () => {
                 if (lanzado) return;
                 lanzado = true;
+                poblarSelectorVoces();
                 ejecutarLocucion();
             };
-            window.speechSynthesis.onvoiceschanged = onReady;
+            window.speechSynthesis.addEventListener?.('voiceschanged', onReady, { once: true });
             setTimeout(onReady, 250);
         } else {
             ejecutarLocucion();
@@ -247,65 +289,6 @@
         });
     }
 
-    function poblarVocesTTS() {
-    const selectVoz = document.getElementById('kc-tts-voice');
-    if (!selectVoz || !('speechSynthesis' in window)) return;
-
-    const voices = window.speechSynthesis.getVoices() || [];
-    if (!voices.length) return;
-
-    const vozGuardada = localStorage.getItem('kc_tts_voice_uri') || '';
-    const ordenadas = [...voices].sort((a, b) => {
-        const esA = /^es/i.test(a.lang) ? 0 : 1;
-        const esB = /^es/i.test(b.lang) ? 0 : 1;
-        if (esA !== esB) return esA - esB;
-        return String(a.name).localeCompare(String(b.name));
-    });
-
-    selectVoz.innerHTML = '';
-
-    const optDefault = document.createElement('option');
-    optDefault.value = '';
-    optDefault.textContent = 'Voz predeterminada del sistema';
-    selectVoz.appendChild(optDefault);
-
-    ordenadas.forEach((v) => {
-        const opt = document.createElement('option');
-        opt.value = v.voiceURI;
-        const prefijoEs = /^es/i.test(v.lang) ? '🇪🇸 ' : '';
-        opt.textContent = `${prefijoEs}${v.name} (${v.lang})${v.localService ? ' · Local' : ''}`;
-        if (vozGuardada && v.voiceURI === vozGuardada) {
-            opt.selected = true;
-        }
-        selectVoz.appendChild(opt);
-    });
-}
-
-function inicializarSelectorVoces() {
-    if (!('speechSynthesis' in window)) return;
-    poblarVocesTTS();
-    window.speechSynthesis.onvoiceschanged = () => poblarVocesTTS();
-    setTimeout(poblarVocesTTS, 250);
-    setTimeout(poblarVocesTTS, 900);
-}
-function poblarSelectorVoces() {
-    const sel = document.getElementById('a11y-voz-select') || document.querySelector('[data-a11y-voz]');
-    if (!sel || !('speechSynthesis' in window)) return;
-
-    const cargar = () => {
-        const voces = window.speechSynthesis.getVoices() || [];
-        const vocesEs = voces.filter((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
-        const lista = vocesEs.length ? vocesEs : voces;
-        const guardada = localStorage.getItem('KineConnect_a11y_voz') || '';
-
-        sel.innerHTML = `<option value="">Voz predeterminada del navegador</option>` + lista
-            .map((v) => `<option value="${v.voiceURI}" ${v.voiceURI === guardada ? 'selected' : ''}>${v.name} (${v.lang})</option>`)
-            .join('');
-    };
-
-    cargar();
-    window.speechSynthesis.onvoiceschanged = cargar;
-}
     function crearModalAccesibilidad() {
         if (document.getElementById('modal-accesibilidad-kc')) return;
         inyectarEstilosSwitches();
@@ -457,10 +440,7 @@ function poblarSelectorVoces() {
         `;
 
         document.body.appendChild(modal);
-        poblarSelectorVoces();
-        if ('speechSynthesis' in window) {
-            window.speechSynthesis.addEventListener?.('voiceschanged', poblarSelectorVoces);
-        }
+        inicializarSelectorVoces();
 
         const sincronizarUI = () => {
             const prefs = cargarPrefs();
