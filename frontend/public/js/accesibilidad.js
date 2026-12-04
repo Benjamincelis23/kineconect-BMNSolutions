@@ -10,8 +10,35 @@
         reducirMovimiento: false,
         guiaMultimedia: true,
         lecturaVoz: false,
-        vozURI: '',
+        vozURI: 'perfil:estandar',
     };
+
+    const PERFILES_VOZ_VIRTUALES = [
+        {
+            id: 'perfil:estandar',
+            nombre: 'Voz Clínica Estándar (Equilibrada)',
+            rate: 0.96,
+            pitch: 1.0,
+        },
+        {
+            id: 'perfil:pausada',
+            nombre: 'Voz Pausada / Adulto Mayor (Lenta y clara)',
+            rate: 0.80,
+            pitch: 0.95,
+        },
+        {
+            id: 'perfil:aguda',
+            nombre: 'Voz Aguda / Clara (Tono alto)',
+            rate: 1.0,
+            pitch: 1.18,
+        },
+        {
+            id: 'perfil:grave',
+            nombre: 'Voz Grave / Serena (Tono bajo)',
+            rate: 0.94,
+            pitch: 0.80,
+        },
+    ];
 
     const cargarPrefs = () => {
         try {
@@ -54,36 +81,46 @@
             return true;
         }
 
-        const voces = obtenerVocesDisponibles();
-        if (voces.length === 0) return false;
+        const guardada = cargarPrefs().vozURI || 'perfil:estandar';
+        const vocesSistema = obtenerVocesDisponibles();
 
-        const guardada = cargarPrefs().vozURI || '';
-        sel.innerHTML = `<option value="">Voz predeterminada del sistema</option>` + voces
-            .map((v) => {
-                const esLocal = v.localService ? ' · Local' : '';
-                const selected = v.voiceURI === guardada ? 'selected' : '';
-                return `<option value="${v.voiceURI}" ${selected}>${v.name} (${v.lang})${esLocal}</option>`;
-            })
-            .join('');
-        return true;
+        const grupoPerfiles = `
+            <optgroup label="Perfiles de Voz KineConnect">
+                ${PERFILES_VOZ_VIRTUALES.map((p) => {
+                    const selected = p.id === guardada ? 'selected' : '';
+                    return `<option value="${p.id}" ${selected}>${p.nombre}</option>`;
+                }).join('')}
+            </optgroup>
+        `;
+
+        const grupoSistema = vocesSistema.length > 0
+            ? `
+                <optgroup label="Voces del Sistema / Navegador">
+                    ${vocesSistema.map((v) => {
+                        const esLocal = v.localService ? ' · Local' : '';
+                        const selected = v.voiceURI === guardada ? 'selected' : '';
+                        return `<option value="${v.voiceURI}" ${selected}>${v.name} (${v.lang})${esLocal}</option>`;
+                    }).join('')}
+                </optgroup>
+            `
+            : '';
+
+        sel.innerHTML = grupoPerfiles + grupoSistema;
+        return vocesSistema.length > 0;
     }
 
     function inicializarSelectorVoces() {
         if (!('speechSynthesis' in window)) return;
-        if (poblarSelectorVoces()) return;
+        poblarSelectorVoces();
 
         window.speechSynthesis.addEventListener?.('voiceschanged', poblarSelectorVoces);
         let intentos = 0;
         const timer = setInterval(() => {
             intentos++;
-            if (poblarSelectorVoces() || intentos >= 20) {
+            if (poblarSelectorVoces() || intentos >= 15) {
                 clearInterval(timer);
-                const sel = document.getElementById('sel-voz-a11y');
-                if (sel && sel.options.length <= 1 && sel.textContent.includes('Cargando')) {
-                    sel.innerHTML = '<option value="">Voz predeterminada del navegador</option>';
-                }
             }
-        }, 250);
+        }, 300);
     }
 
     function actualizarEstadoBotonLeer(hablando) {
@@ -124,11 +161,17 @@
 
                 const prefs = cargarPrefs();
                 const voces = obtenerVocesDisponibles();
-                const vozElegida =
-                    voces.find((v) => v.voiceURI === prefs.vozURI) ||
+                const seleccion = String(prefs.vozURI || 'perfil:estandar');
+                const perfilVirtual = PERFILES_VOZ_VIRTUALES.find((p) => p.id === seleccion);
+
+                const vozBaseEspanol =
                     voces.find((v) => /es(-|_)?(CL|MX|AR|ES|US)?/i.test(v.lang)) ||
                     voces[0] ||
                     null;
+
+                const vozElegida = perfilVirtual
+                    ? vozBaseEspanol
+                    : (voces.find((v) => v.voiceURI === seleccion) || vozBaseEspanol);
 
                 const utter = new SpeechSynthesisUtterance(limpio.slice(0, 1400));
                 if (vozElegida) {
@@ -137,8 +180,9 @@
                 } else {
                     utter.lang = 'es-CL';
                 }
-                utter.rate = 0.96;
-                utter.pitch = 1;
+
+                utter.rate = perfilVirtual ? perfilVirtual.rate : 0.96;
+                utter.pitch = perfilVirtual ? perfilVirtual.pitch : 1.0;
                 utter.volume = 1;
 
                 utter.onstart = () => actualizarEstadoBotonLeer(true);
@@ -389,7 +433,7 @@
                                 Tipo de voz:
                             </label>
                             <select id="sel-voz-a11y" class="form-control" style="max-width: 310px; padding: 5px 10px; font-size: 0.8rem; border-radius: 8px;">
-                                <option value="">Cargando voces disponibles...</option>
+                                <option value="perfil:estandar">Voz Clínica Estándar (Equilibrada)</option>
                             </select>
                         </div>
                     </div>
@@ -490,9 +534,14 @@
 
         document.getElementById('sel-voz-a11y').addEventListener('change', (e) => {
             const vozURI = e.target.value;
+            const perfil = PERFILES_VOZ_VIRTUALES.find((p) => p.id === vozURI);
             const nuevas = { ...cargarPrefs(), vozURI };
             guardarPrefs(nuevas);
-            hablarTextoWeb('Voz de lectura actualizada en KineConnect.');
+            hablarTextoWeb(
+                perfil
+                    ? `Perfil activado: ${perfil.nombre}.`
+                    : 'Voz de lectura actualizada en KineConnect.'
+            );
         });
 
         document.getElementById('chk-a11y-contraste').addEventListener('change', (e) => actualizar({ altoContraste: e.target.checked }));
