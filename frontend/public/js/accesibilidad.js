@@ -10,33 +10,37 @@
         reducirMovimiento: false,
         guiaMultimedia: true,
         lecturaVoz: false,
-        vozURI: 'perfil:estandar',
+        vozURI: 'perfil:femenina',
     };
 
-    const PERFILES_VOZ_VIRTUALES = [
+    const PERFILES_VOZ_CLINICOS = [
         {
-            id: 'perfil:estandar',
-            nombre: 'Voz Clínica Estándar (Equilibrada)',
+            id: 'perfil:femenina',
+            nombre: 'Voz Clínica Femenina (Clara)',
+            preferenciaGenero: 'femenina',
+            rate: 0.96,
+            pitch: 1.0,
+        },
+        {
+            id: 'perfil:masculina',
+            nombre: 'Voz Clínica Masculina (Serena)',
+            preferenciaGenero: 'masculina',
             rate: 0.96,
             pitch: 1.0,
         },
         {
             id: 'perfil:pausada',
-            nombre: 'Voz Pausada / Adulto Mayor (Lenta y clara)',
+            nombre: 'Voz Pausada / Adulto Mayor (Lenta y nítida)',
+            preferenciaGenero: 'femenina_pausada',
             rate: 0.80,
-            pitch: 0.95,
+            pitch: 1.0,
         },
         {
-            id: 'perfil:aguda',
-            nombre: 'Voz Aguda / Clara (Tono alto)',
-            rate: 1.0,
-            pitch: 1.18,
-        },
-        {
-            id: 'perfil:grave',
-            nombre: 'Voz Grave / Serena (Tono bajo)',
-            rate: 0.94,
-            pitch: 0.80,
+            id: 'perfil:agil',
+            nombre: 'Voz Ágil / Resumen Rápido (1.15x)',
+            preferenciaGenero: 'masculina_agil',
+            rate: 1.15,
+            pitch: 1.0,
         },
     ];
 
@@ -72,6 +76,31 @@
         });
     }
 
+    function resolverVozParaPerfil(perfil, voces) {
+        if (!voces || voces.length === 0) return null;
+
+        const esFemenina = (v) => /Sabina|Laura|Helena|Catalina|Dalia|Paloma|Monica|Paulina|Elvira|Ximena|Camila|Salome|Sofía|Sofia|Female|Mujer/i.test(v.name);
+        const esMasculina = (v) => /Raul|Pablo|Lorenzo|Jorge|Alvaro|Tomas|Alonso|Dario|Sebas|Emilio|Male|Hombre/i.test(v.name);
+
+        const femeninas = voces.filter(esFemenina);
+        const masculinas = voces.filter(esMasculina);
+
+        if (perfil.preferenciaGenero === 'femenina') {
+            return femeninas[0] || voces[0];
+        }
+        if (perfil.preferenciaGenero === 'masculina') {
+            return masculinas[0] || voces.find((v) => !esFemenina(v)) || voces[0];
+        }
+        if (perfil.preferenciaGenero === 'femenina_pausada') {
+            // Intenta usar una segunda voz femenina distinta (ej. Helena o Laura si Sabina es la primera)
+            return femeninas[1] || femeninas[0] || voces[0];
+        }
+        if (perfil.preferenciaGenero === 'masculina_agil') {
+            return masculinas[1] || masculinas[0] || voces[voces.length - 1] || voces[0];
+        }
+        return voces[0];
+    }
+
     function poblarSelectorVoces() {
         const sel = document.getElementById('sel-voz-a11y');
         if (!sel) return false;
@@ -81,21 +110,27 @@
             return true;
         }
 
-        const guardada = cargarPrefs().vozURI || 'perfil:estandar';
+        let guardada = cargarPrefs().vozURI || 'perfil:femenina';
+        // Migrar ids antiguos si quedaron guardados en localStorage
+        if (guardada === 'perfil:estandar' || guardada === 'perfil:aguda') guardada = 'perfil:femenina';
+        if (guardada === 'perfil:grave') guardada = 'perfil:masculina';
+
         const vocesSistema = obtenerVocesDisponibles();
 
         const grupoPerfiles = `
-            <optgroup label="Perfiles de Voz KineConnect">
-                ${PERFILES_VOZ_VIRTUALES.map((p) => {
+            <optgroup label="Perfiles Clínicos KineConnect">
+                ${PERFILES_VOZ_CLINICOS.map((p) => {
+                    const vozMapeada = resolverVozParaPerfil(p, vocesSistema);
+                    const sufijo = vozMapeada ? ` · ${vozMapeada.name.replace(/^Microsoft\s+|\s+-\s+Spanish.*$/gi, '')}` : '';
                     const selected = p.id === guardada ? 'selected' : '';
-                    return `<option value="${p.id}" ${selected}>${p.nombre}</option>`;
+                    return `<option value="${p.id}" ${selected}>${p.nombre}${sufijo}</option>`;
                 }).join('')}
             </optgroup>
         `;
 
         const grupoSistema = vocesSistema.length > 0
             ? `
-                <optgroup label="Voces del Sistema / Navegador">
+                <optgroup label="Voces Directas del Sistema / Navegador">
                     ${vocesSistema.map((v) => {
                         const esLocal = v.localService ? ' · Local' : '';
                         const selected = v.voiceURI === guardada ? 'selected' : '';
@@ -161,17 +196,15 @@
 
                 const prefs = cargarPrefs();
                 const voces = obtenerVocesDisponibles();
-                const seleccion = String(prefs.vozURI || 'perfil:estandar');
-                const perfilVirtual = PERFILES_VOZ_VIRTUALES.find((p) => p.id === seleccion);
+                let seleccion = String(prefs.vozURI || 'perfil:femenina');
+                if (seleccion === 'perfil:estandar' || seleccion === 'perfil:aguda') seleccion = 'perfil:femenina';
+                if (seleccion === 'perfil:grave') seleccion = 'perfil:masculina';
 
-                const vozBaseEspanol =
-                    voces.find((v) => /es(-|_)?(CL|MX|AR|ES|US)?/i.test(v.lang)) ||
-                    voces[0] ||
-                    null;
+                const perfilClinico = PERFILES_VOZ_CLINICOS.find((p) => p.id === seleccion);
 
-                const vozElegida = perfilVirtual
-                    ? vozBaseEspanol
-                    : (voces.find((v) => v.voiceURI === seleccion) || vozBaseEspanol);
+                const vozElegida = perfilClinico
+                    ? resolverVozParaPerfil(perfilClinico, voces)
+                    : (voces.find((v) => v.voiceURI === seleccion) || voces[0] || null);
 
                 const utter = new SpeechSynthesisUtterance(limpio.slice(0, 1400));
                 if (vozElegida) {
@@ -181,8 +214,8 @@
                     utter.lang = 'es-CL';
                 }
 
-                utter.rate = perfilVirtual ? perfilVirtual.rate : 0.96;
-                utter.pitch = perfilVirtual ? perfilVirtual.pitch : 1.0;
+                utter.rate = perfilClinico ? perfilClinico.rate : 0.96;
+                utter.pitch = perfilClinico ? perfilClinico.pitch : 1.0;
                 utter.volume = 1;
 
                 utter.onstart = () => actualizarEstadoBotonLeer(true);
@@ -433,7 +466,7 @@
                                 Tipo de voz:
                             </label>
                             <select id="sel-voz-a11y" class="form-control" style="max-width: 310px; padding: 5px 10px; font-size: 0.8rem; border-radius: 8px;">
-                                <option value="perfil:estandar">Voz Clínica Estándar (Equilibrada)</option>
+                                <option value="perfil:femenina">Voz Clínica Femenina (Clara)</option>
                             </select>
                         </div>
                     </div>
@@ -534,7 +567,7 @@
 
         document.getElementById('sel-voz-a11y').addEventListener('change', (e) => {
             const vozURI = e.target.value;
-            const perfil = PERFILES_VOZ_VIRTUALES.find((p) => p.id === vozURI);
+            const perfil = PERFILES_VOZ_CLINICOS.find((p) => p.id === vozURI);
             const nuevas = { ...cargarPrefs(), vozURI };
             guardarPrefs(nuevas);
             hablarTextoWeb(
