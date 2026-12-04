@@ -288,7 +288,24 @@ function inicializarSelectorVoces() {
     setTimeout(poblarVocesTTS, 250);
     setTimeout(poblarVocesTTS, 900);
 }
+function poblarSelectorVoces() {
+    const sel = document.getElementById('a11y-voz-select') || document.querySelector('[data-a11y-voz]');
+    if (!sel || !('speechSynthesis' in window)) return;
 
+    const cargar = () => {
+        const voces = window.speechSynthesis.getVoices() || [];
+        const vocesEs = voces.filter((v) => v.lang && v.lang.toLowerCase().startsWith('es'));
+        const lista = vocesEs.length ? vocesEs : voces;
+        const guardada = localStorage.getItem('KineConnect_a11y_voz') || '';
+
+        sel.innerHTML = `<option value="">Voz predeterminada del navegador</option>` + lista
+            .map((v) => `<option value="${v.voiceURI}" ${v.voiceURI === guardada ? 'selected' : ''}>${v.name} (${v.lang})</option>`)
+            .join('');
+    };
+
+    cargar();
+    window.speechSynthesis.onvoiceschanged = cargar;
+}
     function crearModalAccesibilidad() {
         if (document.getElementById('modal-accesibilidad-kc')) return;
         inyectarEstilosSwitches();

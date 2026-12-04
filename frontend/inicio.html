@@ -89,7 +89,7 @@
         }
 
         .kpi-card.filtro-activo {
-            outline: 2px solid #f59e0b;
+            outline: 2px solid #ef4444;
         }
 
         .kpi-icon-box {
@@ -259,10 +259,10 @@
                     </a>
 
                     <div id="card-kpi-abandono" class="card kpi-card clickable" role="button" tabindex="0"
-                        aria-label="Filtrar pacientes con riesgo de inactividad mayor a 3 días"
+                        aria-label="Filtrar pacientes con incumplimiento de frecuencia prescrita"
                         onclick="toggleFiltroInactivosDashboard()"
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleFiltroInactivosDashboard();}"
-                        title="Haz clic para filtrar en la lista inferior quiénes son los pacientes inactivos"
+                        title="Haz clic para filtrar pacientes que superaron la ventana de su frecuencia prescrita"
                         style="border-top-color: #f59e0b;">
                         <div id="icon-kpi-abandono" class="kpi-icon-box"
                             style="background: rgba(245, 158, 11, 0.14); color: #f59e0b;">
@@ -270,7 +270,7 @@
                         </div>
                         <div>
                             <span style="display: block; font-size: 0.76rem; font-weight: 600; color: var(--gris-600);">
-                                Riesgo Inactividad (&gt;3d)
+                                Incumplimiento Frecuencia
                             </span>
                             <strong id="kpi-abandono" style="font-size: 1.4rem; color: var(--azul-900);">—</strong>
                         </div>
@@ -407,7 +407,7 @@
                                 <button type="button" id="btn-filtrar-inactivos-lista" class="btn btn-secondary btn-sm"
                                     onclick="toggleFiltroInactivosDashboard()"
                                     style="font-size: 0.74rem; padding: 4px 9px;">
-                                    Solo inactivos (&gt;3d)
+                                    Solo incumplimiento
                                 </button>
                                 <a href="pacientes.html"
                                     style="font-size: 0.82rem; font-weight: 700; color: #2563eb; text-decoration: none;">
@@ -493,13 +493,47 @@
             soloInactivos: false,
             feedbackSeleccionado: null,
         };
-function limpiarTextoSinCorchetes(raw) {
-    if (!raw) return '';
-    return String(raw)
-        .replace(/\[([^\]]+)\]/g, '$1')
-        .replace(/\s{2,}/g, ' ')
-        .trim();
-}
+
+        function evaluarCumplimientoPaciente(paciente, pautasPaciente, ultimoReporte) {
+            const pautasActivas = (pautasPaciente || []).filter((p) => p.activa !== false && p.activo !== false);
+            if (pautasActivas.length === 0) {
+                return { incumple: false, diasAtraso: 0, diasTranscurridos: null, ventanaDias: null, estado: 'SIN_PAUTA' };
+            }
+
+            // Calcula ventana permitida según la frecuencia semanal (ej: 2x/sem -> c/4 días; 3x/sem -> c/3 días)
+            const freq = Math.max(...pautasActivas.map((p) => Number(p.frecuencia_semanal || p.frecuencia || 3)));
+            const ventanaDias = Math.max(2, Math.ceil(7 / Math.max(1, freq)));
+
+            const fechaRef = ultimoReporte?.fecha_ejecucion
+                || ultimoReporte?.fecha
+                || ultimoReporte?.created_at
+                || pautasActivas[0]?.fecha_inicio
+                || pautasActivas[0]?.creado_en
+                || pautasActivas[0]?.created_at;
+
+            if (!fechaRef) {
+                return { incumple: false, diasAtraso: 0, diasTranscurridos: null, ventanaDias, estado: 'PENDIENTE' };
+            }
+
+            const diasTranscurridos = Math.max(0, Math.floor((Date.now() - new Date(fechaRef).getTime()) / (1000 * 60 * 60 * 24)));
+            const diasAtraso = Math.max(0, diasTranscurridos - ventanaDias);
+
+            return {
+                incumple: diasAtraso > 0,
+                diasAtraso,
+                diasTranscurridos,
+                ventanaDias,
+                estado: diasAtraso > 0 ? 'INCUMPLE' : 'AL_DIA',
+            };
+        }
+
+        function limpiarTextoSinCorchetes(raw) {
+            if (!raw) return '';
+            return String(raw)
+                .replace(/\[([^\]]+)\]/g, '$1')
+                .replace(/\s{2,}/g, ' ')
+                .trim();
+        }
 
         const obtenerVistosKine = () => {
             try { return JSON.parse(localStorage.getItem(STORAGE_VISTOS_KINE) || '{}'); }
@@ -540,12 +574,6 @@ function limpiarTextoSinCorchetes(raw) {
                 : d.toLocaleDateString('es-CL', { timeZone: 'America/Santiago', day: '2-digit', month: '2-digit' });
         };
 
-        const diasDesde = (isoStr) => {
-            if (!isoStr) return null;
-            const d = new Date(isoStr);
-            return Number.isNaN(d.getTime()) ? null : Math.floor((Date.now() - d.getTime()) / (1000 * 60 * 60 * 24));
-        };
-
         const claseBadgeEva = (dolor) => (dolor >= 6 ? 'badge-alerta' : dolor >= 4 ? 'badge-eva-moderado' : 'badge-ok');
         const colorBarraEva = (dolor) => (dolor >= 6 ? '#ef4444' : dolor >= 4 ? '#f59e0b' : '#10b981');
 
@@ -561,11 +589,9 @@ function limpiarTextoSinCorchetes(raw) {
         }
 
         function parsearComentarioApp(raw) {
-            let texto = String(raw || '').trim();
+            const texto = String(raw || '').trim();
             let borgTexto = '';
             const restantes = [];
-            let textoLibre = '';
-            textoLibre = textoLibre.replace(/\[([^\]]+)\]/g, '$1').replace(/\s{2,}/g, ' ').trim();
 
             for (const parte of texto.split('|').map((p) => p.trim()).filter(Boolean)) {
                 if (/^Series:/i.test(parte)) continue;
@@ -573,13 +599,8 @@ function limpiarTextoSinCorchetes(raw) {
                 else restantes.push(parte);
             }
 
-            texto = restantes.join(' | ').trim();
-            if (texto.startsWith('[')) {
-                const finTag = texto.indexOf(']');
-                if (finTag !== -1) texto = texto.slice(finTag + 1).trim();
-            }
-
-            return { borgTexto, textoLibre: texto };
+            const textoLibre = limpiarTextoSinCorchetes(restantes.join(' | '));
+            return { borgTexto, textoLibre };
         }
 
         function marcarReporteVistoDesdeInicio(feedbackId) {
@@ -596,7 +617,7 @@ function limpiarTextoSinCorchetes(raw) {
             const btnFiltro = document.getElementById('btn-filtrar-inactivos-lista');
             if (btnFiltro) {
                 btnFiltro.className = state.soloInactivos ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
-                btnFiltro.textContent = state.soloInactivos ? 'Mostrando inactivos' : 'Solo inactivos (>3d)';
+                btnFiltro.textContent = state.soloInactivos ? 'Mostrando incumplimiento' : 'Solo incumplimiento';
             }
             renderizarListaPacientesDashboard();
         }
@@ -611,38 +632,38 @@ function limpiarTextoSinCorchetes(raw) {
             }
 
             const lista = state.soloInactivos
-                ? state.pacientes.filter((p) => Boolean(state.infoPorPaciente[String(extraerUserId(p))]?.inactivo))
+                ? state.pacientes.filter((p) => Boolean(state.infoPorPaciente[String(extraerUserId(p))]?.incumple))
                 : [...state.pacientes];
 
             if (lista.length === 0) {
-                contPacientes.innerHTML = `<p style="margin: 0; font-size: 0.85rem; color: var(--gris-500);">No hay pacientes con más de 3 días sin actividad.</p>`;
+                contPacientes.innerHTML = `<p style="margin: 0; font-size: 0.85rem; color: var(--gris-500);">Todos los pacientes con pauta están al día con su frecuencia.</p>`;
                 return;
             }
 
             const ordenados = lista.sort((a, b) => {
                 const infoA = state.infoPorPaciente[String(extraerUserId(a))] || {};
                 const infoB = state.infoPorPaciente[String(extraerUserId(b))] || {};
-                const scoreA = (infoA.inactivo ? 30 : 0) + (infoA.ultimoEva >= 6 ? 15 : 0) + (infoA.pautasActivas > 0 ? 1 : 0);
-                const scoreB = (infoB.inactivo ? 30 : 0) + (infoB.ultimoEva >= 6 ? 15 : 0) + (infoB.pautasActivas > 0 ? 1 : 0);
+                const scoreA = (infoA.incumple ? 40 + (infoA.diasAtraso || 0) * 2 : 0) + (infoA.ultimoEva >= 6 ? 15 : 0) + (infoA.pautasActivas > 0 ? 1 : 0);
+                const scoreB = (infoB.incumple ? 40 + (infoB.diasAtraso || 0) * 2 : 0) + (infoB.ultimoEva >= 6 ? 15 : 0) + (infoB.pautasActivas > 0 ? 1 : 0);
                 return scoreB - scoreA;
             });
 
             contPacientes.innerHTML = ordenados.map((p) => {
                 const userId = extraerUserId(p);
                 const info = state.infoPorPaciente[String(userId)] || {};
+                const comp = info.cumplimiento || {};
                 const nombre = api.capitalizar(p.nombre_completo || (p.user && typeof p.user === 'object' ? `${p.user.first_name} ${p.user.last_name}`.trim() : '') || 'Paciente');
                 const rut = api.formatearRut(p.rut, 'Sin RUT');
 
                 let badgesEstado = '';
-                if (info.inactivo) {
-                    const diasTxt = info.diasSinActividad != null ? `Inactivo ${info.diasSinActividad}d` : 'Inactivo >3d';
-                    badgesEstado += `<span class="badge badge-eva-moderado" style="font-size: 0.68rem;">${diasTxt}</span>`;
+                if (comp.incumple) {
+                    badgesEstado += `<span class="badge badge-alerta" style="font-size: 0.68rem;" title="Meta: entrenar cada ${comp.ventanaDias} días">INCUMPLE +${comp.diasAtraso}d (c/${comp.ventanaDias}d)</span>`;
                 }
                 if (info.ultimoEva != null) {
                     badgesEstado += `<span class="badge ${claseBadgeEva(info.ultimoEva)}" style="font-size: 0.68rem;">EVA ${info.ultimoEva}/10</span>`;
                 }
                 if (!badgesEstado) {
-                    badgesEstado = `<span class="badge badge-neutro" style="font-size: 0.68rem;">${info.pautasActivas > 0 ? 'Sin reportes aún' : 'Sin pauta'}</span>`;
+                    badgesEstado = `<span class="badge badge-neutro" style="font-size: 0.68rem;">${info.pautasActivas > 0 ? `Al día (c/${comp.ventanaDias || 3}d)` : 'Sin pauta'}</span>`;
                 }
 
                 return `
@@ -702,9 +723,6 @@ function limpiarTextoSinCorchetes(raw) {
                 const pautaId = extraerPautaId(item);
                 const pautaTitulo = item.pauta_titulo || state.mapaPautas[pautaId]?.titulo || `Pauta #${pautaId || ''}`;
                 const parsed = parsearComentarioApp(item.comentario);
-                if (parsed && parsed.textoLibre) {
-    parsed.textoLibre = parsed.textoLibre.replace(/\[([^\]]+)\]/g, '$1').trim();
-}
 
                 return `
                     <div class="bandeja-item">
@@ -906,48 +924,46 @@ function limpiarTextoSinCorchetes(raw) {
             }
 
             const infoPorPaciente = {};
-            const idsInactivosApi = new Set((resumen?.pacientes_inactivos || []).map((x) => String(x.user_id || x.id)));
-            let inactivosCount = 0;
+            let incumplimientosCount = 0;
 
             for (const p of pacientes) {
                 const uid = String(extraerUserId(p));
-                const pautasPac = pautasActivas.filter((pt) => {
-                    const pidPac = typeof pt.paciente === 'object' && pt.paciente !== null ? pt.paciente.id : pt.paciente;
-                    return String(pidPac) === uid || String(pt.paciente_user_id) === uid;
-                });
+                const pautasPac = pautasActivas
+                    .filter((pt) => {
+                        const pidPac = typeof pt.paciente === 'object' && pt.paciente !== null ? pt.paciente.id : pt.paciente;
+                        return String(pidPac) === uid || String(pt.paciente_user_id) === uid;
+                    })
+                    .sort((a, b) => new Date(b.creado_en || 0).getTime() - new Date(a.creado_en || 0).getTime());
+
                 const idsPautas = new Set(pautasPac.map((pt) => String(pt.id)));
                 const feedsPac = reportes
                     .filter((f) => idsPautas.has(String(extraerPautaId(f))))
                     .sort((a, b) => new Date(b.fecha_ejecucion || 0).getTime() - new Date(a.fecha_ejecucion || 0).getTime());
 
-                let inactivo = idsInactivosApi.has(uid);
-                let diasSinActividad = null;
-                if (pautasPac.length > 0) {
-                    const fechaRef = feedsPac.length > 0
-                        ? feedsPac[0].fecha_ejecucion
-                        : pautasPac.sort((a, b) => new Date(b.creado_en || 0).getTime() - new Date(a.creado_en || 0).getTime())[0]?.creado_en;
-                    diasSinActividad = diasDesde(fechaRef);
-                    if (diasSinActividad !== null && diasSinActividad > 3) inactivo = true;
-                }
-                if (inactivo) inactivosCount++;
+                const ultimoReporte = feedsPac.length > 0 ? feedsPac[0] : null;
+                const cumplimiento = evaluarCumplimientoPaciente(p, pautasPac, ultimoReporte);
+
+                if (cumplimiento.incumple) incumplimientosCount++;
 
                 infoPorPaciente[uid] = {
                     pautasActivas: pautasPac.length,
-                    ultimoEva: feedsPac.length > 0 ? evaDe(feedsPac[0]) : null,
-                    inactivo,
-                    diasSinActividad,
+                    ultimoEva: ultimoReporte ? evaDe(ultimoReporte) : null,
+                    incumple: cumplimiento.incumple,
+                    diasAtraso: cumplimiento.diasAtraso,
+                    diasSinActividad: cumplimiento.diasTranscurridos,
+                    cumplimiento,
                 };
             }
 
             state.infoPorPaciente = infoPorPaciente;
 
             document.getElementById('kpi-pacientes').textContent = resumen?.kpis?.pacientes_activos ?? pacientes.length;
-            document.getElementById('kpi-abandono').textContent = inactivosCount;
+            document.getElementById('kpi-abandono').textContent = incumplimientosCount;
             aplicarEstiloKpi(
                 'card-kpi-abandono',
                 'icon-kpi-abandono',
-                inactivosCount > 0 ? '#f59e0b' : '#10b981',
-                inactivosCount > 0 ? 'bx-time-five' : 'bx-check-circle'
+                incumplimientosCount > 0 ? '#ef4444' : '#10b981',
+                incumplimientosCount > 0 ? 'bx-time-five' : 'bx-check-circle'
             );
 
             renderizarBandejaPrioritaria();
