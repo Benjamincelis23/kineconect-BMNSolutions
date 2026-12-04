@@ -42,8 +42,10 @@
             transition: background 0.15s ease, border-color 0.15s ease;
         }
 
-        .seccion-header-acordeon:hover {
+        .seccion-header-acordeon:hover,
+        .seccion-header-acordeon:focus-visible {
             border-color: #0284c7;
+            outline: none;
         }
 
         [data-theme="dark"] .seccion-header-acordeon {
@@ -408,6 +410,12 @@
             return html;
         }
 
+        function sincronizarScrollModal() {
+            const videoOpen = document.getElementById('modal-video-ejercicio')?.style.display === 'flex';
+            const infoOpen = document.getElementById('modal-info-ejercicio')?.style.display === 'flex';
+            document.body.style.overflow = (videoOpen || infoOpen) ? 'hidden' : '';
+        }
+
         function abrirModalInfo(index) {
             const item = state.renderizados[index];
             if (!item) return;
@@ -422,9 +430,13 @@
             `;
             document.getElementById('modal-info-contenido').innerHTML = formatearDescripcionClinica(item.descripcion);
             document.getElementById('modal-info-ejercicio').style.display = 'flex';
+            sincronizarScrollModal();
         }
 
-        const cerrarModalInfo = () => { document.getElementById('modal-info-ejercicio').style.display = 'none'; };
+        function cerrarModalInfo() {
+            document.getElementById('modal-info-ejercicio').style.display = 'none';
+            sincronizarScrollModal();
+        }
 
         function abrirModalVideo(titulo, url) {
             if (!url) return;
@@ -437,6 +449,7 @@
             videoEl.src = url;
             videoEl.load();
             modal.style.display = 'flex';
+            sincronizarScrollModal();
             videoEl.play().catch(() => { });
         }
 
@@ -447,6 +460,7 @@
             videoEl.removeAttribute('src');
             videoEl.load();
             modal.style.display = 'none';
+            sincronizarScrollModal();
         }
 
         const ordenarEjercicios = (lista, priorizarVideo = false) => [...lista].sort((a, b) => {
@@ -461,6 +475,9 @@
             const nombre = item.nombre || item.titulo || 'Ejercicio Sin Nombre';
             const zona = item.zona_cuerpo || item.zona_corporal || item.grupo_muscular || 'General';
             const videoUrl = resolverUrlVideo(item);
+            const hrefPrescribir = item?.id != null
+                ? `crear_pauta.html?ejercicio=${encodeURIComponent(item.id)}`
+                : 'crear_pauta.html';
 
             const areas = [...obtenerAreasEjercicio(item)].sort((a, b) => a.localeCompare(b, 'es'));
             if (state.area !== 'todos') {
@@ -510,7 +527,7 @@
                         </button>
                         ${videoUrl ? `<button type="button" class="btn btn-secondary btn-sm" data-accion="video" data-idx="${indexGlobal}"><i class='bx bx-play-circle'></i> Ver Video</button>` : ''}
                     </div>
-                    <a href="crear_pauta.html" class="btn btn-secondary btn-sm btn-prescribir-card">
+                    <a href="${escaparHtml(hrefPrescribir)}" class="btn btn-secondary btn-sm btn-prescribir-card">
                         <i class='bx bx-plus-circle'></i> Prescribir
                     </a>
                 </div>
@@ -535,7 +552,6 @@
                 let siguienteUrl = respuesta?.next;
                 let guard = 0;
 
-                // Recorre paginación DRF si el catálogo excede una página
                 while (siguienteUrl && guard < 10 && typeof api.request === 'function') {
                     guard++;
                     try {
@@ -599,6 +615,9 @@
 
                 const header = document.createElement('div');
                 header.className = 'seccion-header-acordeon';
+                header.setAttribute('role', 'button');
+                header.setAttribute('tabindex', '0');
+                header.setAttribute('aria-expanded', String(!state.contraidas));
                 header.innerHTML = `
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <i class='bx ${state.contraidas ? 'bx-chevron-right' : 'bx-chevron-down'} icono-acordeon' style="font-size: 1.2rem; color: var(--azul-900);"></i>
@@ -734,6 +753,16 @@
             renderizarCatalogo(filtradosFinal);
         }
 
+        function alternarHeaderAcordeon(header) {
+            const grid = header.nextElementSibling;
+            const icono = header.querySelector('.icono-acordeon');
+            if (!grid) return;
+            const oculto = grid.style.display === 'none';
+            grid.style.display = oculto ? 'grid' : 'none';
+            header.setAttribute('aria-expanded', String(oculto));
+            if (icono) icono.className = oculto ? 'bx bx-chevron-down icono-acordeon' : 'bx bx-chevron-right icono-acordeon';
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof api !== 'undefined' && !api.isAuthenticated()) {
                 window.location.href = 'index.html';
@@ -804,6 +833,9 @@
                 document.querySelectorAll('.seccion-zona-grid').forEach((grid) => {
                     grid.style.display = state.contraidas ? 'none' : 'grid';
                 });
+                document.querySelectorAll('.seccion-header-acordeon').forEach((hdr) => {
+                    hdr.setAttribute('aria-expanded', String(!state.contraidas));
+                });
                 document.querySelectorAll('.icono-acordeon').forEach((icono) => {
                     icono.className = state.contraidas ? 'bx bx-chevron-right icono-acordeon' : 'bx bx-chevron-down icono-acordeon';
                 });
@@ -812,16 +844,11 @@
                     : "<i class='bx bx-collapse-vertical'></i> Contraer secciones";
             });
 
-            document.getElementById('grid-catalogo-ejercicios')?.addEventListener('click', (e) => {
+            const gridCatalogo = document.getElementById('grid-catalogo-ejercicios');
+            gridCatalogo?.addEventListener('click', (e) => {
                 const header = e.target.closest('.seccion-header-acordeon');
                 if (header) {
-                    const grid = header.nextElementSibling;
-                    const icono = header.querySelector('.icono-acordeon');
-                    if (grid) {
-                        const oculto = grid.style.display === 'none';
-                        grid.style.display = oculto ? 'grid' : 'none';
-                        if (icono) icono.className = oculto ? 'bx bx-chevron-down icono-acordeon' : 'bx bx-chevron-right icono-acordeon';
-                    }
+                    alternarHeaderAcordeon(header);
                     return;
                 }
 
@@ -842,6 +869,16 @@
                 }
             });
 
+            gridCatalogo?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    const header = e.target.closest('.seccion-header-acordeon');
+                    if (header) {
+                        e.preventDefault();
+                        alternarHeaderAcordeon(header);
+                    }
+                }
+            });
+
             document.getElementById('modal-video-ejercicio')?.addEventListener('click', (e) => {
                 if (e.target === e.currentTarget) cerrarModalVideo();
             });
@@ -850,8 +887,18 @@
             });
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
-                    cerrarModalInfo();
-                    cerrarModalVideo();
+                    const videoOpen = document.getElementById('modal-video-ejercicio')?.style.display === 'flex';
+                    const infoOpen = document.getElementById('modal-info-ejercicio')?.style.display === 'flex';
+                    if (videoOpen || infoOpen) {
+                        cerrarModalInfo();
+                        cerrarModalVideo();
+                        return;
+                    }
+                    const inputBuscar = document.getElementById('input-buscar-catalogo');
+                    if (inputBuscar && document.activeElement === inputBuscar && inputBuscar.value) {
+                        inputBuscar.value = '';
+                        aplicarFiltros();
+                    }
                 }
             });
 

@@ -70,6 +70,17 @@
             animation: kcPulseFlash 0.65s ease-out;
         }
 
+        @media (prefers-reduced-motion: reduce) {
+            .skeleton-box,
+            .carrito-flash {
+                animation: none !important;
+            }
+
+            #svg-anatomia .anatomia-zona {
+                transition: none !important;
+            }
+        }
+
         .carrito-card {
             min-width: 0;
             max-height: calc(100vh - 104px);
@@ -160,6 +171,16 @@
             padding: 3px;
             border-radius: 8px;
             border: 1px solid var(--gris-200);
+        }
+
+        @media (max-width: 480px) {
+            .silueta-pills-group {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .carrito-card {
+                max-height: none;
+            }
         }
 
         [data-theme="dark"] .silueta-pills-group {
@@ -282,14 +303,16 @@
         }
 
         .paciente-dropdown-item:hover,
-        .paciente-dropdown-item.seleccionado {
+        .paciente-dropdown-item.seleccionado,
+        .paciente-dropdown-item.foco-teclado {
             background: rgba(2, 132, 199, 0.14);
             color: #0284c7;
             font-weight: 600;
         }
 
         [data-theme="dark"] .paciente-dropdown-item:hover,
-        [data-theme="dark"] .paciente-dropdown-item.seleccionado {
+        [data-theme="dark"] .paciente-dropdown-item.seleccionado,
+        [data-theme="dark"] .paciente-dropdown-item.foco-teclado {
             background: rgba(56, 189, 248, 0.16);
             color: #38bdf8;
         }
@@ -666,7 +689,7 @@
 
                         <form id="form-guardar-pauta">
                             <div class="field" style="margin-bottom: 9px;">
-                                <label for="buscador-paciente-pauta" style="font-size: 0.78rem;">Asignar a Paciente
+                                <label for="buscador-paciente-pauta" id="label-paciente-pauta" style="font-size: 0.78rem;">Asignar a Paciente
                                     *</label>
                                 <div class="paciente-autocomplete-wrap">
                                     <i class='bx bx-search paciente-autocomplete-icon'></i>
@@ -674,6 +697,10 @@
                                         class="paciente-autocomplete-input"
                                         placeholder="Escribe nombre o RUT..."
                                         autocomplete="off"
+                                        role="combobox"
+                                        aria-autocomplete="list"
+                                        aria-expanded="false"
+                                        aria-controls="dropdown-pacientes-pauta"
                                         oninput="filtrarBuscadorPacientePauta(this.value)"
                                         onfocus="abrirDropdownPacientePauta()">
                                     <button type="button" id="btn-limpiar-paciente-pauta"
@@ -767,6 +794,8 @@
             'no-binario': 'No binario',
         };
 
+        let indiceTecladoPaciente = -1;
+
         function cambiarSiluetaAnatomica(tipo) {
             const svg = document.getElementById('svg-anatomia');
             const badge = document.getElementById('badge-silueta-activa');
@@ -791,6 +820,19 @@
         const escaparHtmlPaciente = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
             { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
         ));
+
+        function actualizarFocoTecladoDropdown() {
+            const drop = document.getElementById('dropdown-pacientes-pauta');
+            if (!drop) return;
+            const items = Array.from(drop.querySelectorAll('.paciente-dropdown-item'));
+            items.forEach((el, idx) => {
+                const activo = idx === indiceTecladoPaciente;
+                el.classList.toggle('foco-teclado', activo);
+                if (activo) {
+                    el.scrollIntoView({ block: 'nearest' });
+                }
+            });
+        }
 
         function obtenerOpcionesPacientesPauta() {
             const sel = document.getElementById('select-paciente-pauta');
@@ -820,6 +862,7 @@
 
         function renderizarDropdownPacientesPauta(filtro = '') {
             const drop = document.getElementById('dropdown-pacientes-pauta');
+            const input = document.getElementById('buscador-paciente-pauta');
             const sel = document.getElementById('select-paciente-pauta');
             if (!drop) return;
 
@@ -834,14 +877,19 @@
                 return labelNorm.includes(qTexto) || (qRut.length >= 2 && rutNorm.includes(qRut));
             });
 
+            indiceTecladoPaciente = -1;
+
             if (coincidencias.length === 0) {
                 drop.innerHTML = `<div style="padding: 10px 12px; font-size: 0.81rem; color: var(--gris-500);">Sin coincidencias para "${escaparHtmlPaciente(filtro)}"</div>`;
             } else {
                 const valorActual = sel ? sel.value : '';
-                drop.innerHTML = coincidencias.map((o) => {
+                drop.innerHTML = coincidencias.map((o, idx) => {
                     const activo = String(o.value) === String(valorActual) ? 'seleccionado' : '';
                     return `
                         <button type="button" class="paciente-dropdown-item ${activo}"
+                            role="option"
+                            aria-selected="${activo ? 'true' : 'false'}"
+                            data-idx="${idx}"
                             data-pac-val="${escaparHtmlPaciente(o.value)}"
                             data-pac-label="${escaparHtmlPaciente(o.label)}">
                             <span>${escaparHtmlPaciente(o.label)}</span>
@@ -852,12 +900,12 @@
             }
 
             drop.style.display = 'block';
+            if (input) input.setAttribute('aria-expanded', 'true');
         }
 
         function abrirDropdownPacientePauta() {
             const input = document.getElementById('buscador-paciente-pauta');
             const sel = document.getElementById('select-paciente-pauta');
-            // Si ya hay un paciente seleccionado, muestra todos al abrir para poder cambiar rápido
             const filtro = (sel && sel.value) ? '' : (input ? input.value : '');
             renderizarDropdownPacientesPauta(filtro);
         }
@@ -867,7 +915,6 @@
             const btnClear = document.getElementById('btn-limpiar-paciente-pauta');
             if (btnClear) btnClear.style.display = valor ? 'block' : 'none';
 
-            // Si el usuario borra o edita el texto, limpia la selección previa hasta que elija una coincidencia
             if (sel && sel.value) {
                 const optActual = sel.options[sel.selectedIndex];
                 if (!optActual || optActual.textContent.trim() !== valor.trim()) {
@@ -887,9 +934,13 @@
                 sel.value = valor;
                 sel.dispatchEvent(new Event('change', { bubbles: true }));
             }
-            if (input) input.value = etiqueta;
+            if (input) {
+                input.value = etiqueta;
+                input.setAttribute('aria-expanded', 'false');
+            }
             if (btnClear) btnClear.style.display = 'block';
             if (drop) drop.style.display = 'none';
+            indiceTecladoPaciente = -1;
         }
 
         function limpiarPacienteSeleccionadoPauta() {
@@ -909,8 +960,30 @@
             renderizarDropdownPacientesPauta('');
         }
 
+        function actualizarModoPlantilla() {
+            const checkPlantilla = document.getElementById('check-solo-plantilla');
+            const inputPac = document.getElementById('buscador-paciente-pauta');
+            const labelPac = document.getElementById('label-paciente-pauta');
+            if (!checkPlantilla || !inputPac) return;
+
+            const esPlantilla = Boolean(checkPlantilla.checked);
+            inputPac.required = !esPlantilla;
+            if (labelPac) {
+                labelPac.textContent = esPlantilla ? 'Asignar a Paciente (opcional en plantilla)' : 'Asignar a Paciente *';
+            }
+        }
+
+        function cerrarModalMultimediaConScroll() {
+            if (typeof window.cerrarModalMultimedia === 'function') {
+                window.cerrarModalMultimedia();
+            } else {
+                const modal = document.getElementById('modal-multimedia');
+                if (modal) modal.style.display = 'none';
+            }
+            document.body.style.overflow = '';
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
-            // Navegación por teclado (Enter / Espacio) en las regiones del Mapa Anatómico SVG
             document.querySelectorAll('#svg-anatomia .anatomia-zona').forEach((zona) => {
                 zona.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
@@ -920,7 +993,6 @@
                 });
             });
 
-            // Destello visual en el resumen de pauta cada vez que se agrega un ejercicio
             document.getElementById('lista-ejercicios-disponibles')?.addEventListener('click', (e) => {
                 const btnAdd = e.target.closest('button[data-accion="agregar"]');
                 if (!btnAdd) return;
@@ -932,26 +1004,81 @@
                 }
             });
 
-            // Selección de paciente desde el dropdown predictivo
-            document.getElementById('dropdown-pacientes-pauta')?.addEventListener('click', (e) => {
+            const inputPac = document.getElementById('buscador-paciente-pauta');
+            const dropPac = document.getElementById('dropdown-pacientes-pauta');
+
+            inputPac?.addEventListener('keydown', (e) => {
+                const isOpen = dropPac && dropPac.style.display === 'block';
+                const items = dropPac ? Array.from(dropPac.querySelectorAll('.paciente-dropdown-item')) : [];
+
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (!isOpen) {
+                        abrirDropdownPacientePauta();
+                        return;
+                    }
+                    if (items.length > 0) {
+                        indiceTecladoPaciente = (indiceTecladoPaciente + 1) % items.length;
+                        actualizarFocoTecladoDropdown();
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (isOpen && items.length > 0) {
+                        indiceTecladoPaciente = indiceTecladoPaciente <= 0 ? items.length - 1 : indiceTecladoPaciente - 1;
+                        actualizarFocoTecladoDropdown();
+                    }
+                } else if (e.key === 'Enter' && isOpen && indiceTecladoPaciente >= 0 && items[indiceTecladoPaciente]) {
+                    e.preventDefault();
+                    const elegido = items[indiceTecladoPaciente];
+                    seleccionarPacientePauta(elegido.dataset.pacVal, elegido.dataset.pacLabel);
+                } else if (e.key === 'Escape') {
+                    if (isOpen && dropPac) {
+                        dropPac.style.display = 'none';
+                        inputPac.setAttribute('aria-expanded', 'false');
+                        indiceTecladoPaciente = -1;
+                    } else {
+                        cerrarModalMultimediaConScroll();
+                    }
+                }
+            });
+
+            dropPac?.addEventListener('click', (e) => {
                 const item = e.target.closest('.paciente-dropdown-item');
                 if (!item) return;
                 seleccionarPacientePauta(item.dataset.pacVal, item.dataset.pacLabel);
             });
 
-            // Cerrar dropdown al hacer clic fuera
             document.addEventListener('click', (e) => {
                 const wrap = document.querySelector('.paciente-autocomplete-wrap');
                 const drop = document.getElementById('dropdown-pacientes-pauta');
                 if (wrap && drop && !wrap.contains(e.target)) {
                     drop.style.display = 'none';
+                    inputPac?.setAttribute('aria-expanded', 'false');
+                    indiceTecladoPaciente = -1;
+                }
+
+                const modalMulti = document.getElementById('modal-multimedia');
+                if (modalMulti && e.target === modalMulti) {
+                    cerrarModalMultimediaConScroll();
                 }
             });
+
+            const checkPlantilla = document.getElementById('check-solo-plantilla');
+            checkPlantilla?.addEventListener('change', actualizarModoPlantilla);
+            actualizarModoPlantilla();
+
+            const modalMulti = document.getElementById('modal-multimedia');
+            if (modalMulti) {
+                const obsModal = new MutationObserver(() => {
+                    const visible = modalMulti.style.display && modalMulti.style.display !== 'none';
+                    document.body.style.overflow = visible ? 'hidden' : '';
+                });
+                obsModal.observe(modalMulti, { attributes: true, attributeFilter: ['style'] });
+            }
 
             const selPac = document.getElementById('select-paciente-pauta');
             if (!selPac) return;
 
-            // Observa cuando crear_pautas.js termina de cargar las opciones o preselecciona ?paciente=ID
             const observerSelect = new MutationObserver(() => sincronizarTextoInputDesdeSelect());
             observerSelect.observe(selPac, { childList: true, subtree: true, attributes: true });
             setTimeout(sincronizarTextoInputDesdeSelect, 400);
@@ -983,7 +1110,7 @@
         <div class="modal-card" style="max-width: 650px; width: 90%; padding: 20px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
                 <h3 id="modal-multimedia-titulo" style="margin: 0; color: var(--azul-900);">Demostración</h3>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalMultimedia()"
+                <button type="button" class="btn btn-secondary btn-sm" onclick="cerrarModalMultimediaConScroll()"
                     aria-label="Cerrar ventana de demostración">
                     <i class='bx bx-x' style="font-size: 1.4rem;"></i>
                 </button>

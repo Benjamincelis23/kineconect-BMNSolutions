@@ -44,6 +44,13 @@
         },
     ];
 
+    let ultimoElementoLeido = null;
+    let ultimoTiempoLecturaFocus = 0;
+
+    const escaparAttr = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+
     const cargarPrefs = () => {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -92,7 +99,6 @@
             return masculinas[0] || voces.find((v) => !esFemenina(v)) || voces[0];
         }
         if (perfil.preferenciaGenero === 'femenina_pausada') {
-            // Intenta usar una segunda voz femenina distinta (ej. Helena o Laura si Sabina es la primera)
             return femeninas[1] || femeninas[0] || voces[0];
         }
         if (perfil.preferenciaGenero === 'masculina_agil') {
@@ -111,7 +117,6 @@
         }
 
         let guardada = cargarPrefs().vozURI || 'perfil:femenina';
-        // Migrar ids antiguos si quedaron guardados en localStorage
         if (guardada === 'perfil:estandar' || guardada === 'perfil:aguda') guardada = 'perfil:femenina';
         if (guardada === 'perfil:grave') guardada = 'perfil:masculina';
 
@@ -123,7 +128,7 @@
                     const vozMapeada = resolverVozParaPerfil(p, vocesSistema);
                     const sufijo = vozMapeada ? ` · ${vozMapeada.name.replace(/^Microsoft\s+|\s+-\s+Spanish.*$/gi, '')}` : '';
                     const selected = p.id === guardada ? 'selected' : '';
-                    return `<option value="${p.id}" ${selected}>${p.nombre}${sufijo}</option>`;
+                    return `<option value="${escaparAttr(p.id)}" ${selected}>${escaparAttr(p.nombre + sufijo)}</option>`;
                 }).join('')}
             </optgroup>
         `;
@@ -134,7 +139,7 @@
                     ${vocesSistema.map((v) => {
                         const esLocal = v.localService ? ' · Local' : '';
                         const selected = v.voiceURI === guardada ? 'selected' : '';
-                        return `<option value="${v.voiceURI}" ${selected}>${v.name} (${v.lang})${esLocal}</option>`;
+                        return `<option value="${escaparAttr(v.voiceURI)}" ${selected}>${escaparAttr(`${v.name} (${v.lang})${esLocal}`)}</option>`;
                     }).join('')}
                 </optgroup>
             `
@@ -168,6 +173,7 @@
     }
 
     function detenerVozWeb() {
+        ultimoElementoLeido = null;
         try {
             if ('speechSynthesis' in window) {
                 window.speechSynthesis.cancel();
@@ -281,10 +287,13 @@
 
     function aplicarPrefsAlDocumento(prefs) {
         const root = document.documentElement;
+        const sistemaPrefiereReducir = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+        const movimientoReducido = Boolean(prefs.reducirMovimiento) || sistemaPrefiereReducir;
+
         root.setAttribute('data-a11y-text', prefs.tamanoTexto || 'normal');
         root.setAttribute('data-a11y-contrast', prefs.altoContraste ? 'true' : 'false');
         root.setAttribute('data-a11y-targets', prefs.botonesGrandes ? 'true' : 'false');
-        root.setAttribute('data-a11y-motion', prefs.reducirMovimiento ? 'true' : 'false');
+        root.setAttribute('data-a11y-motion', movimientoReducido ? 'true' : 'false');
         root.setAttribute('data-a11y-captions', prefs.guiaMultimedia ? 'true' : 'false');
         root.setAttribute('data-a11y-voice', prefs.lecturaVoz ? 'true' : 'false');
 
@@ -339,31 +348,46 @@
         };
 
         etiquetarIconos();
-        new MutationObserver(etiquetarIconos).observe(document.body, { childList: true, subtree: true });
+        if (document.body && !document.body.dataset.kcIconObs) {
+            document.body.dataset.kcIconObs = 'true';
+            new MutationObserver(etiquetarIconos).observe(document.body, { childList: true, subtree: true });
+        }
 
         document.querySelectorAll('.anatomia-zona').forEach((zona) => {
             const titulo = zona.getAttribute('data-titulo') || zona.getAttribute('data-zona') || 'Región muscular';
             zona.setAttribute('tabindex', '0');
             zona.setAttribute('role', 'button');
             zona.setAttribute('aria-label', `Filtrar ejercicios de ${titulo}`);
-            zona.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    zona.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-                }
-            });
-        });
-
-        document.addEventListener('focusin', (e) => {
-            const prefs = cargarPrefs();
-            if (!prefs.lecturaVoz) return;
-            const el = e.target;
-            if (!el || el.closest('#modal-accesibilidad-kc')) return;
-            const etiqueta = el.getAttribute('aria-label') || el.innerText?.trim() || el.getAttribute('title') || '';
-            if (etiqueta && etiqueta.length <= 160) {
-                hablarTextoWeb(etiqueta);
+            if (!zona.dataset.kcKeyBound) {
+                zona.dataset.kcKeyBound = 'true';
+                zona.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        zona.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                    }
+                });
             }
         });
+
+        if (!window.__kcFocusVoiceBound) {
+            window.__kcFocusVoiceBound = true;
+            document.addEventListener('focusin', (e) => {
+                const prefs = cargarPrefs();
+                if (!prefs.lecturaVoz) return;
+                const el = e.target;
+                if (!el || el.closest('#modal-accesibilidad-kc')) return;
+
+                const ahora = Date.now();
+                if (el === ultimoElementoLeido && (ahora - ultimoTiempoLecturaFocus) < 1200) return;
+
+                const etiqueta = el.getAttribute('aria-label') || el.innerText?.trim() || el.getAttribute('title') || '';
+                if (etiqueta && etiqueta.length <= 160) {
+                    ultimoElementoLeido = el;
+                    ultimoTiempoLecturaFocus = ahora;
+                    hablarTextoWeb(etiqueta);
+                }
+            });
+        }
     }
 
     function crearModalAccesibilidad() {
@@ -542,6 +566,13 @@
             }
         };
 
+        const cerrar = () => {
+            modal.style.display = 'none';
+            if (!cargarPrefs().lecturaVoz) {
+                detenerVozWeb();
+            }
+        };
+
         document.getElementById('grupo-tamano-texto-a11y')?.addEventListener('click', (e) => {
             const btn = e.target.closest('[data-size]');
             if (btn) actualizar({ tamanoTexto: btn.dataset.size });
@@ -583,7 +614,7 @@
 
         modal.addEventListener('click', (e) => {
             if (e.target === modal) {
-                modal.style.display = 'none';
+                cerrar();
                 return;
             }
             const presetBtn = e.target.closest('[data-preset]');
@@ -613,7 +644,6 @@
             sincronizarUI();
         });
 
-        const cerrar = () => { modal.style.display = 'none'; };
         document.getElementById('btn-cerrar-a11y').addEventListener('click', cerrar);
         document.getElementById('btn-listo-a11y').addEventListener('click', cerrar);
 
@@ -659,7 +689,12 @@
         }
         if (e.key === 'Escape') {
             const m = document.getElementById('modal-accesibilidad-kc');
-            if (m && m.style.display === 'flex') m.style.display = 'none';
+            if (m && m.style.display === 'flex') {
+                m.style.display = 'none';
+                if (!cargarPrefs().lecturaVoz) {
+                    detenerVozWeb();
+                }
+            }
         }
     });
 })();
