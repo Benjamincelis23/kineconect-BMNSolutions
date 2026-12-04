@@ -78,4 +78,3 @@ npx expo start
 Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
 
 
-*(Tip rápido: haz clic en la pestaña **Pr
