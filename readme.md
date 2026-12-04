@@ -43,6 +43,7 @@ Para levantar el sistema completo en un entorno local se deben ejecutar los tres
 ### 1. Clonar el repositorio
 git clone https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git
 cd kineconnect-BMNSolutions
+
 2. Ejecutar Backend (backend/)
 Bash
 cd backend
