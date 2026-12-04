@@ -1,13 +1,8 @@
-from unittest.mock import patch
-
-from django.contrib.auth.models import User
-from django.core import signing
-from django.test import override_settings
-from rest_framework import status
 from rest_framework.test import APITestCase
-
-from api.models import Ejercicio, Pauta, PautaEjercicio, Perfil, RegistroFeedback, SolicitudRegistro
-from api.views import SALT
+from rest_framework import status
+from django.contrib.auth.models import User
+from django.test import override_settings
+from api.models import Ejercicio, Pauta, PautaEjercicio, Perfil, RegistroFeedback
 
 class KineconectSecurityTests(APITestCase):
     
@@ -204,100 +199,3 @@ class SinFallbacksDebugTests(APITestCase):
         self.client.force_authenticate(user=self.kine_a)
         self.assertEqual(len(self._lista(self.client.get('/api/v1/pautas/'))), 1)
         self.assertEqual(len(self._lista(self.client.get('/api/v1/feedback/'))), 1)
-
-
-class CambioPasswordObligatorioTests(APITestCase):
-    """Cambio obligatorio de contraseña temporal en el primer ingreso."""
-
-    def setUp(self):
-        self.kine = User.objects.create_user(username='kine_pw', password='PasswordSegura1!')
-        Perfil.objects.create(user=self.kine, rut='14141414-1', rol='KINE')
-
-    def test_perfil_existente_por_defecto_no_fuerza_cambio(self):
-        pac = User.objects.create_user(username='151515151', password='PasswordSegura2!')
-        perfil = Perfil.objects.create(user=pac, rut='15151515-1', rol='PACIENTE')
-        self.assertFalse(perfil.debe_cambiar_password)
-
-        login_resp = self.client.post(
-            '/api/v1/auth/login/',
-            {'username': '15.151.515-1', 'password': 'PasswordSegura2!'},
-            format='json',
-        )
-        self.assertEqual(login_resp.status_code, status.HTTP_200_OK, login_resp.data)
-        self.assertFalse(login_resp.data['debe_cambiar_password'])
-        self.assertFalse(login_resp.data['user']['debe_cambiar_password'])
-
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_resp.data['access']}")
-        me_resp = self.client.get('/api/me/')
-        self.assertEqual(me_resp.status_code, status.HTTP_200_OK)
-        self.assertFalse(me_resp.data['debe_cambiar_password'])
-
-    def test_paciente_registrado_por_kine_debe_cambiar_password_hasta_actualizarla(self):
-        self.client.force_authenticate(user=self.kine)
-        reg_resp = self.client.post(
-            '/api/v1/perfiles/registrar-paciente/',
-            {'first_name': 'Ana', 'last_name': 'Pérez', 'rut': '77777777-7'},
-            format='json',
-        )
-        self.assertEqual(reg_resp.status_code, status.HTTP_201_CREATED, reg_resp.data)
-        clave_temporal = reg_resp.data['password_temporal']
-
-        perfil = Perfil.objects.get(rut='77777777-7')
-        self.assertTrue(perfil.debe_cambiar_password)
-
-        self.client.force_authenticate(user=None)
-        login_resp = self.client.post(
-            '/api/v1/auth/login/',
-            {'username': '77777777-7', 'password': clave_temporal},
-            format='json',
-        )
-        self.assertEqual(login_resp.status_code, status.HTTP_200_OK, login_resp.data)
-        self.assertTrue(login_resp.data['debe_cambiar_password'])
-        self.assertTrue(login_resp.data['user']['debe_cambiar_password'])
-
-        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {login_resp.data['access']}")
-        me_antes = self.client.get('/api/me/')
-        self.assertEqual(me_antes.status_code, status.HTTP_200_OK)
-        self.assertTrue(me_antes.data['debe_cambiar_password'])
-
-        misma_resp = self.client.post(
-            '/api/cambiar-password/',
-            {'actual': clave_temporal, 'nueva': clave_temporal},
-            format='json',
-        )
-        self.assertEqual(misma_resp.status_code, status.HTTP_400_BAD_REQUEST)
-        perfil.refresh_from_db()
-        self.assertTrue(perfil.debe_cambiar_password)
-
-        cambio_resp = self.client.post(
-            '/api/cambiar-password/',
-            {'actual': clave_temporal, 'nueva': 'NuevaClaveSegura99!'},
-            format='json',
-        )
-        self.assertEqual(cambio_resp.status_code, status.HTTP_200_OK)
-        self.assertFalse(cambio_resp.data['debe_cambiar_password'])
-
-        perfil.refresh_from_db()
-        self.assertFalse(perfil.debe_cambiar_password)
-
-        me_despues = self.client.get('/api/me/')
-        self.assertEqual(me_despues.status_code, status.HTTP_200_OK)
-        self.assertFalse(me_despues.data['debe_cambiar_password'])
-
-    @patch('api.views.enviar_email')
-    def test_aprobar_solicitud_activa_cambio_password_obligatorio(self, mock_email):
-        solicitud = SolicitudRegistro.objects.create(
-            rut='17171717-1',
-            nombre='Luis',
-            apellido='Soto',
-            email='luis.soto@example.com',
-        )
-        token = signing.dumps(solicitud.id, salt=SALT)
-        resp = self.client.post(
-            f'/api/v1/registro/aprobar/{token}/',
-            {'accion': 'aprobar'},
-        )
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        mock_email.assert_called_once()
-        perfil = Perfil.objects.get(rut='17171717-1')
-        self.assertTrue(perfil.debe_cambiar_password)

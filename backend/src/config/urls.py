@@ -4,13 +4,12 @@ from django.conf import settings
 from django.views.static import serve
 from django.conf.urls.static import static
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 # Importación de tus ViewSets y Vistas
 from api import views
 from api.views import (
-    CustomTokenObtainPairView,
     RegistroView, 
     aprobar_view, 
     MeView, 
@@ -30,8 +29,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     
     # 1. Endpoints de Autenticación JWT y Refresco
-    path('api/token/', CustomTokenObtainPairView.as_view(), name='token_obtain_pair'),
-    path('api/v1/auth/login/', CustomTokenObtainPairView.as_view(), name='auth_login'),
+    path('api/v1/auth/login/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/v1/registro/', views.RegistroView.as_view(), name='solicitud_registro'),
 path('api/v1/registro/aprobar/<str:token>/', views.aprobar_view, name='aprobar_registro'),

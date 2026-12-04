@@ -34,8 +34,6 @@ function capitalizarOracion(texto) {
 function humanizarLenguajePaciente(texto) {
   if (!texto) return '';
   return String(texto)
-    .replace(/\bel occipucio\b/gi, 'la nuca')
-    .replace(/\bdel occipucio\b/gi, 'de la nuca')
     .replace(/\boccipucio\b/gi, 'nuca')
     .replace(/\ben sedente\b/gi, 'sentado')
     .replace(/\bsedente\b/gi, 'sentado')
@@ -43,8 +41,6 @@ function humanizarLenguajePaciente(texto) {
     .replace(/\bdecúbito supino\b/gi, 'acostado boca arriba')
     .replace(/\bdecúbito prono\b/gi, 'acostado boca abajo')
     .replace(/\bdecúbito lateral\b/gi, 'acostado de lado')
-    .replace(/\bel esternocleidomastoideo\b/gi, 'los músculos laterales del cuello')
-    .replace(/\bdel esternocleidomastoideo\b/gi, 'de los músculos laterales del cuello')
     .replace(/\besternocleidomastoideo\b/gi, 'músculos laterales del cuello')
     .replace(/\bmetacarpofalángica\b/gi, 'de los nudillos');
 }
@@ -211,6 +207,7 @@ async function hablarEnEspanol(texto, onDone) {
         pitch: 1.0,
         onDone: hablarSiguiente,
         onError: () => {
+          // Reintento sin forzar idioma si el emulador no tiene paquete es-ES
           Speech.speak(fraseActual, {
             rate: 0.95,
             onDone: hablarSiguiente,
@@ -257,86 +254,11 @@ async function fetchTodosLosEjercicios() {
   return [];
 }
 
-function VideoMedia({ uri, isDark, borderColor, primaryColor, fs }) {
-  const [reproduciendo, setReproduciendo] = useState(false);
-
+function VideoMedia({ uri }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = true;
-    p.muted = true;
   });
-
-  useEffect(() => {
-    setReproduciendo(false);
-    try {
-      player.pause();
-      player.currentTime = 0;
-    } catch {
-      // Ignora si el reproductor aún está inicializando
-    }
-  }, [uri, player]);
-
-  const alternarVideo = () => {
-    Haptics.selectionAsync();
-    if (reproduciendo) {
-      player.pause();
-      setReproduciendo(false);
-    } else {
-      player.play();
-      setReproduciendo(true);
-    }
-  };
-
-  return (
-    <View style={styles.mediaWrapper}>
-      <TouchableOpacity
-        activeOpacity={0.92}
-        onPress={alternarVideo}
-        accessible={true}
-        accessibilityRole="button"
-        accessibilityLabel={
-          reproduciendo
-            ? 'Pausar demostración visual del ejercicio'
-            : 'Reproducir demostración visual del ejercicio'
-        }
-        style={[
-          styles.mediaFrame,
-          {
-            backgroundColor: isDark ? '#09111E' : '#E2E8F0',
-            borderColor,
-          },
-        ]}
-      >
-        <VideoView
-          player={player}
-          style={styles.media}
-          nativeControls={false}
-          allowsFullscreen={false}
-          allowsPictureInPicture={false}
-          contentFit="contain"
-        />
-
-        {!reproduciendo && (
-          <View style={styles.mediaOverlay} pointerEvents="none">
-            <View style={[styles.playCircleBtn, { backgroundColor: primaryColor }]}>
-              <MaterialCommunityIcons name="play" size={32} color={isDark ? '#0F172A' : '#FFFFFF'} />
-            </View>
-            <View style={styles.mediaHintPill}>
-              <Text style={{ color: '#F8FAFC', fontSize: fs(12.5), fontWeight: '800' }}>
-                Ver demostración
-              </Text>
-            </View>
-          </View>
-        )}
-
-        {reproduciendo && (
-          <View style={styles.pauseCornerBadge} pointerEvents="none">
-            <MaterialCommunityIcons name="pause" size={16} color="#F8FAFC" />
-            <Text style={{ color: '#F8FAFC', fontSize: fs(11.5), fontWeight: '700' }}>Toca para pausar</Text>
-          </View>
-        )}
-      </TouchableOpacity>
-    </View>
-  );
+  return <VideoView player={player} style={styles.media} nativeControls contentFit="contain" />;
 }
 
 /* ───────────── Pantalla ───────────── */
@@ -1148,16 +1070,8 @@ export default function PautaDetailScreen({ route, navigation }) {
               </View>
             </View>
 
-            {/* 2. Video (solo si existe URL real, limpio y sin bandas negras) */}
-            {!!ej.mediaUrl && (
-              <VideoMedia
-                uri={ej.mediaUrl}
-                isDark={isDark}
-                borderColor={c.border}
-                primaryColor={c.primary}
-                fs={fs}
-              />
-            )}
+            {/* 2. Video (solo si existe URL real) */}
+            {!!ej.mediaUrl && <VideoMedia uri={ej.mediaUrl} />}
 
             {/* 3. Instrucciones con tipografía de alto contraste */}
             <View style={[styles.stepsContainer, { borderTopWidth: bWidth, borderTopColor: c.border }]}>
@@ -1889,61 +1803,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 12,
   },
-  mediaWrapper: {
-    paddingHorizontal: 18,
-    paddingBottom: 16,
-  },
-  mediaFrame: {
-    width: '100%',
-    height: 230,
-    borderRadius: 16,
-    borderWidth: 1,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  media: {
-    width: '100%',
-    height: '100%',
-  },
-  mediaOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(9, 17, 30, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  playCircleBtn: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
-  },
-  mediaHintPill: {
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.3)',
-  },
-  pauseCornerBadge: {
-    position: 'absolute',
-    bottom: 10,
-    right: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(15, 23, 42, 0.78)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
+  media: { width: '100%', height: 210, backgroundColor: '#000' },
   stepsContainer: { padding: 18, gap: 15 },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   stepIcon: {

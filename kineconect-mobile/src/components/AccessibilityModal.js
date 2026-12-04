@@ -7,7 +7,7 @@ import { useAccessibility } from '../context/AccessibilityContext';
 export default function AccessibilityModal() {
   const theme = useTheme();
   const isDark = theme.dark;
-  const { prefs, panelVisible, closePanel, updatePref, applyPreset, resetPrefs, speakText } = useAccessibility();
+  const { prefs, panelVisible, closePanel, updatePref, applyPreset, resetPrefs } = useAccessibility();
 
   const c = {
     surface: isDark ? '#1E293B' : '#FFFFFF',
@@ -42,7 +42,7 @@ export default function AccessibilityModal() {
                   Comodidad y Accesibilidad
                 </Text>
                 <Text style={{ color: c.textSub, fontSize: 12.5, marginTop: 1 }}>
-                  Adapta la app a tus necesidades visuales, auditivas o motoras
+                  Adapta la app a tus necesidades visuales o motoras
                 </Text>
               </View>
             </View>
@@ -61,15 +61,6 @@ export default function AccessibilityModal() {
             >
               <MaterialCommunityIcons name="glasses" size={18} color={c.primary} />
               <Text style={{ color: c.textMain, fontSize: 12.5, fontWeight: '700' }}>Adulto Mayor / Visión</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => seleccionarPreset('voz_ceguera')}
-              style={[styles.presetBtn, { backgroundColor: c.surfaceSoft, borderColor: c.border }]}
-            >
-              <MaterialCommunityIcons name="volume-high" size={18} color="#38BDF8" />
-              <Text style={{ color: c.textMain, fontSize: 12.5, fontWeight: '700' }}>Voz y Baja Visión</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -134,28 +125,6 @@ export default function AccessibilityModal() {
           </View>
 
           {/* Opciones individuales */}
-          <View style={[styles.switchRow, { borderColor: c.border }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: c.textMain, fontSize: 14, fontWeight: '700' }}>Lectura por voz (TTS)</Text>
-              <Text style={{ color: c.textSub, fontSize: 12 }}>Lee en voz alta indicaciones y avisos de la app</Text>
-              <TouchableOpacity
-                onPress={() =>
-                  speakText('Ejemplo de lectura por voz: mantén la postura controlada y avisa si sientes dolor.', {
-                    force: true,
-                  })
-                }
-                style={{ marginTop: 6, alignSelf: 'flex-start' }}
-              >
-                <Text style={{ color: c.primary, fontSize: 12, fontWeight: '800' }}>🔊 Probar voz ahora</Text>
-              </TouchableOpacity>
-            </View>
-            <Switch
-              value={Boolean(prefs.voiceReading)}
-              onValueChange={(v) => updatePref('voiceReading', v)}
-              color={c.primary}
-            />
-          </View>
-
           <View style={[styles.switchRow, { borderColor: c.border }]}>
             <View style={{ flex: 1 }}>
               <Text style={{ color: c.textMain, fontSize: 14, fontWeight: '700' }}>Alto contraste</Text>

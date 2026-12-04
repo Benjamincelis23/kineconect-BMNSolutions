@@ -128,18 +128,15 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         perfil = getattr(self.user, 'perfil', None)
         rol_actual = perfil.rol if perfil else ('ADMIN' if _es_admin(self.user) else 'KINE')
         nombre_actual = f'{self.user.first_name} {self.user.last_name}'.strip() or self.user.username
-        debe_cambiar = bool(getattr(perfil, 'debe_cambiar_password', False))
 
         data['username'] = self.user.username
         data['nombre'] = nombre_actual
         data['rol'] = rol_actual
-        data['debe_cambiar_password'] = debe_cambiar
         data['user'] = {
             'id': self.user.id,
             'username': self.user.username,
             'nombre_completo': nombre_actual,
             'rol': rol_actual,
-            'debe_cambiar_password': debe_cambiar,
         }
         return data
 
@@ -249,12 +246,7 @@ def aprobar_view(request, token):
                 last_name=s.apellido,
                 password=password,
             )
-            Perfil.objects.create(
-                user=user,
-                rut=s.rut,
-                rol='PACIENTE',
-                debe_cambiar_password=True,
-            )
+            Perfil.objects.create(user=user, rut=s.rut, rol='PACIENTE')
             s.estado = 'APROBADA'
             s.save()
 
@@ -326,16 +318,13 @@ class MeView(APIView):
             'apellido': u.last_name,
             'nombre_completo': f'{u.first_name} {u.last_name}'.strip() or u.username,
             'rut': getattr(perfil, 'rut', u.username),
-            'genero': getattr(perfil, 'genero', 'PREFIERO_NO_DECIR'),
-            'genero_display': perfil.get_genero_display() if perfil else 'Prefiero no decir',
-            'edad': getattr(perfil, 'edad', None),
             'email': u.email,
             'rol': rol_actual,
-            'debe_cambiar_password': bool(getattr(perfil, 'debe_cambiar_password', False)),
             'kinesiologo': kine,
             'sesiones_semana': semana,
             'meta_semanal': meta_total or 3,
         })
+
 
 class PautaListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -479,25 +468,13 @@ class CambiarPasswordView(APIView):
         nueva = request.data.get('nueva', '')
         if not request.user.check_password(actual):
             return Response({'detail': 'La contraseña actual no es correcta.'}, status=400)
-        if actual == nueva:
-            return Response(
-                {'detail': 'La nueva contraseña debe ser diferente a la temporal.'},
-                status=400,
-            )
         try:
             validate_password(nueva, request.user)
         except ValidationError as e:
             return Response({'detail': ' '.join(e.messages)}, status=400)
-
         request.user.set_password(nueva)
         request.user.save()
-
-        perfil = getattr(request.user, 'perfil', None)
-        if perfil and perfil.debe_cambiar_password:
-            perfil.debe_cambiar_password = False
-            perfil.save(update_fields=['debe_cambiar_password'])
-
-        return Response({'detail': 'Contraseña actualizada.', 'debe_cambiar_password': False})
+        return Response({'detail': 'Contraseña actualizada.'})
 
 
 # =========================================================
@@ -629,12 +606,6 @@ class PerfilViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         return Perfil.objects.filter(user=self.request.user)
 
-    @action(detail=False, methods=['get'], url_path='mis-pacientes', permission_classes=[EsKinesiologo])
-    def mis_pacientes(self, request):
-        pacientes = _pacientes_visibles(request.user).select_related('user')
-        serializer = self.get_serializer(pacientes, many=True)
-        return Response(serializer.data)
-
     @action(detail=False, methods=['post'], url_path='registrar-paciente', permission_classes=[EsKinesiologo])
     def registrar_paciente(self, request):
         serializer = PacienteRegistroSerializer(data=request.data, context={'request': request})
@@ -652,30 +623,11 @@ class PerfilViewSet(viewsets.ReadOnlyModelViewSet):
             "password_temporal": password_temporal,
         }, status=status.HTTP_201_CREATED)
 
-    @action(detail=True, methods=['patch'], url_path='editar-paciente', permission_classes=[EsKinesiologo])
-    def editar_paciente(self, request, pk=None):
-        perfil = _pacientes_visibles(request.user).filter(pk=pk).first()
-        if not perfil:
-            raise PermissionDenied('No tienes permiso para editar este paciente.')
-
-        genero = request.data.get('genero')
-        if genero is not None:
-            opciones_validas = {clave for clave, _ in Perfil.GENERO_CHOICES}
-            if genero not in opciones_validas:
-                raise DRFValidationError({'genero': 'Opción de género no válida.'})
-            perfil.genero = genero
-            perfil.save(update_fields=['genero'])
-
-        user = perfil.user
-        actualizado_user = False
-        for campo in ('first_name', 'last_name', 'email'):
-            if campo in request.data and request.data[campo] is not None:
-                setattr(user, campo, str(request.data[campo]).strip())
-                actualizado_user = True
-        if actualizado_user:
-            user.save()
-
-        return Response(PerfilSerializer(perfil).data, status=status.HTTP_200_OK)
+    @action(detail=False, methods=['get'], url_path='mis-pacientes', permission_classes=[EsKinesiologo])
+    def mis_pacientes(self, request):
+        pacientes = _pacientes_visibles(request.user).select_related('user')
+        serializer = self.get_serializer(pacientes, many=True)
+        return Response(serializer.data)
 
     @action(detail=False, methods=['get'], url_path='alertas-abandono', permission_classes=[EsKinesiologo])
     def alertas_abandono(self, request):
@@ -750,7 +702,6 @@ class PautaViewSet(viewsets.ModelViewSet):
         instance = serializer.save()
 
         return Response(PautaDetailSerializer(instance, context={'request': request}).data)
-
     def perform_destroy(self, instance):
         user = self.request.user
         if not _es_admin(user) and instance.kinesiologo_id and instance.kinesiologo_id != user.id:

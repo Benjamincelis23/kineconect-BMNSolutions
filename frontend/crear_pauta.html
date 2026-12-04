@@ -191,6 +191,109 @@
             box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
         }
 
+        /* Buscador predictivo de pacientes */
+        .paciente-autocomplete-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .paciente-autocomplete-input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 8px 32px 8px 32px !important;
+            font-size: 0.84rem !important;
+            border-radius: 8px;
+        }
+
+        .paciente-autocomplete-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gris-400);
+            font-size: 1rem;
+            pointer-events: none;
+        }
+
+        .paciente-autocomplete-clear {
+            display: none;
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: var(--gris-500);
+            cursor: pointer;
+            padding: 2px 5px;
+            font-size: 1.05rem;
+            line-height: 1;
+        }
+
+        .paciente-autocomplete-clear:hover {
+            color: #ef4444;
+        }
+
+        .paciente-dropdown-list {
+            display: none;
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 4px);
+            max-height: 210px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid var(--gris-200);
+            border-radius: 10px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+            z-index: 60;
+        }
+
+        [data-theme="dark"] .paciente-dropdown-list {
+            background: #0f1929;
+            border-color: #24344d;
+            box-shadow: 0 14px 30px rgba(2, 6, 23, 0.65);
+        }
+
+        .paciente-dropdown-item {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--gris-200);
+            padding: 8px 12px;
+            font-size: 0.83rem;
+            color: var(--azul-900);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        [data-theme="dark"] .paciente-dropdown-item {
+            border-bottom-color: #1e293b;
+            color: #f1f5f9;
+        }
+
+        .paciente-dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .paciente-dropdown-item:hover,
+        .paciente-dropdown-item.seleccionado {
+            background: rgba(2, 132, 199, 0.14);
+            color: #0284c7;
+            font-weight: 600;
+        }
+
+        [data-theme="dark"] .paciente-dropdown-item:hover,
+        [data-theme="dark"] .paciente-dropdown-item.seleccionado {
+            background: rgba(56, 189, 248, 0.16);
+            color: #38bdf8;
+        }
+
         #svg-anatomia .anatomia-zona {
             transform-box: fill-box;
             transform-origin: center;
@@ -563,9 +666,26 @@
 
                         <form id="form-guardar-pauta">
                             <div class="field" style="margin-bottom: 9px;">
-                                <label for="select-paciente-pauta" style="font-size: 0.78rem;">Asignar a Paciente
+                                <label for="buscador-paciente-pauta" style="font-size: 0.78rem;">Asignar a Paciente
                                     *</label>
-                                <select id="select-paciente-pauta" style="padding: 8px 10px; font-size: 0.84rem;">
+                                <div class="paciente-autocomplete-wrap">
+                                    <i class='bx bx-search paciente-autocomplete-icon'></i>
+                                    <input type="text" id="buscador-paciente-pauta"
+                                        class="paciente-autocomplete-input"
+                                        placeholder="Escribe nombre o RUT..."
+                                        autocomplete="off"
+                                        oninput="filtrarBuscadorPacientePauta(this.value)"
+                                        onfocus="abrirDropdownPacientePauta()">
+                                    <button type="button" id="btn-limpiar-paciente-pauta"
+                                        class="paciente-autocomplete-clear"
+                                        onclick="limpiarPacienteSeleccionadoPauta()"
+                                        title="Limpiar selección"
+                                        aria-label="Limpiar paciente seleccionado">
+                                        <i class='bx bx-x'></i>
+                                    </button>
+                                    <div id="dropdown-pacientes-pauta" class="paciente-dropdown-list" role="listbox"></div>
+                                </div>
+                                <select id="select-paciente-pauta" style="display: none;" aria-hidden="true">
                                     <option value="">-- Seleccionar Paciente --</option>
                                 </select>
                             </div>
@@ -660,6 +780,135 @@
             });
         }
 
+        const normalizarTextoPaciente = (txt) => String(txt || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+
+        const normalizarRutPaciente = (txt) => String(txt || '').replace(/[^0-9kK]/g, '').toLowerCase();
+
+        const escaparHtmlPaciente = (txt) => String(txt ?? '').replace(/[&<>"']/g, (c) => (
+            { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+        ));
+
+        function obtenerOpcionesPacientesPauta() {
+            const sel = document.getElementById('select-paciente-pauta');
+            if (!sel) return [];
+            return Array.from(sel.options)
+                .filter((opt) => opt.value)
+                .map((opt) => ({
+                    value: opt.value,
+                    label: opt.textContent.trim(),
+                }));
+        }
+
+        function sincronizarTextoInputDesdeSelect() {
+            const sel = document.getElementById('select-paciente-pauta');
+            const input = document.getElementById('buscador-paciente-pauta');
+            const btnClear = document.getElementById('btn-limpiar-paciente-pauta');
+            if (!sel || !input) return;
+
+            if (sel.value) {
+                const opt = sel.options[sel.selectedIndex];
+                if (opt && opt.value) {
+                    input.value = opt.textContent.trim();
+                    if (btnClear) btnClear.style.display = 'block';
+                }
+            }
+        }
+
+        function renderizarDropdownPacientesPauta(filtro = '') {
+            const drop = document.getElementById('dropdown-pacientes-pauta');
+            const sel = document.getElementById('select-paciente-pauta');
+            if (!drop) return;
+
+            const opciones = obtenerOpcionesPacientesPauta();
+            const qTexto = normalizarTextoPaciente(filtro);
+            const qRut = normalizarRutPaciente(filtro);
+
+            const coincidencias = opciones.filter((o) => {
+                if (!qTexto) return true;
+                const labelNorm = normalizarTextoPaciente(o.label);
+                const rutNorm = normalizarRutPaciente(o.label);
+                return labelNorm.includes(qTexto) || (qRut.length >= 2 && rutNorm.includes(qRut));
+            });
+
+            if (coincidencias.length === 0) {
+                drop.innerHTML = `<div style="padding: 10px 12px; font-size: 0.81rem; color: var(--gris-500);">Sin coincidencias para "${escaparHtmlPaciente(filtro)}"</div>`;
+            } else {
+                const valorActual = sel ? sel.value : '';
+                drop.innerHTML = coincidencias.map((o) => {
+                    const activo = String(o.value) === String(valorActual) ? 'seleccionado' : '';
+                    return `
+                        <button type="button" class="paciente-dropdown-item ${activo}"
+                            data-pac-val="${escaparHtmlPaciente(o.value)}"
+                            data-pac-label="${escaparHtmlPaciente(o.label)}">
+                            <span>${escaparHtmlPaciente(o.label)}</span>
+                            ${activo ? "<i class='bx bx-check'></i>" : ''}
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            drop.style.display = 'block';
+        }
+
+        function abrirDropdownPacientePauta() {
+            const input = document.getElementById('buscador-paciente-pauta');
+            const sel = document.getElementById('select-paciente-pauta');
+            // Si ya hay un paciente seleccionado, muestra todos al abrir para poder cambiar rápido
+            const filtro = (sel && sel.value) ? '' : (input ? input.value : '');
+            renderizarDropdownPacientesPauta(filtro);
+        }
+
+        function filtrarBuscadorPacientePauta(valor) {
+            const sel = document.getElementById('select-paciente-pauta');
+            const btnClear = document.getElementById('btn-limpiar-paciente-pauta');
+            if (btnClear) btnClear.style.display = valor ? 'block' : 'none';
+
+            // Si el usuario borra o edita el texto, limpia la selección previa hasta que elija una coincidencia
+            if (sel && sel.value) {
+                const optActual = sel.options[sel.selectedIndex];
+                if (!optActual || optActual.textContent.trim() !== valor.trim()) {
+                    sel.value = '';
+                }
+            }
+            renderizarDropdownPacientesPauta(valor);
+        }
+
+        function seleccionarPacientePauta(valor, etiqueta) {
+            const sel = document.getElementById('select-paciente-pauta');
+            const input = document.getElementById('buscador-paciente-pauta');
+            const drop = document.getElementById('dropdown-pacientes-pauta');
+            const btnClear = document.getElementById('btn-limpiar-paciente-pauta');
+
+            if (sel) {
+                sel.value = valor;
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (input) input.value = etiqueta;
+            if (btnClear) btnClear.style.display = 'block';
+            if (drop) drop.style.display = 'none';
+        }
+
+        function limpiarPacienteSeleccionadoPauta() {
+            const sel = document.getElementById('select-paciente-pauta');
+            const input = document.getElementById('buscador-paciente-pauta');
+            const btnClear = document.getElementById('btn-limpiar-paciente-pauta');
+
+            if (sel) {
+                sel.value = '';
+                sel.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            if (btnClear) btnClear.style.display = 'none';
+            renderizarDropdownPacientesPauta('');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             // Navegación por teclado (Enter / Espacio) en las regiones del Mapa Anatómico SVG
             document.querySelectorAll('#svg-anatomia .anatomia-zona').forEach((zona) => {
@@ -683,11 +932,34 @@
                 }
             });
 
+            // Selección de paciente desde el dropdown predictivo
+            document.getElementById('dropdown-pacientes-pauta')?.addEventListener('click', (e) => {
+                const item = e.target.closest('.paciente-dropdown-item');
+                if (!item) return;
+                seleccionarPacientePauta(item.dataset.pacVal, item.dataset.pacLabel);
+            });
+
+            // Cerrar dropdown al hacer clic fuera
+            document.addEventListener('click', (e) => {
+                const wrap = document.querySelector('.paciente-autocomplete-wrap');
+                const drop = document.getElementById('dropdown-pacientes-pauta');
+                if (wrap && drop && !wrap.contains(e.target)) {
+                    drop.style.display = 'none';
+                }
+            });
+
             const selPac = document.getElementById('select-paciente-pauta');
             if (!selPac) return;
 
+            // Observa cuando crear_pautas.js termina de cargar las opciones o preselecciona ?paciente=ID
+            const observerSelect = new MutationObserver(() => sincronizarTextoInputDesdeSelect());
+            observerSelect.observe(selPac, { childList: true, subtree: true, attributes: true });
+            setTimeout(sincronizarTextoInputDesdeSelect, 400);
+            setTimeout(sincronizarTextoInputDesdeSelect, 1100);
+
             let mapaGeneroPacientes = null;
             selPac.addEventListener('change', async () => {
+                sincronizarTextoInputDesdeSelect();
                 const uid = selPac.value;
                 if (!uid) return;
                 if (!mapaGeneroPacientes && typeof api?.getMisPacientes === 'function') {

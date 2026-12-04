@@ -884,6 +884,9 @@
             state.feedbackEdicionId = item.id;
             const dolor = evaDe(item);
             const parsed = parsearComentarioApp(item.comentario);
+            if (parsed && parsed.textoLibre) {
+    parsed.textoLibre = parsed.textoLibre.replace(/\[([^\]]+)\]/g, '$1').trim();
+}
             const esAlertaAlta = dolor >= 6 || (parsed.borgValor != null && parsed.borgValor >= 8);
 
             const pautaId = extraerPautaId(item);
@@ -1011,6 +1014,9 @@
                 const ejerciciosPauta = obtenerEjerciciosPauta(pautaId);
 
                 const parsed = parsearComentarioApp(f.comentario);
+                if (parsed && parsed.textoLibre) {
+    parsed.textoLibre = parsed.textoLibre.replace(/\[([^\]]+)\]/g, '$1').trim();
+}
                 const seriesNormalizado = normalizarTextoSeries(parsed.seriesInfo, ejerciciosPauta.length, Boolean(f.completado));
                 const fecha = formatearFechaChile(f.fecha_ejecucion) || 'N/A';
 

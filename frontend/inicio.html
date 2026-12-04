@@ -702,6 +702,9 @@ function limpiarTextoSinCorchetes(raw) {
                 const pautaId = extraerPautaId(item);
                 const pautaTitulo = item.pauta_titulo || state.mapaPautas[pautaId]?.titulo || `Pauta #${pautaId || ''}`;
                 const parsed = parsearComentarioApp(item.comentario);
+                if (parsed && parsed.textoLibre) {
+    parsed.textoLibre = parsed.textoLibre.replace(/\[([^\]]+)\]/g, '$1').trim();
+}
 
                 return `
                     <div class="bandeja-item">

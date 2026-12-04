@@ -87,28 +87,10 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(max_length=150, required=True)
     email = serializers.EmailField(required=False, allow_blank=True)
     rut = serializers.CharField(max_length=12, required=True)
-    genero = serializers.ChoiceField(
-        choices=Perfil.GENERO_CHOICES,
-        required=False,
-        default='PREFIERO_NO_DECIR',
-    )
-    edad = serializers.IntegerField(
-        required=False,
-        allow_null=True,
-        min_value=0,
-        max_value=120,
-    )
 
     class Meta:
         model = User
-        fields = ('id', 'first_name', 'last_name', 'email', 'rut', 'genero', 'edad')
-
-    def to_internal_value(self, data):
-        if hasattr(data, 'copy'):
-            data = data.copy()
-        if data.get('edad') == '':
-            data['edad'] = None
-        return super().to_internal_value(data)
+        fields = ('id', 'first_name', 'last_name', 'email', 'rut')
 
     def validate_rut(self, value):
         rut_valido = validar_rut_chileno(value)
@@ -121,8 +103,6 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         rut = validated_data.pop('rut')
-        genero = validated_data.pop('genero', 'PREFIERO_NO_DECIR')
-        edad = validated_data.pop('edad', None)
         kinesiologo = self.context['request'].user
 
         username = rut.replace('-', '').replace('.', '').upper()
@@ -143,10 +123,7 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
                 defaults={
                     'rut': rut,
                     'rol': 'PACIENTE',
-                    'genero': genero,
-                    'edad': edad,
                     'kinesiologo_asignado': kinesiologo,
-                    'debe_cambiar_password': True,
                 },
             )
         user._password_temporal = password_temporal
@@ -157,20 +134,17 @@ class PacienteRegistroSerializer(serializers.ModelSerializer):
             )
 
         return user
-        
+
+
 class PerfilSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     nombre_completo = serializers.CharField(source='user.get_full_name', read_only=True)
     email = serializers.EmailField(source='user.email', read_only=True)
     user_id = serializers.IntegerField(source='user.id', read_only=True)
-    genero_display = serializers.CharField(source='get_genero_display', read_only=True)
 
     class Meta:
         model = Perfil
-        fields = (
-            'id', 'user_id', 'user', 'rut', 'rol', 'genero', 'genero_display',
-            'edad', 'nombre_completo', 'email', 'kinesiologo_asignado',
-        )
+        fields = ('id', 'user_id', 'user', 'rut', 'rol', 'nombre_completo', 'email', 'kinesiologo_asignado')
         read_only_fields = ('rut', 'rol', 'kinesiologo_asignado')
 
     def get_user(self, obj):
@@ -179,6 +153,7 @@ class PerfilSerializer(serializers.ModelSerializer):
             'last_name': obj.user.last_name,
             'email': obj.user.email,
         }
+
 
 class EjercicioSerializer(serializers.ModelSerializer):
     area_clinica = serializers.SlugRelatedField(
@@ -686,13 +661,10 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             attrs['username'] = user.username
 
         data = super().validate(attrs)
-        perfil = getattr(self.user, 'perfil', None)
-        debe_cambiar = bool(getattr(perfil, 'debe_cambiar_password', False))
 
         data['token'] = data['access']
         data['access_token'] = data['access']
         data['refresh_token'] = data['refresh']
-        data['debe_cambiar_password'] = debe_cambiar
         data['user'] = {
             'id': self.user.id,
             'username': self.user.username,
@@ -700,7 +672,6 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             'last_name': self.user.last_name,
             'nombre_completo': self.user.get_full_name() or self.user.username,
             'email': self.user.email,
-            'rol': getattr(perfil, 'rol', 'PACIENTE') if perfil else 'PACIENTE',
-            'debe_cambiar_password': debe_cambiar,
+            'rol': getattr(self.user.perfil, 'rol', 'PACIENTE') if hasattr(self.user, 'perfil') else 'PACIENTE',
         }
         return data
