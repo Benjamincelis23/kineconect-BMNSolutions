@@ -37,9 +37,10 @@ Plataforma Web y Móvil de Rehabilitación Kinésica
 
 Para levantar el sistema completo en un entorno local se deben ejecutar los tres módulos de forma independiente (puedes revisar la configuración detallada de variables de entorno y solución de errores en [`GUIA_EJECUCION.md`](./GUIA_EJECUCION.md)):
 
-### 1. Clonar el repositorio
+
 
 ```bash
+### 1. Clonar el repositorio
 git clone https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git
 cd kineconnect-BMNSolutions
 2. Ejecutar Backend (backend/)
@@ -76,7 +77,4 @@ npx expo start
 Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
 
 
-Y justo debajo de ese `---`, asegúrate de poner el título `## Estructura del Repositorio` antes de abrir
-├── kineconnect-mobile/      # Aplicación móvil del paciente (React Native / Expo)
-├── GUIA_EJECUCION.md        # Guía detallada para levantar Back, Front y Mobile localmente
-└── README.md                # Documentación principal del proyecto
+*(Tip rápido: haz clic en la pestaña **Pr
