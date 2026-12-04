@@ -1,3 +1,9 @@
+# KineConnect
+
+**Nombre del proyecto:** KineConnect — Plataforma Web y Móvil de Rehabilitación Kinésica  
+**Descripción:** Plataforma HealthTech desarrollada para el proceso de Título (APT / Capstone) de Ingeniería en Informática, Duoc UC Sede Alameda (Equipo BMN Solutions — Grupo 7 | Profesor Guía: Felipe Krauss). Digitaliza la prescripción de ejercicios terapéuticos y el seguimiento clínico en rehabilitación kinésica ambulatoria, conectando a kinesiólogos y pacientes en tiempo real.
+
+---
 Plataforma Web y Móvil de Rehabilitación Kinésica  
 **Descripción:** Plataforma HealthTech desarrollada para el proceso de Título (APT / Capstone) de Ingeniería en Informática, Duoc UC Sede Alameda (Equipo BMN Solutions — Grupo 7 | Profesor Guía: Felipe Krauss). Digitaliza la prescripción de ejercicios terapéuticos y el seguimiento clínico en rehabilitación kinésica ambulatoria, conectando a kinesiólogos y pacientes en tiempo real.
 
