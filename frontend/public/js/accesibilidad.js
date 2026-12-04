@@ -247,34 +247,47 @@
         });
     }
 
-    function poblarSelectorVoces() {
-        const select = document.getElementById('sel-voz-a11y');
-        if (!select) return;
-        const prefs = cargarPrefs();
-        const voces = obtenerVocesDisponibles();
+    function poblarVocesTTS() {
+    const selectVoz = document.getElementById('kc-tts-voice');
+    if (!selectVoz || !('speechSynthesis' in window)) return;
 
-        if (!voces.length) {
-            select.innerHTML = `<option value="">Voz predeterminada del sistema</option>`;
-            return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return;
+
+    const vozGuardada = localStorage.getItem('kc_tts_voice_uri') || '';
+    const ordenadas = [...voices].sort((a, b) => {
+        const esA = /^es/i.test(a.lang) ? 0 : 1;
+        const esB = /^es/i.test(b.lang) ? 0 : 1;
+        if (esA !== esB) return esA - esB;
+        return String(a.name).localeCompare(String(b.name));
+    });
+
+    selectVoz.innerHTML = '';
+
+    const optDefault = document.createElement('option');
+    optDefault.value = '';
+    optDefault.textContent = 'Voz predeterminada del sistema';
+    selectVoz.appendChild(optDefault);
+
+    ordenadas.forEach((v) => {
+        const opt = document.createElement('option');
+        opt.value = v.voiceURI;
+        const prefijoEs = /^es/i.test(v.lang) ? '🇪🇸 ' : '';
+        opt.textContent = `${prefijoEs}${v.name} (${v.lang})${v.localService ? ' · Local' : ''}`;
+        if (vozGuardada && v.voiceURI === vozGuardada) {
+            opt.selected = true;
         }
+        selectVoz.appendChild(opt);
+    });
+}
 
-        select.innerHTML = voces
-            .map((v) => {
-                const nombreLimpio = v.name
-                    .replace(/^Microsoft\s+/i, '')
-                    .replace(/^Google\s+/i, '')
-                    .replace(/\s+Online\s+\(Natural\)/i, ' (Natural)')
-                    .trim();
-                return `<option value="${v.voiceURI.replace(/"/g, '&quot;')}">${nombreLimpio} [${v.lang}]</option>`;
-            })
-            .join('');
-
-        if (prefs.vozURI && voces.some((v) => v.voiceURI === prefs.vozURI)) {
-            select.value = prefs.vozURI;
-        } else {
-            select.selectedIndex = 0;
-        }
-    }
+function inicializarSelectorVoces() {
+    if (!('speechSynthesis' in window)) return;
+    poblarVocesTTS();
+    window.speechSynthesis.onvoiceschanged = () => poblarVocesTTS();
+    setTimeout(poblarVocesTTS, 250);
+    setTimeout(poblarVocesTTS, 900);
+}
 
     function crearModalAccesibilidad() {
         if (document.getElementById('modal-accesibilidad-kc')) return;

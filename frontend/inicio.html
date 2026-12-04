@@ -493,6 +493,13 @@
             soloInactivos: false,
             feedbackSeleccionado: null,
         };
+function limpiarTextoSinCorchetes(raw) {
+    if (!raw) return '';
+    return String(raw)
+        .replace(/\[([^\]]+)\]/g, '$1')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+}
 
         const obtenerVistosKine = () => {
             try { return JSON.parse(localStorage.getItem(STORAGE_VISTOS_KINE) || '{}'); }
@@ -557,6 +564,8 @@
             let texto = String(raw || '').trim();
             let borgTexto = '';
             const restantes = [];
+            let textoLibre = '';
+            textoLibre = textoLibre.replace(/\[([^\]]+)\]/g, '$1').replace(/\s{2,}/g, ' ').trim();
 
             for (const parte of texto.split('|').map((p) => p.trim()).filter(Boolean)) {
                 if (/^Series:/i.test(parte)) continue;
