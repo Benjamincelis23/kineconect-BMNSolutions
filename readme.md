@@ -39,44 +39,6 @@ Para levantar el sistema completo en un entorno local se deben ejecutar los tres
 
 
 
-```bash
-### 1. Clonar el repositorio
-git clone https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git
-cd kineconnect-BMNSolutions
-
-2. Ejecutar Backend (backend/)
-Bash
-cd backend
-python -m venv venv
-# En Windows (PowerShell):
-.\venv\Scripts\Activate.ps1
-# En Linux / macOS:
-# source venv/bin/activate
-
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py poblar_datos
-python manage.py runserver 0.0.0.0:8000
-Disponible en [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
-
-3. Ejecutar Portal Web (frontend/)
-En una segunda terminal desde la raíz del proyecto:
-
-Bash
-cd frontend
-npm install
-npm run dev
-Disponible en http://localhost:5173/.
-
-4. Ejecutar Aplicación Móvil (kineconnect-mobile/)
-En una tercera terminal desde la raíz del proyecto:
-
-Bash
-cd kineconnect-mobile
-npm install
-npx expo start
-Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
-
 Metodología de Trabajo del Equipo
 El equipo organizó el desarrollo bajo el marco ágil Scrum, complementado con prácticas de Kanban y flujo continuo sobre GitHub:
 
@@ -124,3 +86,41 @@ kineconnect-BMNSolutions/
 ├── src-kineconnect-mobile/  # Aplicación móvil del paciente (React Native / Expo)
 ├── .gitignore               # Exclusión de entornos virtuales, node_modules y variables sensibles
 └── readme.md                # Documentación principal del proyecto
+
+```bash
+### 1. Clonar el repositorio
+git clone https://github.com/Benjamincelis23/kineconnect-BMNSolutions.git
+cd kineconnect-BMNSolutions
+
+2. Ejecutar Backend (backend/)
+Bash
+cd backend
+python -m venv venv
+# En Windows (PowerShell):
+.\venv\Scripts\Activate.ps1
+# En Linux / macOS:
+# source venv/bin/activate
+
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py poblar_datos
+python manage.py runserver 0.0.0.0:8000
+Disponible en [http://127.0.0.1:8000/](http://127.0.0.1:8000/).
+
+3. Ejecutar Portal Web (frontend/)
+En una segunda terminal desde la raíz del proyecto:
+
+Bash
+cd frontend
+npm install
+npm run dev
+Disponible en http://localhost:5173/.
+
+4. Ejecutar Aplicación Móvil (kineconnect-mobile/)
+En una tercera terminal desde la raíz del proyecto:
+
+Bash
+cd kineconnect-mobile
+npm install
+npx expo start
+Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
