@@ -77,7 +77,44 @@ npm install
 npx expo start
 Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
 
+Metodología de Trabajo del Equipo
+El equipo organizó el desarrollo bajo el marco ágil Scrum, complementado con prácticas de Kanban y flujo continuo sobre GitHub:
 
+Iteraciones y Entregables: Trabajo dividido en sprints incrementales alineados con los hitos académicos del proceso de título (Fase 1 de levantamiento, Fase 2 de diseño y arquitectura, y Fase 3 de implementación, pruebas y cierre).
+
+Gestión Visual (Kanban): Uso de tablero de tareas para priorizar el Product Backlog, desglosar historias de usuario con criterios de aceptación clínicos y controlar deuda técnica entre entregas.
+
+Control de Versiones y Flujo Colaborativo: Repositorio centralizado en GitHub (main) utilizando convenciones de commits semánticos (feat, fix, chore, refactor, docs), revisión cruzada entre los módulos Backend, Web y Mobile, y despliegue automatizado hacia Render.
+
+Arquitectura de la Solución
+KineConnect implementa una arquitectura cliente-servidor desacoplada de tres capas (Presentación, Lógica de Negocio y Persistencia), articulada mediante una API RESTful centralizada sobre protocolo HTTPS. Este diseño permite que el portal web clínico y la aplicación móvil del paciente operen de forma independiente mientras comparten un único núcleo transaccional, reglas de negocio unificadas y una fuente de verdad centralizada en la nube.
+
+1. Capa de Presentación (Clientes Desacoplados)
+Portal Web Clínico (src-frontend/): Desarrollado en HTML5, CSS3 y JavaScript modular empaquetado con Vite. Está orientado al kinesiólogo y se comunica con el servidor mediante peticiones HTTP asíncronas autenticadas. Integra filtrado terapéutico mediante un modelo anatómico vectorial (SVG), gestión dinámica de pautas clínicas y un módulo transversal de accesibilidad web (síntesis de voz con Web Speech API, ajuste de contraste, escalado tipográfico y navegación completa por teclado).
+
+Aplicación Móvil del Paciente (src-kineconnect-mobile/): Desarrollada en React Native con Expo. Está orientada al paciente ambulatorio y consume los mismos endpoints REST que el portal web, adaptando la experiencia a dispositivos móviles. Incorpora almacenamiento local mediante AsyncStorage para preservar la sesión, preferencias de accesibilidad y continuidad operativa ante cortes breves de conectividad, además de guías paso a paso y registro estructurado de dolor (EVA) y esfuerzo percibido (Borg).
+
+2. Capa de Lógica de Negocio y Servicios (src-backend/)
+API REST Centralizada: Construida en Python con Django y Django REST Framework (DRF), desplegada en la nube sobre Render con servicio optimizado de archivos estáticos mediante WhiteNoise.
+
+Autenticación y Seguridad: Implementa seguridad sin estado (stateless) mediante JSON Web Tokens (SimpleJWT) con esquema Bearer, aplicando control de acceso basado en roles para aislar las operaciones clínicas del kinesiólogo (gestión de pacientes, catálogo y prescripción) de las operaciones del paciente (consulta de pautas vigentes y envío de reportes).
+
+Contratos de Interfaz y Notificaciones: Expone documentación estandarizada bajo OpenAPI / Swagger para asegurar contratos JSON consistentes con ambos clientes, e integra la API externa de Resend para el envío automatizado de notificaciones y credenciales temporales por correo electrónico.
+
+3. Capa de Persistencia de Datos (Cloud Database)
+Base de Datos Relacional: Motor PostgreSQL administrado en Neon Cloud bajo conexiones cifradas con SSL (sslmode=require).
+
+Modelado del Dominio Clínico: Centraliza las entidades de usuarios, perfiles clínicos, catálogo terapéutico categorizado por 9 zonas anatómicas y 7 áreas clínicas, pautas prescritas, dosificaciones (series, repeticiones, tiempos de ejecución) y reportes de adherencia y sintomatología, asegurando integridad referencial y trazabilidad histórica en tiempo real.
+
+Flujo de Comunicación de Extremo a Extremo
+El kinesiólogo inicia sesión en el Portal Web, obtiene su token JWT y prescribe una pauta terapéutica asociada a un paciente; el Backend valida las reglas clínicas y almacena la prescripción en PostgreSQL (Neon).
+
+El paciente ingresa desde la Aplicación Móvil, consulta sus rutinas activas desde la misma API REST, ejecuta los ejercicios y envía su reporte de sesión (dolor EVA, esfuerzo Borg y observaciones).
+
+El Backend persiste el reporte y lo expone inmediatamente en la bandeja de monitoreo y triaje del Portal Web, cerrando el ciclo de seguimiento terapéutico en tiempo real.
+
+Estructura del Repositorio
+Plaintext
 kineconnect-BMNSolutions/
 ├── Fase 1/                  # Documentación inicial, levantamiento y requerimientos
 ├── Fase 2/                  # Diseño arquitectónico, modelado de datos y prototipos
