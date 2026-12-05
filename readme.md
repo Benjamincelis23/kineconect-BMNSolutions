@@ -78,3 +78,12 @@ npx expo start
 Escanea el código QR con Expo Go en un dispositivo Android/iOS conectado a la misma red local, o presiona a / w para abrir en emulador o navegador.
 
 
+kineconnect-BMNSolutions/
+├── Fase 1/                  # Documentación inicial, levantamiento y requerimientos
+├── Fase 2/                  # Diseño arquitectónico, modelado de datos y prototipos
+├── Fase 3/                  # Evidencias de desarrollo, pruebas e informes finales
+├── src-backend/             # API REST en Django + DRF, modelos clínicos y poblar_datos.py
+├── src-frontend/            # Portal web del kinesiólogo (Vite + HTML/CSS/JS)
+├── src-kineconnect-mobile/  # Aplicación móvil del paciente (React Native / Expo)
+├── .gitignore               # Exclusión de entornos virtuales, node_modules y variables sensibles
+└── readme.md                # Documentación principal del proyecto
